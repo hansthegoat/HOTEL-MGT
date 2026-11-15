@@ -1,0 +1,405 @@
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { Sparkles, SlidersHorizontal, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { taskStatuses, applyTask, type CleaningTask } from "@/lib/operations";
+import { useOperations, useSave, usePageClock } from "./use-operations";
+import {
+  QueryState,
+  Segments,
+  AssignDialog,
+  DataTable,
+  OperationalPill,
+  RelativeTime,
+  Saving,
+  Field,
+  staffNames,
+} from "@/components/operations/Primitives";
+import { OperationalBoard } from "@/components/operations/OperationalBoard";
+import { TaskCard } from "@/components/operations/TaskCard";
+import { TaskDetailPage } from "./TaskDetailPage";
+export function HousekeepingPage() {
+  const q = useOperations();
+  const data = q.data;
+  const { save, saving } = useSave();
+  const now = usePageClock();
+  const [view, setView] = useState("Board");
+  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [assign, setAssign] = useState<string[]>([]);
+  const [detail, setDetail] = useState("");
+  const [create, setCreate] = useState(false);
+  const [newUnit, setNewUnit] = useState("");
+  const [newType, setNewType] = useState<CleaningTask["type"]>("Checkout");
+  const [newAssignee, setNewAssignee] = useState("");
+  const [newStatus, setNewStatus] = useState<CleaningTask["status"]>("Unassigned");
+  const [priority, setPriority] = useState(false);
+  const [sort, setSort] = useState("unit");
+  const [reverse, setReverse] = useState(false);
+  const tasks = (data?.tasks ?? [])
+    .filter(
+      (t) =>
+        t.status !== "Cancelled" &&
+        (data?.units
+          .find((u) => u.id === t.unitId)
+          ?.name.toLowerCase()
+          .includes(search.toLowerCase()) ||
+          t.assignee?.toLowerCase().includes(search.toLowerCase())),
+    )
+    .sort(
+      (a, b) =>
+        (sort === "unit"
+          ? a.unitId.localeCompare(b.unitId)
+          : sort === "status"
+            ? a.status.localeCompare(b.status)
+            : String(a.assignee ?? "").localeCompare(String(b.assignee ?? ""))) *
+        (reverse ? -1 : 1),
+    );
+  const update = (id: string, patch: Partial<CleaningTask>, message: string) => {
+    if (!data) return;
+    const task = data.tasks.find((t) => t.id === id);
+    if (!task) return;
+    if (patch.status === "Unassigned") patch.assignee = undefined;
+    if (patch.status === "Assigned" && !task.assignee && !patch.assignee) {
+      setAssign([id]);
+      return;
+    }
+    if (["Cleaned", "Ready"].includes(patch.status ?? "") && !task.checks.every(Boolean)) {
+      import("sonner").then(({ toast }) => toast.error("Complete all six checklist items first"));
+      return;
+    }
+    save(
+      applyTask(data, {
+        ...task,
+        ...patch,
+        activity: [...task.activity, { text: message, at: new Date().toISOString() }],
+      }),
+      message,
+    );
+  };
+  const add = (status: string) => {
+    setNewStatus(status as CleaningTask["status"]);
+    setCreate(true);
+  };
+  const sortHead = (field: string, label: string) => (
+    <Button
+      variant="ghost"
+      className="px-0"
+      onClick={() => {
+        setSort(field);
+        setReverse(sort === field ? !reverse : false);
+      }}
+    >
+      {label}
+      {sort === field ? (reverse ? " ↓" : " ↑") : ""}
+    </Button>
+  );
+  return (
+    <>
+      <PageHeader
+        title="Housekeeping"
+        subtitle={
+          <span className="tabular-nums">
+            {data?.tasks.filter((t) => !["Ready", "Cancelled"].includes(t.status)).length ?? 0}{" "}
+            active tasks · {data?.tasks.filter((t) => t.status === "Unassigned").length ?? 0}{" "}
+            unassigned
+          </span>
+        }
+        actions={
+          <>
+            <Saving saving={saving} />
+            <Button variant="ghost" onClick={() => setFilters(!filters)}>
+              <SlidersHorizontal />
+              Filters
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() =>
+                setAssign(
+                  selected.length
+                    ? selected
+                    : (data?.tasks.filter((t) => t.status === "Unassigned").map((t) => t.id) ?? []),
+                )
+              }
+            >
+              Assign all
+            </Button>
+            <Button onClick={() => add("Unassigned")}>
+              <Plus />
+              New task
+            </Button>
+          </>
+        }
+      />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <Button variant="link" asChild>
+          <Link to="/housekeeping/my-tasks">My Tasks</Link>
+        </Button>
+        <Segments values={["Board", "List"]} value={view} onChange={setView} />
+      </div>
+      {filters && (
+        <input
+          aria-label="Filter housekeeping tasks"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="mb-4 h-11 w-full rounded-md border border-border bg-card px-3"
+          placeholder="Filter unit or assignee"
+        />
+      )}
+      {selected.length > 0 && (
+        <Button variant="secondary" className="mb-4" onClick={() => setAssign(selected)}>
+          Assign {selected.length} selected
+        </Button>
+      )}
+      <QueryState loading={q.isPending} error={q.isError} retry={() => q.refetch()} view={view}>
+        {!tasks.length ? (
+          <EmptyState
+            icon={Sparkles}
+            title="No housekeeping tasks"
+            action={
+              <div>
+                <p className="mb-3 text-muted-foreground">
+                  Tasks appear automatically at checkout.
+                </p>
+                <Button onClick={() => add("Unassigned")}>Create task</Button>
+              </div>
+            }
+          />
+        ) : view === "Board" ? (
+          <OperationalBoard
+            statuses={taskStatuses}
+            items={tasks}
+            onMove={(id, status) =>
+              update(
+                id,
+                {
+                  status: status as CleaningTask["status"],
+                  ...(status === "In Progress" ? { started: new Date().toISOString() } : {}),
+                },
+                `Task moved to ${status}`,
+              )
+            }
+            onAdd={add}
+            render={(t) => (
+              <TaskCard
+                task={t}
+                unitName={data?.units.find((u) => u.id === t.unitId)?.name ?? t.unitId}
+                now={now}
+                onUpdate={(patch, m) => update(t.id, patch, m)}
+                onOpen={() => setDetail(t.id)}
+                onReassign={() => setAssign([t.id])}
+              />
+            )}
+          />
+        ) : (
+          <DataTable
+            headers={[
+              <input
+                key="select"
+                type="checkbox"
+                aria-label="Select all tasks"
+                checked={selected.length === tasks.length && tasks.length > 0}
+                onChange={(e) => setSelected(e.target.checked ? tasks.map((t) => t.id) : [])}
+              />,
+              sortHead("unit", "Unit"),
+              "Type",
+              sortHead("assignee", "Assignee"),
+              "Priority",
+              "Started",
+              "Duration",
+              sortHead("status", "Status"),
+              "",
+            ]}
+          >
+            {tasks.map((t) => (
+              <tr key={t.id}>
+                <td>
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${t.id}`}
+                    checked={selected.includes(t.id)}
+                    onChange={(e) =>
+                      setSelected(
+                        e.target.checked ? [...selected, t.id] : selected.filter((x) => x !== t.id),
+                      )
+                    }
+                  />
+                </td>
+                <td>
+                  <Button variant="link" onClick={() => setDetail(t.id)}>
+                    {data?.units.find((u) => u.id === t.unitId)?.name}
+                  </Button>
+                </td>
+                <td>{t.type}</td>
+                <td>{t.assignee ?? "Unassigned"}</td>
+                <td>{t.priority ? "Arrival today" : "Normal"}</td>
+                <td>{t.started ? <RelativeTime at={t.started} /> : "—"}</td>
+                <td className="num">
+                  {t.started
+                    ? `${Math.max(0, Math.floor(((t.completed ? new Date(t.completed).getTime() : now) - new Date(t.started).getTime()) / 60000))}m`
+                    : "—"}
+                </td>
+                <td>
+                  <OperationalPill status={t.status} />
+                </td>
+                <td>
+                  <Button variant="ghost" onClick={() => setAssign([t.id])}>
+                    Reassign
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </DataTable>
+        )}
+      </QueryState>
+      <AssignDialog
+        open={assign.length > 0}
+        onClose={() => setAssign([])}
+        bulk={assign.length > 1}
+        onAssign={(name) => {
+          if (!data) return;
+          save(
+            {
+              ...data,
+              tasks: data.tasks.map((t) =>
+                assign.includes(t.id)
+                  ? {
+                      ...t,
+                      assignee: name,
+                      status: t.status === "Unassigned" ? "Assigned" : t.status,
+                      assigned: new Date().toISOString(),
+                      activity: [
+                        ...t.activity,
+                        { text: `Assigned to ${name}`, at: new Date().toISOString() },
+                      ],
+                    }
+                  : t,
+              ),
+            },
+            "Tasks assigned",
+          );
+          setSelected([]);
+        }}
+      />
+      <Sheet open={Boolean(detail)} onOpenChange={(o) => !o && setDetail("")}>
+        <SheetContent className="w-full overflow-y-auto sm:max-w-[860px]">
+          <SheetHeader>
+            <SheetTitle>Cleaning task</SheetTitle>
+            <SheetDescription>{detail}</SheetDescription>
+          </SheetHeader>
+          {detail && (
+            <div className="mt-5">
+              <TaskDetailPage id={detail} embedded />
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+      <Sheet open={create} onOpenChange={setCreate}>
+        <SheetContent className="w-full overflow-y-auto sm:max-w-[440px]">
+          <SheetHeader>
+            <SheetTitle>New task</SheetTitle>
+            <SheetDescription>Create a cleaning task for a unit.</SheetDescription>
+          </SheetHeader>
+          <form
+            className="mt-6 space-y-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!data || !newUnit) return;
+              const at = new Date().toISOString();
+              save(
+                {
+                  ...data,
+                  tasks: [
+                    ...data.tasks,
+                    {
+                      id: `T-${Date.now()}`,
+                      unitId: newUnit,
+                      type: newType,
+                      status: newAssignee
+                        ? newStatus === "Unassigned"
+                          ? "Assigned"
+                          : newStatus
+                        : "Unassigned",
+                      assignee: newAssignee || undefined,
+                      priority,
+                      created: at,
+                      checks: Array(6).fill(false),
+                      itemNotes: Array(6).fill(""),
+                      itemPhotos: Array.from({ length: 6 }, () => []),
+                      notes: [],
+                      photos: [],
+                      activity: [{ text: "Task created", at }],
+                    },
+                  ],
+                },
+                "Task created",
+              );
+              setCreate(false);
+            }}
+          >
+            <Field label="Unit">
+              <select
+                aria-label="Task unit"
+                required
+                value={newUnit}
+                onChange={(e) => setNewUnit(e.target.value)}
+                className="h-11 rounded-md border bg-card px-3"
+              >
+                <option value="">Select unit</option>
+                {data?.units.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Clean type">
+              <select
+                className="h-11 rounded-md border bg-card px-3"
+                value={newType}
+                onChange={(e) => setNewType(e.target.value as CleaningTask["type"])}
+              >
+                {["Checkout", "Stayover", "Deep"].map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Assignee">
+              <select
+                className="h-11 rounded-md border bg-card px-3"
+                value={newAssignee}
+                onChange={(e) => setNewAssignee(e.target.value)}
+              >
+                <option value="">Unassigned</option>
+                {staffNames.map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </Field>
+            <label className="flex min-h-11 items-center gap-2">
+              <input
+                type="checkbox"
+                checked={priority}
+                onChange={(e) => setPriority(e.target.checked)}
+              />
+              Arrival today
+            </label>
+            <Button className="h-11 w-full" disabled={!newUnit}>
+              Create task
+            </Button>
+          </form>
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}

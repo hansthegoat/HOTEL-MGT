@@ -1,0 +1,239 @@
+export const unitStatuses = [
+  "Ready",
+  "Occupied",
+  "Dirty",
+  "Cleaning",
+  "Cleaned",
+  "Maintenance",
+  "Out of Service",
+  "House Use",
+  "Day Use",
+] as const;
+export type UnitStatus = (typeof unitStatuses)[number];
+export const taskStatuses = ["Unassigned", "Assigned", "In Progress", "Cleaned", "Ready"] as const;
+export type TaskStatus = (typeof taskStatuses)[number] | "Cancelled";
+export const issueStatuses = ["New", "Assigned", "In Progress", "Blocked", "Resolved"] as const;
+export type IssueStatus = (typeof issueStatuses)[number] | "Cancelled";
+export const categories = [
+  "Air conditioning",
+  "Plumbing",
+  "Electrical",
+  "Furniture",
+  "Cleanliness",
+  "Other",
+] as const;
+export const priorities = ["Low", "Normal", "High", "Critical"] as const;
+export type Priority = (typeof priorities)[number];
+export const checklistLabels = [
+  "Bed made with fresh linen",
+  "Bathroom cleaned and sanitized",
+  "Towels replaced",
+  "Toiletries restocked",
+  "Floor vacuumed / mopped",
+  "Bins emptied",
+];
+export type Role =
+  "Manager" | "Owner" | "Housekeeping" | "Maintenance" | "Reception" | "Finance/Admin";
+export interface Photo {
+  id: string;
+  url: string;
+  caption: string;
+  created: string;
+}
+export interface Note {
+  author: string;
+  text: string;
+  at: string;
+}
+export interface Event {
+  text: string;
+  at: string;
+}
+export interface OperationalUnit {
+  id: string;
+  name: string;
+  type: string;
+  status: UnitStatus;
+  guest?: string | undefined;
+  phone?: string | undefined;
+  until?: string | undefined;
+  nextArrival?: string | undefined;
+  context: string;
+  floor: number;
+  capacity: number;
+  amenities: string[];
+  accessible: boolean;
+  keys: number;
+  keyGuest?: string | undefined;
+  lostKey?: string | undefined;
+  blockedAt?: string | undefined;
+  blockReason?: string | undefined;
+}
+export interface CleaningTask {
+  id: string;
+  unitId: string;
+  type: "Checkout" | "Stayover" | "Deep";
+  status: TaskStatus;
+  assignee?: string | undefined;
+  priority: boolean;
+  created: string;
+  assigned?: string | undefined;
+  started?: string | undefined;
+  completed?: string | undefined;
+  checks: boolean[];
+  itemNotes: string[];
+  itemPhotos: Photo[][];
+  notes: Note[];
+  photos: Photo[];
+  activity: Event[];
+  dnd?: boolean | undefined;
+}
+export interface MaintenanceIssue {
+  id: string;
+  unitId: string;
+  category: string;
+  priority: Priority;
+  status: IssueStatus;
+  assignee?: string | undefined;
+  blocking: boolean;
+  created: string;
+  reporter: string;
+  housekeeper: boolean;
+  description: string;
+  notes: Note[];
+  photos: Photo[];
+  activity: Event[];
+  resolved?: string | undefined;
+  resolution?: string | undefined;
+  previousStatus?: UnitStatus | undefined;
+}
+export interface Operations {
+  units: OperationalUnit[];
+  tasks: CleaningTask[];
+  issues: MaintenanceIssue[];
+  inspectionRequired: boolean;
+}
+export interface IssueInput {
+  unitId: string;
+  category: string;
+  priority: Priority;
+  blocking: boolean;
+  description: string;
+  photos: Photo[];
+}
+export const isManager = (role: Role) => role === "Manager" || role === "Owner";
+export function landingFor(role: Role) {
+  if (role === "Reception") return "/finance/payment-requests";
+  if (role === "Finance/Admin") return "/finance";
+  return role === "Housekeeping"
+    ? "/housekeeping/my-tasks"
+    : role === "Maintenance"
+      ? "/maintenance"
+      : "/";
+}
+export function canVisit(role: Role, path: string) {
+  if (path === "/reports" || path.startsWith("/reports/")) return isManager(role);
+  if (path === "/guests" || path.startsWith("/guests/"))
+    return ["Owner", "Manager", "Reception"].includes(role);
+  if (path.startsWith("/settings") || path.startsWith("/audit"))
+    return ["Owner", "Manager", "Finance/Admin"].includes(role);
+  if (path.startsWith("/staff")) {
+    if (path === "/staff/invite" || path.startsWith("/staff/roles"))
+      return ["Owner", "Manager", "Finance/Admin"].includes(role);
+    return (
+      ["Owner", "Manager", "Finance/Admin"].includes(role) ||
+      path ===
+        `/staff/${({ Reception: "U-003", Housekeeping: "U-005", Maintenance: "U-006" } as Record<string, string>)[role]}`
+    );
+  }
+  if (path === "/access-denied") return true;
+  if (role === "Finance/Admin") return true;
+  if (role === "Reception")
+    return (
+      path === "/front-desk" ||
+      path === "/reservations" ||
+      path.startsWith("/reservations/") ||
+      path.startsWith("/finance/payment-requests") ||
+      /^\/finance\/payments\/[^/]+$/.test(path)
+    );
+  if (isManager(role)) return true;
+  if (role === "Housekeeping")
+    return (
+      path === "/units" ||
+      /^\/units\/[^/]+$/.test(path) ||
+      path === "/housekeeping/my-tasks" ||
+      path.startsWith("/housekeeping/tasks/") ||
+      path === "/maintenance/new"
+    );
+  return path === "/units" || /^\/units\/[^/]+$/.test(path) || path.startsWith("/maintenance");
+}
+export function visibleUnits(data: Operations, role: Role, name: string) {
+  return role === "Housekeeping"
+    ? data.units.filter((u) =>
+        data.tasks.some(
+          (t) =>
+            t.unitId === u.id &&
+            t.assignee === name &&
+            t.status !== "Cancelled" &&
+            t.status !== "Ready",
+        ),
+      )
+    : data.units;
+}
+export function validateIssue(input: IssueInput) {
+  return Boolean(
+    input.unitId &&
+    categories.some((c) => c === input.category) &&
+    priorities.includes(input.priority) &&
+    input.description.trim().length >= 10 &&
+    input.description.length <= 500 &&
+    input.photos.length <= 6,
+  );
+}
+export const canReturn = (role: Role, text: string, reason: string) =>
+  isManager(role) && text === "return to service" && reason.trim().length > 0;
+export function applyIssue(data: Operations, issue: MaintenanceIssue): Operations {
+  return {
+    ...data,
+    issues: [...data.issues, issue],
+    units: data.units.map((u) =>
+      u.id === issue.unitId && issue.blocking
+        ? {
+            ...u,
+            status: "Out of Service",
+            context: issue.description,
+            blockedAt: issue.created,
+            blockReason: issue.category,
+          }
+        : u,
+    ),
+  };
+}
+export function applyTask(data: Operations, task: CleaningTask): Operations {
+  const target: UnitStatus | undefined =
+    task.status === "In Progress"
+      ? "Cleaning"
+      : task.status === "Cleaned"
+        ? "Cleaned"
+        : task.status === "Ready"
+          ? "Ready"
+          : undefined;
+  return {
+    ...data,
+    tasks: data.tasks.map((t) => (t.id === task.id ? task : t)),
+    units: data.units.map((u) =>
+      u.id === task.unitId &&
+      target &&
+      !["Out of Service", "Maintenance", "Occupied"].includes(u.status)
+        ? {
+            ...u,
+            status: target,
+            context:
+              target === "Ready"
+                ? "Available for sale tonight"
+                : `${task.type} clean · ${task.assignee ?? "Unassigned"}`,
+          }
+        : u,
+    ),
+  };
+}
