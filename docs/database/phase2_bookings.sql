@@ -1,3 +1,4 @@
+-- APPLIED to production 2026-11-17 (owner approved; dry run with rollback passed first).
 -- Phase 2: bookings without double charging, plus recorded cancel / no-show / change.
 -- New SQLSTATE: HMS03 = unit already booked (HMS01 = checkout reason, HMS02 = PIN lockout).
 -- Requires security_hardening.sql, front_desk_and_payments.sql, checkout_balance_reason.sql and

@@ -1,3 +1,6 @@
+-- APPLIED 2026-11-17 with the owner's approval: 1 charge reversed (reservation 2030f979, Room 201, 1500).
+-- Fix found while applying: in a data-modifying CTE the final UPDATE reads folios as they were BEFORE the
+-- CTE ran, so reservations.balance kept the old value. The reservation sync is now a separate statement.
 -- ===================================================================================
 -- DATA FIX - REVIEW FIRST. DO NOT RUN WITHOUT THE OWNER'S APPROVAL.
 -- ===================================================================================
@@ -49,9 +52,14 @@ with up as (
   where f.id = s.folio_id
   returning f.reservation_id
 )
+select count(*) as folios_reversed from bump;
+
+-- Separate statement so it sees the folio balances updated above
 update reservations r
    set balance = (select coalesce(sum(balance), 0) from folios where reservation_id = r.id)
- where r.id in (select reservation_id from bump);
+ where r.balance is distinct from (select coalesce(sum(balance), 0) from folios where reservation_id = r.id)
+   and exists (select 1 from charges c join folios f on f.id = c.folio_id
+               where f.reservation_id = r.id and c.description like 'Reversal - up-front stay charge%');
 
 -- Check before committing: every folio should satisfy balance = charges - confirmed payments
 select f.id, f.balance,

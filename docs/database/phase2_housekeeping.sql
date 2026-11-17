@@ -1,3 +1,4 @@
+-- APPLIED to production 2026-11-17 (owner approved; dry run with rollback passed first).
 -- Phase 2: housekeeping and unit edits that actually persist.
 -- Requires security_hardening.sql and phase1_roles_and_audit.sql. One transaction. Safe to re-run.
 -- Safe to apply before the new client ships: only adds columns (with defaults) and functions;
