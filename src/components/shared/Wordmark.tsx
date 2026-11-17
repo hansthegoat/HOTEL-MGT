@@ -1,5 +1,8 @@
 import { cn, PROPERTY_NAME } from "@/lib/utils";
 
+const LOGO_MAROON = "#8b1e2d";
+const LOGO_CREAM = "#f8f7f1";
+
 /** Window grid of the logo's buildings: [x, y, w, h] in the 100-unit seal. */
 const WINDOWS: [number, number, number, number][] = [
   // tall block, 3 × 3
@@ -14,8 +17,9 @@ const WINDOWS: [number, number, number, number][] = [
  * public/favicon.svg is the same drawing with fixed colours.
  */
 export function BrandMark({ className, tone = "maroon" }: { className?: string; tone?: "maroon" | "cream" }) {
-  const seal = tone === "maroon" ? "var(--brand-maroon)" : "var(--brand-cream)";
-  const ink = tone === "maroon" ? "var(--brand-cream)" : "var(--brand-maroon)";
+  // The logo's own fixed colours: never themed, never follows the app palette
+  const seal = tone === "maroon" ? LOGO_MAROON : LOGO_CREAM;
+  const ink = tone === "maroon" ? LOGO_CREAM : LOGO_MAROON;
   return (
     <svg viewBox="0 0 100 100" role="img" aria-label="Megalos Charis Inn" className={cn("size-9 shrink-0", className)}>
       <circle cx="50" cy="50" r="50" fill={seal} />

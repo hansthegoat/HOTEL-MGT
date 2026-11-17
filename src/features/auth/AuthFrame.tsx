@@ -18,7 +18,7 @@ export function AuthFrame({
   return (
     <div className="grid min-h-dvh md:grid-cols-[2fr_3fr]">
       <aside className="surface-brand hidden flex-col justify-between p-10 md:flex">
-        <Wordmark tone="cream" className="text-[22px]" />
+        <Wordmark className="text-[22px]" />
         <p className="max-w-sm font-serif text-[32px] leading-[1.15] tracking-[-0.02em]">
           Stay Relaxed. Feel at Home.
         </p>

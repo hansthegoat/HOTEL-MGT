@@ -19,6 +19,7 @@ import { Route as ShellSectionRouteImport } from './routes/_shell.$section'
 import { Route as ShellAccessDeniedRouteImport } from './routes/_shell.access-denied'
 import { Route as ShellCalendarRouteImport } from './routes/_shell.calendar'
 import { Route as ShellControlCentreRouteImport } from './routes/_shell.control-centre'
+import { Route as ShellDesignRouteImport } from './routes/_shell.design'
 import { Route as ShellFinanceRouteImport } from './routes/_shell.finance'
 import { Route as ShellFrontDeskRouteImport } from './routes/_shell.front-desk'
 import { Route as ShellGuestsRouteImport } from './routes/_shell.guests'
@@ -119,6 +120,11 @@ const ShellCalendarRoute = ShellCalendarRouteImport.update({
 const ShellControlCentreRoute = ShellControlCentreRouteImport.update({
   id: '/control-centre',
   path: '/control-centre',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellDesignRoute = ShellDesignRouteImport.update({
+  id: '/design',
+  path: '/design',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellFinanceRoute = ShellFinanceRouteImport.update({
@@ -407,6 +413,7 @@ export interface FileRoutesByFullPath {
   '/access-denied': typeof ShellAccessDeniedRoute
   '/calendar': typeof ShellCalendarRoute
   '/control-centre': typeof ShellControlCentreRoute
+  '/design': typeof ShellDesignRoute
   '/finance': typeof ShellFinanceRouteWithChildren
   '/front-desk': typeof ShellFrontDeskRoute
   '/guests': typeof ShellGuestsRoute
@@ -469,6 +476,7 @@ export interface FileRoutesByTo {
   '/access-denied': typeof ShellAccessDeniedRoute
   '/calendar': typeof ShellCalendarRoute
   '/control-centre': typeof ShellControlCentreRoute
+  '/design': typeof ShellDesignRoute
   '/front-desk': typeof ShellFrontDeskRoute
   '/guests': typeof ShellGuestsRoute
   '/night-audit': typeof ShellNightAuditRoute
@@ -531,6 +539,7 @@ export interface FileRoutesById {
   '/_shell/access-denied': typeof ShellAccessDeniedRoute
   '/_shell/calendar': typeof ShellCalendarRoute
   '/_shell/control-centre': typeof ShellControlCentreRoute
+  '/_shell/design': typeof ShellDesignRoute
   '/_shell/finance': typeof ShellFinanceRouteWithChildren
   '/_shell/front-desk': typeof ShellFrontDeskRoute
   '/_shell/guests': typeof ShellGuestsRoute
@@ -597,6 +606,7 @@ export interface FileRouteTypes {
     | '/access-denied'
     | '/calendar'
     | '/control-centre'
+    | '/design'
     | '/finance'
     | '/front-desk'
     | '/guests'
@@ -659,6 +669,7 @@ export interface FileRouteTypes {
     | '/access-denied'
     | '/calendar'
     | '/control-centre'
+    | '/design'
     | '/front-desk'
     | '/guests'
     | '/night-audit'
@@ -720,6 +731,7 @@ export interface FileRouteTypes {
     | '/_shell/access-denied'
     | '/_shell/calendar'
     | '/_shell/control-centre'
+    | '/_shell/design'
     | '/_shell/finance'
     | '/_shell/front-desk'
     | '/_shell/guests'
@@ -853,6 +865,13 @@ declare module '@tanstack/react-router' {
       path: '/control-centre'
       fullPath: '/control-centre'
       preLoaderRoute: typeof ShellControlCentreRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/design': {
+      id: '/_shell/design'
+      path: '/design'
+      fullPath: '/design'
+      preLoaderRoute: typeof ShellDesignRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/finance': {
@@ -1318,6 +1337,7 @@ interface ShellRouteChildren {
   ShellAccessDeniedRoute: typeof ShellAccessDeniedRoute
   ShellCalendarRoute: typeof ShellCalendarRoute
   ShellControlCentreRoute: typeof ShellControlCentreRoute
+  ShellDesignRoute: typeof ShellDesignRoute
   ShellFinanceRoute: typeof ShellFinanceRouteWithChildren
   ShellFrontDeskRoute: typeof ShellFrontDeskRoute
   ShellGuestsRoute: typeof ShellGuestsRoute
@@ -1347,6 +1367,7 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellAccessDeniedRoute: ShellAccessDeniedRoute,
   ShellCalendarRoute: ShellCalendarRoute,
   ShellControlCentreRoute: ShellControlCentreRoute,
+  ShellDesignRoute: ShellDesignRoute,
   ShellFinanceRoute: ShellFinanceRouteWithChildren,
   ShellFrontDeskRoute: ShellFrontDeskRoute,
   ShellGuestsRoute: ShellGuestsRoute,

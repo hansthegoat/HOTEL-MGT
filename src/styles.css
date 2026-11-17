@@ -2,8 +2,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
-@import "@fontsource-variable/montserrat";
-@import "@fontsource-variable/playfair-display";
+@import "@fontsource-variable/archivo/wdth.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -15,8 +14,10 @@
 }
 
 @theme inline {
-  --font-sans: "Montserrat Variable", "Montserrat", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Playfair Display Variable", "Playfair Display", ui-serif, Georgia, serif;
+  /* Archivo throughout: normal width for text, the wide cut (font-display) for headings and room numbers */
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-display); /* legacy class name: now the wide display cut */
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --radius-sm: 4px;
   --radius-md: 6px;   /* buttons */
@@ -58,61 +59,83 @@
   --color-brand: var(--brand-maroon);
   --color-brand-green: var(--brand-green);
   --color-comb: var(--comb);
+  --color-shell: var(--shell);
+  --color-verd: var(--verd);
+  --color-ochre: var(--ochre);
+  --color-ochre-ink: var(--ochre-ink);
+  --color-guest: var(--guest);
+  --color-fault: var(--danger);
+  --color-sand: var(--sand);
+  --color-limestone: var(--limestone);
+  --color-line: var(--border);
 }
 
 :root {
-  /* Brand: MCI Maroon #8B1E2D, MCI Green #2E9D5B, Cream #F8F7F1, Grey #9CA3AF.
-     Roles: green = go / ready / paid; maroon = identity (shell, headings, selection);
-     red-orange = problems only, always with an icon and words. */
-  --brand-maroon: #8b1e2d;
-  --brand-maroon-deep: #6e1724;
-  --brand-green: #2e9d5b;      /* fills, badges, large shapes only: 3.5:1 on white */
-  --brand-green-ink: #1f7a47;  /* green text and button fills: 5.3:1 with white */
-  --brand-cream: #f8f7f1;
-  --brand-grey: #9ca3af;       /* lines and borders only, never text */
+  /* Breeze block (Accra tropical modernism). Maroon lives ONLY in the logo.
+     Roles: verdigris = shell + go; sun-ochre = "you are here" marks and "just changed" (fills only,
+     ochre-ink for text); guest blue; fault red; sand = waiting for a check. */
+  --limestone: #eceeed;
+  --shell: #0d3b39;
+  --shell-2: #124a47;
+  --verd: #0f6b60;           /* go: buttons, ready, paid. 6.4:1 with white */
+  --verd-hover: #0b5950;
+  --ochre: #d88518;          /* marks and highlights only, never text on white */
+  --ochre-ink: #94570a;      /* ochre words: 5.3:1 on white */
+  --ochre-tint: #fbf0dc;     /* "just changed" ground */
+  --guest: #2e5aa3;
+  --sand: #7d6a40;
 
-  --background: var(--brand-cream);
-  --foreground: #1f1a1b;
+  --background: var(--limestone);
+  --foreground: #132220;
   --card: #ffffff;
-  --primary: var(--brand-green-ink);
+  --primary: var(--verd);
   --primary-foreground: #ffffff;
-  --primary-hover: #19663b;
-  --muted-foreground: #5c5f66;
-  --subtle: #7a7d84;
-  --border: #e4e0d6;
-  --input: #dcd7cb;
-  --hover: #f1eee5;
-  --sidebar: var(--brand-maroon);
-  --skeleton: #ece8de;
-  --scrim: rgb(31 26 27 / 0.45); /* warm ink, not black: the room stays visible behind a dialog */
-  --accent: var(--brand-maroon);
+  --primary-hover: var(--verd-hover);
+  --muted-foreground: #4e5c5a;
+  --subtle: #6b7876;
+  --border: #d8dfdc;
+  --input: #c9d3cf;
+  --hover: #e3e8e6;
+  --sidebar: var(--shell);
+  --skeleton: #dfe5e2;
+  --scrim: rgb(13 34 32 / 0.45);
+  --accent: #0f5e56;
   --accent-foreground: #ffffff;
-  --comb: var(--brand-grey);   /* Adinkra comb lines on the Room Board */
-  --success: var(--brand-green-ink);
-  --warning: #a2580b;
-  --danger: #c2410c;
-  --info: #285e9c;
+  --success: var(--verd);
+  --warning: var(--ochre-ink);
+  --danger: #b4321f;
+  --info: var(--guest);
   --print-paper: var(--card);
   --print-ink: var(--foreground);
+
+  /* Legacy names kept so existing screens follow the new world until each is redesigned */
+  --brand-maroon: var(--shell);
+  --brand-maroon-deep: #082a28;
+  --brand-green: #1e8a6e;
+  --brand-green-ink: var(--verd);
+  --brand-cream: #ffffff;
+  --brand-grey: #b5c1bd;
+  --comb: var(--brand-grey);
   color-scheme: light;
 }
 
-/* Light only at launch: dark mode reuses the light tokens until it is designed. */
+/* Light only at launch. */
 .dark {
   color-scheme: light;
 }
 
-/* The maroon shell: anything inside reads cream-on-maroon, components adapt via tokens. */
+/* The verdigris shell (top bar, phone header): light-on-dark tokens, faint louvre light */
 .surface-brand {
-  --foreground: #fbf7f2;
-  --muted-foreground: #e8cfd2;
-  --subtle: #d9b3b8;
-  --hover: rgb(255 255 255 / 0.1);
-  --border: rgb(255 255 255 / 0.16);
-  --accent: #fbf7f2;
-  --card: rgb(255 255 255 / 0.06);
-  --ring-on-brand: #fbf7f2;
-  background-color: var(--brand-maroon);
+  --foreground: #f1f6f5;
+  --muted-foreground: #b3cac6;
+  --subtle: #93aeaa;
+  --hover: rgb(255 255 255 / 0.08);
+  --border: rgb(255 255 255 / 0.14);
+  --accent: #ffffff;
+  --card: rgb(255 255 255 / 0.07);
+  --ring-on-brand: #f3c879;
+  background-color: var(--shell);
+  background-image: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.035) 0 2px, transparent 2px 22px);
   color: var(--foreground);
 }
 
@@ -186,6 +209,14 @@
 @utility shake {
   animation: shake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
 }
+/* "Just changed" ground: held until Seen. The ochre arrives over 300ms, leaves over 200ms. */
+@utility changed {
+  background-color: var(--ochre-tint);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ochre) 55%, transparent);
+}
+@utility change-fade {
+  transition: background-color 300ms var(--ease-out), box-shadow 300ms var(--ease-out);
+}
 /* Press feedback for anything tappable that is not a <Button> (cards, list rows, tiles) */
 @utility pressable {
   transition: transform 160ms var(--ease-out);
@@ -207,7 +238,7 @@
     font-feature-settings: "kern" 1;
   }
   h1, h2, h3 { text-wrap: balance; }
-  .font-serif { font-variant-numeric: lining-nums; }
+  .font-serif, .font-display { font-family: var(--font-display); font-stretch: 112%; letter-spacing: -0.01em; font-variant-numeric: lining-nums; }
   input, textarea { caret-color: var(--brand-maroon); }
   :focus { outline: none; }
   :focus-visible {

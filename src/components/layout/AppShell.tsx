@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Sidebar } from "./Sidebar";
+import { TopNav } from "./TopNav";
 import { Topbar } from "./Topbar";
 import { MobileNav } from "./MobileNav";
 import { CommandMenu } from "./CommandMenu";
@@ -9,7 +9,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const bp = useBreakpoint();
-  const [collapsed, setCollapsed] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -28,16 +27,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <TooltipProvider delayDuration={300}>
       <RouteProgress />
-      <div className="flex min-h-dvh w-full">
-        {!mobile && (
-          <Sidebar collapsed={bp === "tablet" || collapsed} canExpand={bp === "desktop"} onToggle={() => setCollapsed((c) => !c)} />
-        )}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar mobile={mobile} onSearch={() => setCmdOpen(true)} />
-          <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 pb-[calc(56px+env(safe-area-inset-bottom)+24px)] md:p-8">
-            {children}
-          </main>
-        </div>
+      {/* Tablet and PC: verdigris top bar. Phone: compact header + bottom tabs. */}
+      <div className="flex min-h-dvh w-full flex-col">
+        {mobile ? <Topbar mobile onSearch={() => setCmdOpen(true)} /> : <TopNav onSearch={() => setCmdOpen(true)} />}
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 pb-[calc(56px+env(safe-area-inset-bottom)+24px)] md:px-6 md:py-7 lg:px-8">
+          {children}
+        </main>
       </div>
       {mobile && <MobileNav moreOpen={moreOpen} setMoreOpen={setMoreOpen} />}
       <CommandMenu open={cmdOpen} onOpenChange={setCmdOpen} />
