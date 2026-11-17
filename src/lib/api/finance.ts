@@ -1,5 +1,5 @@
 import { supabase } from "../supabase";
-import type { Method } from "../finance";
+type Method = "MoMo" | "Card" | "Bank Transfer";
 
 const toMethod = (m: string): Method =>
   m === "bank_transfer" ? "Bank Transfer" : m === "momo" ? "MoMo" : "Card";
@@ -37,8 +37,6 @@ export async function getPayments() {
       status: isConfirmed ? "Confirmed" : "Pending Verification",
       reference: p.reference || "N/A",
       transactionId: p.reference || "N/A",
-      fee: 0, // Mocked for now
-      before: p.amount, // Mocked: assumed balance was equal to amount before payment
       at: p.created_at,
       businessDate: p.created_at.split("T")[0],
       idempotencyKey: p.id,

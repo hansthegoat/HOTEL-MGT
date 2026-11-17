@@ -1,24 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { OutstandingPage } from "@/features/finance/OutstandingPage";
+import { NotBuiltYet } from "@/components/shared/NotBuiltYet";
+
 export const Route = createFileRoute("/_shell/finance/outstanding")({
-  head: () => ({
-    meta: [
-      { title: "Outstanding balances — Megalos Charis Inn" },
-      {
-        name: "description",
-        content: "Outstanding balances and secure financial controls for Megalos Charis Inn.",
-      },
-      { property: "og:title", content: "Outstanding balances — Megalos Charis Inn" },
-      {
-        property: "og:description",
-        content: "Outstanding balances and audited hospitality payments.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
-  component: Page,
+  head: () => ({ meta: [{ title: "Outstanding balances — Megalos Charis Inn" }] }),
+  component: () => (
+    <NotBuiltYet
+      title="Outstanding balances"
+      what="This will list guests who still owe money, oldest first."
+    />
+  ),
 });
-function Page() {
-  return <OutstandingPage />;
-}

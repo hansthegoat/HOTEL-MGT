@@ -1,5 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { api, getOperations, resetOperations, failNextOperationsSave } from "@/lib/mock-data";
+import { describe, expect, it } from "vitest";
 import {
   applyIssue,
   applyTask,
@@ -9,25 +8,50 @@ import {
   validateIssue,
   visibleUnits,
   checklistLabels,
+  type CleaningTask,
   type MaintenanceIssue,
+  type Operations,
+  type OperationalUnit,
 } from "@/lib/operations";
-beforeEach(resetOperations);
+
+const unit = (id: string, status: OperationalUnit["status"]): OperationalUnit => ({
+  id,
+  name: `Unit ${id}`,
+  type: "Studio",
+  status,
+  context: "",
+  floor: 1,
+  capacity: 2,
+  amenities: [],
+  accessible: false,
+  keys: 2,
+});
+const task = (id: string, unitId: string, assignee?: string): CleaningTask => ({
+  id,
+  unitId,
+  type: "Checkout",
+  status: "Assigned",
+  assignee,
+  priority: false,
+  created: "2026-01-01T08:00:00Z",
+  checks: [],
+  itemNotes: [],
+  itemPhotos: [],
+  notes: [],
+  photos: [],
+  activity: [],
+});
+const fixture = (): Operations => ({
+  units: [unit("201", "Dirty"), unit("202", "Ready"), unit("301", "Out of Service"), unit("303", "Dirty")],
+  tasks: [task("T-1", "201", "Abena"), task("T-2", "303", "Abena"), task("T-3", "202", "Kofi")],
+  issues: [],
+  inspectionRequired: false,
+});
+
 describe("Operational rules", () => {
-  it("contains 11 units and the requested statuses", () => {
-    const d = getOperations();
-    expect(d.units).toHaveLength(11);
-    expect(d.units.find((u) => u.id === "301")?.status).toBe("Out of Service");
-    expect(d.tasks).toHaveLength(7);
-    expect(d.issues).toHaveLength(3);
-  });
-  it("contains the six required cleaning checklist items", () => {
+  it("has the six required cleaning checklist items", () => {
     expect(checklistLabels).toHaveLength(6);
     expect(checklistLabels[0]).toBe("Bed made with fresh linen");
-    expect(
-      getOperations()
-        .tasks.find((t) => t.id === "T-103")
-        ?.checks.filter(Boolean),
-    ).toHaveLength(3);
   });
   it("requires unit, category, severity and a valid description; photos are optional", () => {
     const input = {
@@ -44,9 +68,7 @@ describe("Operational rules", () => {
     expect(validateIssue({ ...input, description: "x".repeat(501) })).toBe(false);
   });
   it("blocking issue immediately marks its unit out of service", () => {
-    const d = getOperations();
     const issue: MaintenanceIssue = {
-      ...d.issues[0],
       id: "M-045",
       unitId: "202",
       category: "Plumbing",
@@ -61,7 +83,7 @@ describe("Operational rules", () => {
       photos: [],
       activity: [],
     };
-    expect(applyIssue(d, issue).units.find((u) => u.id === "202")?.status).toBe("Out of Service");
+    expect(applyIssue(fixture(), issue).units.find((u) => u.id === "202")?.status).toBe("Out of Service");
   });
   it("requires manager, exact phrase and reason to unblock", () => {
     expect(canReturn("Manager", "return to service", "Repair verified")).toBe(true);
@@ -74,26 +96,20 @@ describe("Operational rules", () => {
       expect(canVisit("Housekeeping", p)).toBe(false);
     expect(landingFor("Housekeeping")).toBe("/housekeeping/my-tasks");
     expect(landingFor("Maintenance")).toBe("/maintenance");
-    expect(
-      visibleUnits(getOperations(), "Housekeeping", "Abena Frimpong").map((u) => u.id),
-    ).toEqual(["201", "303", "401"]);
+    expect(visibleUnits(fixture(), "Housekeeping", "Abena").map((u) => u.id)).toEqual(["201", "303"]);
   });
   it("cleaning task updates inventory but never unblocks a fault", () => {
-    const d = getOperations();
-    const task = d.tasks.find((t) => t.id === "T-103");
-    if (!task) throw new Error("Missing task");
+    const d = fixture();
+    const t = d.tasks[1]!;
+    expect(applyTask(d, { ...t, status: "Ready" }).units.find((u) => u.id === "303")?.status).toBe("Ready");
     expect(
-      applyTask(d, { ...task, status: "Ready" }).units.find((u) => u.id === "303")?.status,
-    ).toBe("Ready");
-    expect(
-      applyTask(d, { ...task, unitId: "301", status: "Ready" }).units.find((u) => u.id === "301")
-        ?.status,
+      applyTask(d, { ...t, unitId: "301", status: "Ready" }).units.find((u) => u.id === "301")?.status,
     ).toBe("Out of Service");
   });
-  it("failed saves retain the previous mock snapshot", async () => {
-    const before = structuredClone(getOperations());
-    failNextOperationsSave();
-    await expect(api.saveOperations({ ...before, units: [] })).rejects.toThrow();
-    expect(getOperations().units).toHaveLength(11);
+  it("keeps not-yet-built screens out of reach for every role", () => {
+    for (const role of ["Owner", "Manager", "Finance/Admin"] as const)
+      for (const p of ["/finance", "/reports", "/audit", "/settings", "/staff/abc"])
+        expect(canVisit(role, p)).toBe(false);
+    expect(canVisit("Finance/Admin", "/finance/payments")).toBe(true);
   });
 });

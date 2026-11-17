@@ -7,7 +7,12 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip
 import { Skeleton } from "@/components/shared/Skeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { cn, formatCurrency } from "@/lib/utils";
-import type { Method, Trail } from "@/lib/finance";
+type Method = "MoMo" | "Card" | "Bank Transfer";
+interface Trail {
+  text: string;
+  at: string;
+  actor: string;
+}
 import { OperationalPill } from "@/components/operations/Primitives";
 export function PaymentStatusPill({ status }: { status: string }) {
   const tone = ["Confirmed", "Paid", "Completed", "Issued", "Matched", "Approved"].includes(status)

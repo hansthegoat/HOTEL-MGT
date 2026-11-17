@@ -132,13 +132,12 @@ export function landingFor(role: Role) {
       : "/";
 }
 /**
- * Skeleton screens on mock data. Unreachable until rebuilt on Supabase; remove a prefix only
+ * Placeholder screens ("not built yet"). Unreachable from the menu until built on Supabase; remove a prefix only
  * when its screen is real. A trailing slash means "strictly beneath" (so /staff/ hides
  * /staff/:id but not /staff itself); otherwise the path itself and everything under it.
  */
 export const NOT_YET_BUILT = [
   "/finance", // dashboard only; real children are listed in REAL_PATHS
-  "/finance/payment-requests",
   "/finance/outstanding",
   "/finance/reconciliation",
   "/finance/exceptions",
@@ -149,7 +148,6 @@ export const NOT_YET_BUILT = [
   "/staff/",
   "/audit",
   "/reports",
-  "/control-centre",
 ] as const;
 /** Real screens that sit under a NOT_YET_BUILT prefix. */
 const REAL_PATHS = ["/finance/payments", "/staff/invite"] as const;

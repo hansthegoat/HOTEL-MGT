@@ -111,8 +111,6 @@ export function PaymentDetailPage({ id }: { id: string }) {
                   ["Provider reference", <CopyReference value={p.reference} />],
                   ["Provider transaction ID", <CopyReference value={p.transactionId} />],
                   ["Gross amount", <AmountDisplay amount={p.amount} />],
-                  ["Provider fee", <AmountDisplay amount={p.fee} />],
-                  ["Net amount", <AmountDisplay amount={p.amount - p.fee} />],
                   ["Currency", "GHS"],
                   ["Business date", <span className="num">{format(new Date(p.businessDate + "T12:00"), "EEE, d MMM yyyy")}</span>],
                   ["Posted at", <span className="num">{format(new Date(p.at), "d MMM · HH:mm:ss")}</span>],
@@ -137,7 +135,6 @@ export function PaymentDetailPage({ id }: { id: string }) {
             <Section title="Folio impact">
               <Facts
                 items={[
-                  ["Previous balance", <AmountDisplay amount={p.before} />],
                   ["This payment", <AmountDisplay amount={p.status === "Pending Verification" ? 0 : p.amount} negative />],
                   ["New balance", <AmountDisplay amount={p.balance ?? 0} />],
                   ["Folio", <Button asChild variant="link"><Link to="/reservations/$id" params={{ id: p.reservationId! }}>View folio</Link></Button>],
