@@ -120,7 +120,7 @@ function RoomCard({
       <div className="flex items-center gap-3">
         <RoomOpening state={state} size={52} />
         <div className="min-w-0">
-          <h3 className="font-display text-[28px] leading-none font-bold" title={unit.type}>
+          <h3 className="font-display text-[24px] leading-none font-bold whitespace-nowrap" title={unit.type}>
             {unit.name}
           </h3>
           <StateWord state={state} className="mt-1 block text-[14px]" />
