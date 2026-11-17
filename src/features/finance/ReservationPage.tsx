@@ -19,6 +19,7 @@ import {
   FinanceEmpty,
 } from "@/components/finance/Primitives";
 import { toast } from "sonner";
+import { EditReservationDialog } from "./EditReservationDialog";
 import { parseISO } from "date-fns";
 
 export function ReservationPage({ id }: { id: string }) {
@@ -44,16 +45,20 @@ export function ReservationPage({ id }: { id: string }) {
         title={r.guest}
         subtitle={r.id.substring(0, 8).toUpperCase()}
         actions={
-          // Prices and balances change only through server functions (booking changes arrive in Phase 2)
-          <DisabledAction
-            tip={
-              locked
-                ? "Financial terms are locked after payment. Cancel and rebook, or open an owner adjustment."
-                : "Booking changes (dates, room, price) are coming with the new booking flow."
-            }
-          >
-            <Button disabled>Edit</Button>
-          </DisabledAction>
+          // Dates and room change through a server function that re-checks availability and records why
+          locked || !["Confirmed", "Checked In"].includes(r.status) || !["Owner", "Manager", "Reception"].includes(role) ? (
+            <DisabledAction
+              tip={
+                locked
+                  ? "Financial terms are locked after payment. Cancel and rebook, or open an owner adjustment."
+                  : "Only confirmed or checked-in bookings can be changed, by front-office staff."
+              }
+            >
+              <Button disabled>Edit</Button>
+            </DisabledAction>
+          ) : (
+            <EditReservationDialog id={id} unitId={r.unitId} checkIn={r.checkIn} checkOut={r.checkOut} status={r.status} />
+          )
         }
       />
       {crmAccess(role) && (
