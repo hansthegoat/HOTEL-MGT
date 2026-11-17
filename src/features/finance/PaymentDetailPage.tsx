@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Printer, ArrowUpRight, RefreshCw, Lock } from "lucide-react";
+import { Printer, RefreshCw, Lock } from "lucide-react";
 import { getStaff } from "@/lib/auth";
 import { getPayments, confirmPayment } from "@/lib/api/finance";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,6 @@ export function PaymentDetailPage({ id }: { id: string }) {
   });
 
   const [receipt, setReceipt] = useState(false);
-  const [webhook, setWebhook] = useState(false);
   
   const p = payments?.find((payment) => payment.id === id);
   const role = getStaff().role;
@@ -111,7 +110,7 @@ export function PaymentDetailPage({ id }: { id: string }) {
                   ["Provider reference", <CopyReference value={p.reference} />],
                   ["Provider transaction ID", <CopyReference value={p.transactionId} />],
                   ["Gross amount", <AmountDisplay amount={p.amount} />],
-                  ["Currency", "GHS"],
+                  ["Currency", "Ghana cedi (GH₵)"],
                   ["Business date", <span className="num">{format(new Date(p.businessDate + "T12:00"), "EEE, d MMM yyyy")}</span>],
                   ["Posted at", <span className="num">{format(new Date(p.at), "d MMM · HH:mm:ss")}</span>],
                   ["Idempotency key", <CopyReference value={p.idempotencyKey} />],
@@ -121,15 +120,7 @@ export function PaymentDetailPage({ id }: { id: string }) {
             </Section>
             
             <Section title="Trust trail">
-              <PaymentTimeline events={p.events as any} />
-              {p.status === "Pending Verification" && (
-                <p className="mt-5 text-xs text-warning">
-                  Webhook receipt → signature verification → amount matching → posting remain pending.
-                </p>
-              )}
-              <Button variant="ghost" className="mt-5" onClick={() => setWebhook(true)}>
-                Open webhook log <ArrowUpRight />
-              </Button>
+              <PaymentTimeline events={p.events} />
             </Section>
             
             <Section title="Folio impact">
@@ -172,26 +163,6 @@ export function PaymentDetailPage({ id }: { id: string }) {
         </div>
       )}
       
-      {/* Webhook Log Sheet */}
-      {webhook && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setWebhook(false)}>
-          <div className="w-full max-w-2xl rounded-lg bg-card p-6 shadow-xl" onClick={e => e.stopPropagation()}>
-            <h2 className="text-lg font-medium">Webhook log</h2>
-            <p className="text-sm text-muted-foreground mb-4">Redacted gateway event</p>
-            <pre className="overflow-x-auto rounded-md bg-hover p-4 text-xs">
-              {JSON.stringify({
-                provider_reference: p.reference,
-                transaction_id: p.transactionId,
-                amount: p.amount,
-                currency: "GHS",
-                signature: "[REDACTED]",
-                verified: p.status === "Confirmed",
-              }, null, 2)}
-            </pre>
-            <Button className="mt-4" onClick={() => setWebhook(false)}>Close</Button>
-          </div>
-        </div>
-      )}
     </>
   );
 }

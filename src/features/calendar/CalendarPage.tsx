@@ -46,8 +46,8 @@ export function CalendarPage() {
     <PageTransition>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 md:mb-8">
         <div>
-          <h1 className="font-serif text-[28px] leading-tight tracking-[-0.02em] md:text-[32px]">Calendar</h1>
-          <p className="num mt-1 text-[14px] text-muted-foreground">{format(start, "d MMM")} – {format(end, "d MMM yyyy")}</p>
+          <h1 className="font-display text-[30px] leading-tight font-bold sm:text-[36px]">Calendar</h1>
+          <p className="num mt-1 text-[16px] text-muted-foreground">{format(start, "d MMM")} – {format(end, "d MMM yyyy")}</p>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex">
@@ -55,7 +55,7 @@ export function CalendarPage() {
             <Button variant="outline" size="icon" aria-label="Next" className="-ml-px rounded-l-none" onClick={() => setStart((s) => addDays(s, step))}><ChevronRight strokeWidth={1.5} /></Button>
           </div>
           <Button variant="outline" onClick={() => setStart(today)}>Today</Button>
-          <div role="tablist" aria-label="View" className="flex h-9 rounded-md border border-border bg-card p-0.5 shadow-sm">
+          <div role="tablist" aria-label="View" className="flex h-11 rounded-md border border-border bg-card p-0.5 shadow-sm">
             {(Object.keys(VIEWS) as View[]).map((v) => (
               <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
                 className={cn("relative h-full rounded-[5px] px-3 text-[13px] transition-colors", view === v ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>
@@ -155,7 +155,7 @@ function ReservationSheet({ r, onClose }: { r: any | null; onClose: () => void }
           <div className="flex h-full flex-col">
             <SheetHeader>
               <span className="num text-[12px] text-muted-foreground">{r.id.substring(0, 8).toUpperCase()}</span>
-              <SheetTitle className="font-serif text-[28px] font-normal tracking-[-0.02em]">{r.guest}</SheetTitle>
+              <SheetTitle className="font-display text-[26px] leading-tight font-bold">{r.guest}</SheetTitle>
               <SheetDescription>{r.unitName} · {r.unitType}</SheetDescription>
               <div><StatusPill status={r.status} /></div>
             </SheetHeader>

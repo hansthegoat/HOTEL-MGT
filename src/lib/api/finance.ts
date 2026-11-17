@@ -51,14 +51,13 @@ export async function getPayments() {
       guestEmail: guest?.email || "",
       unitName: res?.unit?.name || "Unknown Unit",
       
-      // Mocked events for the timeline UI
+      // Only facts the payment row holds: when it was recorded and whether it is confirmed.
       events: [
-        { label: "Initiated", at: p.created_at, status: "done" },
-        { label: "Redirected to gateway", at: p.created_at, status: "done" },
-        { label: "Webhook received", at: p.created_at, status: isConfirmed ? "done" : "pending" },
-        { label: "Amount matched", at: p.created_at, status: isConfirmed ? "done" : "pending" },
-        { label: "Posted to folio", at: p.created_at, status: isConfirmed ? "done" : "pending" },
-      ]
+        { text: "Payment recorded", at: p.created_at, note: toMethod(p.method) },
+        isConfirmed
+          ? { text: "Confirmed and added to the bill" }
+          : { text: "Waiting to be confirmed", pending: true },
+      ] as { text: string; at?: string; note?: string; pending?: boolean }[],
     };
   });
 }
