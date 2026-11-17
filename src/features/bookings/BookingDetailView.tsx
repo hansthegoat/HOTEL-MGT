@@ -138,6 +138,7 @@ export function BookingDetailView({
   isFrontOffice,
   editAction,
   checkInAction,
+  paymentAction,
   onCancel,
   onNoShow,
   today = new Date(),
@@ -150,6 +151,8 @@ export function BookingDetailView({
   isFrontOffice: boolean;
   editAction: ReactNode;
   checkInAction?: ReactNode;
+  /** Green "Take payment" (button + dialog), given only when money is owed and the booking is open. */
+  paymentAction?: ReactNode;
   onCancel: () => void;
   onNoShow: () => void;
   today?: Date;
@@ -161,7 +164,7 @@ export function BookingDetailView({
   const showNoShow = isFrontOffice && canNoShow(b, today);
   const passed = arrivalPassed(b, today);
   const owed = money.data?.balance ?? b.balance;
-  const hasActions = canEdit || showCancel || showNoShow || Boolean(checkInAction);
+  const hasActions = canEdit || showCancel || showNoShow || Boolean(checkInAction) || Boolean(paymentAction);
   const ended = k === "cancelled" || k === "no_show" || k === "left";
 
   return (
@@ -255,6 +258,7 @@ export function BookingDetailView({
         {hasActions && (
           <Panel title="What do you want to do?" icon={Receipt}>
             <div className="grid gap-3 sm:flex sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto">
+              {paymentAction}
               {checkInAction}
               {canEdit && editAction}
               {showNoShow && (

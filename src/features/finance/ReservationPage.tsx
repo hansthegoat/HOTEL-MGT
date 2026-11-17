@@ -23,6 +23,7 @@ import { BookingDetailSkeleton, BookingDetailView } from "@/features/bookings/Bo
 import { BookingsListView } from "@/features/bookings/BookingsListView";
 import { NewBookingDialog } from "@/features/bookings/NewBookingDialog";
 import { FRONT_OFFICE, kindOf } from "@/features/bookings/status";
+import { TakePaymentButton } from "@/features/payments/TakePaymentButton";
 import { EditReservationDialog } from "./EditReservationDialog";
 
 const isFrontOffice = () => getStaff().roles.some((x) => (FRONT_OFFICE as readonly string[]).includes(x));
@@ -65,6 +66,8 @@ export function ReservationPage({ id }: { id: string }) {
   // Charges are nightly, so a change never alters money already posted.
   const k = kindOf(r.status);
   const canEdit = front && (k === "booked" || k === "staying");
+  const owedNow = money.data?.balance ?? r.balance;
+  const canTakePayment = front && (k === "booked" || k === "staying") && owedNow > 0;
 
   const close = () => {
     setAction(null);
@@ -82,6 +85,9 @@ export function ReservationPage({ id }: { id: string }) {
         editAction={<EditReservationDialog id={id} unitId={r.unitId} checkIn={r.checkIn} checkOut={r.checkOut} status={r.status} />}
         checkInAction={
           front && k === "booked" && parseISO(r.checkIn) <= startOfDay(new Date()) ? <CheckInButton r={r} size="lg" /> : undefined
+        }
+        paymentAction={
+          canTakePayment ? <TakePaymentButton reservationId={id} guest={r.guest} room={r.unitName} owed={owedNow} /> : undefined
         }
         onCancel={() => setAction("cancel")}
         onNoShow={() => setAction("no_show")}
