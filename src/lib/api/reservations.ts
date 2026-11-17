@@ -233,3 +233,60 @@ export async function changeReservation(
     throw bookingError(e as { code?: string });
   }
 }
+
+export interface BookingMoney {
+  /** Room and other charges posted so far (nightly, so this grows during the stay). */
+  charged: number;
+  /** Confirmed payments only. */
+  paid: number;
+  /** What the guest still owes: the folio balance(s). */
+  balance: number;
+}
+
+/** Charges, confirmed payments and balance across the booking's folio(s). Read only. */
+export async function getBookingMoney(reservationId: string): Promise<BookingMoney> {
+  const { data, error } = await supabase
+    .from("folios")
+    .select("balance, charges(amount), payments(amount, status)")
+    .eq("reservation_id", reservationId);
+  if (error) throw error;
+  const sum = (xs: { amount: number | string }[] | null | undefined) => (xs ?? []).reduce((s, x) => s + Number(x.amount), 0);
+  let charged = 0;
+  let paid = 0;
+  let balance = 0;
+  for (const f of (data ?? []) as unknown as {
+    balance: number | string;
+    charges: { amount: number }[] | null;
+    payments: { amount: number; status: string }[] | null;
+  }[]) {
+    charged += sum(f.charges);
+    paid += sum((f.payments ?? []).filter((p) => p.status === "confirmed"));
+    balance += Number(f.balance);
+  }
+  return { charged, paid, balance };
+}
+
+export interface BookingEvent {
+  id: number;
+  event: "created" | "cancelled" | "no_show" | "changed";
+  reason: string;
+  by: string;
+  at: string;
+}
+
+/** What happened to a booking, newest first (booked, changed, cancelled, no-show). */
+export async function getBookingEvents(reservationId: string): Promise<BookingEvent[]> {
+  const { data, error } = await supabase
+    .from("reservation_events")
+    .select("id, event, reason, actor_name, at")
+    .eq("reservation_id", reservationId)
+    .order("at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((e) => ({
+    id: Number(e.id),
+    event: e.event as BookingEvent["event"],
+    reason: e.reason ?? "",
+    by: e.actor_name ?? "",
+    at: e.at as string,
+  }));
+}

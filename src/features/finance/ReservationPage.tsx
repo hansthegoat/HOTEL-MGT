@@ -1,104 +1,129 @@
-import { Link } from "@tanstack/react-router";
-import { getReservation, getReservations } from "@/lib/api/reservations";
-import { formatDate } from "@/lib/utils";
-import { useQuery } from "@tanstack/react-query";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { ErrorAlert } from "@/components/shared/ErrorAlert";
-import { Button } from "@/components/ui/button";
-import { Section } from "@/components/operations/Primitives";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { parseISO, startOfDay } from "date-fns";
+import { CalendarX2 } from "lucide-react";
+import { toast } from "sonner";
 import {
-  AmountDisplay,
-  Facts,
-  DisabledAction,
-  FinanceSkeleton,
-  FinanceEmpty,
-} from "@/components/finance/Primitives";
-import { EditReservationDialog } from "./EditReservationDialog";
+  cancelReservation,
+  getBookingEvents,
+  getBookingMoney,
+  getReservation,
+  getReservations,
+  markNoShow,
+} from "@/lib/api/reservations";
+import { ErrorAlert } from "@/components/shared/ErrorAlert";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { getStaff } from "@/lib/auth";
-import { parseISO } from "date-fns";
+import { friendlyError } from "@/lib/errors";
+import { useOnline } from "@/hooks/use-online";
+import { useSingleFlight } from "@/hooks/use-single-flight";
+import { CheckInButton } from "@/features/front-desk/FrontDeskActions";
+import { BookingActionDialog, type BookingActionKind } from "@/features/bookings/BookingActionDialog";
+import { BookingDetailSkeleton, BookingDetailView } from "@/features/bookings/BookingDetailView";
+import { BookingsListView } from "@/features/bookings/BookingsListView";
+import { NewBookingDialog } from "@/features/bookings/NewBookingDialog";
+import { FRONT_OFFICE, kindOf } from "@/features/bookings/status";
+import { EditReservationDialog } from "./EditReservationDialog";
 
+const isFrontOffice = () => getStaff().roles.some((x) => (FRONT_OFFICE as readonly string[]).includes(x));
+
+/** One booking: guest, stay, money, what happened, and cancel / no-show / edit. */
 export function ReservationPage({ id }: { id: string }) {
+  const qc = useQueryClient();
+  const online = useOnline();
+  const once = useSingleFlight();
+  const [action, setAction] = useState<BookingActionKind | null>(null);
+  const [problem, setProblem] = useState<string>();
 
-  // FETCH REAL DATA
-  const { data: r, isLoading, isError, refetch } = useQuery({
-    queryKey: ["reservation", id],
-    queryFn: () => getReservation(id),
+  const res = useQuery({ queryKey: ["reservation", id], queryFn: () => getReservation(id) });
+  const money = useQuery({ queryKey: ["reservation", id, "money"], queryFn: () => getBookingMoney(id) });
+  const events = useQuery({ queryKey: ["reservation", id, "events"], queryFn: () => getBookingEvents(id) });
+
+  const act = useMutation({
+    mutationFn: ({ kind, reason }: { kind: BookingActionKind; reason: string }) =>
+      kind === "cancel" ? cancelReservation(id, reason) : markNoShow(id, reason),
+    onSuccess: (_r, { kind }) => {
+      toast.success(kind === "cancel" ? "Booking cancelled" : "Marked as no-show", {
+        description: res.data ? `${res.data.guest}, ${res.data.unitName}` : "",
+      });
+      void qc.invalidateQueries({ queryKey: ["reservation", id] });
+      void qc.invalidateQueries({ queryKey: ["reservations"] });
+      void qc.invalidateQueries({ queryKey: ["guests"] });
+      void qc.invalidateQueries({ queryKey: ["operations"] });
+      setAction(null);
+    },
+    onError: (e) => setProblem(friendlyError(e)),
   });
 
-  if (isLoading) return <FinanceSkeleton detail />;
-  if (isError) return <ErrorAlert message="Reservation could not be loaded." onRetry={() => refetch()} />;
-  if (!r) return <FinanceEmpty title="Reservation not found" />;
+  if (res.isLoading) return <BookingDetailSkeleton />;
+  if (res.isError) return <ErrorAlert message="Couldn't load this booking." onRetry={() => res.refetch()} />;
+  const r = res.data;
+  if (!r) return <EmptyState icon={CalendarX2} title="This booking could not be found." />;
 
+  const front = isFrontOffice();
+  // Dates and room change through a server function that re-checks availability and records why.
+  // Charges are nightly, so a change never alters money already posted.
+  const k = kindOf(r.status);
+  const canEdit = front && (k === "booked" || k === "staying");
+
+  const close = () => {
+    setAction(null);
+    setProblem(undefined);
+  };
 
   return (
     <>
-      <PageHeader
-        title={r.guest}
-        subtitle={r.id.substring(0, 8).toUpperCase()}
-        actions={
-          // Dates and room change through a server function that re-checks availability and records
-          // why. Charges are nightly, so a change never alters money already posted.
-          !["Confirmed", "Checked In"].includes(r.status) ||
-          !getStaff().roles.some((x) => ["Owner", "Manager", "Reception"].includes(x)) ? (
-            <DisabledAction tip="Only confirmed or checked-in bookings can be changed, by front-office staff.">
-              <Button disabled>Edit</Button>
-            </DisabledAction>
-          ) : (
-            <EditReservationDialog id={id} unitId={r.unitId} checkIn={r.checkIn} checkOut={r.checkOut} status={r.status} />
-          )
+      <BookingDetailView
+        booking={r}
+        money={{ data: money.data, loading: money.isPending, error: money.isError, retry: () => money.refetch() }}
+        events={{ data: events.data, loading: events.isPending, error: events.isError, retry: () => events.refetch() }}
+        canEdit={canEdit}
+        isFrontOffice={front}
+        editAction={<EditReservationDialog id={id} unitId={r.unitId} checkIn={r.checkIn} checkOut={r.checkOut} status={r.status} />}
+        checkInAction={
+          front && k === "booked" && parseISO(r.checkIn) <= startOfDay(new Date()) ? <CheckInButton r={r} size="lg" /> : undefined
         }
+        onCancel={() => setAction("cancel")}
+        onNoShow={() => setAction("no_show")}
       />
-      <Section title="Reservation">
-        <Facts
-          items={[
-            ["Unit", r.unitName],
-            [
-              "Dates",
-              <span className="num">
-                {formatDate(parseISO(r.checkIn))} → {formatDate(parseISO(r.checkOut))}
-              </span>,
-            ],
-            ["Total", <AmountDisplay amount={r.balance} />],
-            ["Status", <span className="capitalize">{r.status}</span>],
-          ]}
+      {(["cancel", "no_show"] as const).map((kind) => (
+        <BookingActionDialog
+          key={kind}
+          kind={kind}
+          open={action === kind}
+          guest={r.guest}
+          room={r.unitName}
+          checkIn={r.checkIn}
+          checkOut={r.checkOut}
+          owed={money.data?.balance ?? r.balance}
+          pending={act.isPending}
+          offline={!online}
+          error={problem}
+          onCancel={close}
+          onConfirm={(reason) => {
+            setProblem(undefined);
+            once((done) => act.mutate({ kind, reason }, { onSettled: done }));
+          }}
         />
-      </Section>
-      <Section title="Folio">
-        <p className="label-caps">Current balance</p>
-        <div className="my-4">
-          <AmountDisplay amount={r.balance} large />
-        </div>
-      </Section>
+      ))}
     </>
   );
 }
 
 export function ReservationsListPage() {
-  const { data: reservations, isLoading } = useQuery({
-    queryKey: ["reservations"],
-    queryFn: getReservations,
-  });
-
-  if (isLoading) return <FinanceSkeleton />;
-
+  const [adding, setAdding] = useState(false);
+  const { data, isPending, isError, refetch } = useQuery({ queryKey: ["reservations"], queryFn: getReservations });
   return (
     <>
-      <PageHeader title="Bookings" />
-      {reservations?.map((r) => (
-        <Link
-          key={r.id}
-          to="/reservations/$id"
-          params={{ id: r.id }}
-          className="flex items-center justify-between border-b border-border py-3 hover:bg-hover"
-        >
-          <span>
-            {r.guest} · <span className="num text-xs text-muted-foreground">{r.id.substring(0,8).toUpperCase()}</span>
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {r.status}
-          </span>
-        </Link>
-      ))}
+      <BookingsListView
+        rows={data}
+        loading={isPending}
+        error={isError}
+        retry={() => refetch()}
+        canCreate={isFrontOffice()}
+        onNew={() => setAdding(true)}
+      />
+      <NewBookingDialog open={adding} onClose={() => setAdding(false)} />
     </>
   );
 }
