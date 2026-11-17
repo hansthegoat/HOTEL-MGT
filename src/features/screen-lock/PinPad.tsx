@@ -26,7 +26,7 @@ export function PinPad({
   onChange: (next: string) => void;
   onSubmit: (pin: string) => void;
   /** Known PIN length, if any. Sets the number of dots and when to submit by itself. */
-  length?: number | null;
+  length?: number | null | undefined;
   disabled?: boolean;
   /** Attach useShake's ref here to shake the dots. */
   dotsRef?: React.Ref<HTMLDivElement>;
