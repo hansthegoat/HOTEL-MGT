@@ -171,6 +171,10 @@ export function canVisit(role: Role, path: string) {
     );
   return path === "/units" || /^\/units\/[^/]+$/.test(path) || path.startsWith("/maintenance");
 }
+/** True when ANY of the person's roles may open the path (people can hold several roles). */
+export function canVisitAny(roles: readonly Role[], path: string) {
+  return roles.some((role) => canVisit(role, path));
+}
 export function visibleUnits(data: Operations, role: Role, name: string) {
   return role === "Housekeeping"
     ? data.units.filter((u) =>

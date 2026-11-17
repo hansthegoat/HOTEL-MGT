@@ -2,23 +2,15 @@ import { SendMessageDialog } from "@/features/communications/SendMessageDialog";
 import { crmAccess, portalToken } from "@/lib/hospitality";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { getReservation, getReservations, updateReservation } from "@/lib/api/reservations";
+import { getReservation, getReservations } from "@/lib/api/reservations";
 import { getStaff } from "@/lib/auth";
 import { termsLocked, ownerFinance } from "@/lib/finance";
 import { formatDate } from "@/lib/utils";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { Section, Field, ConfirmDialog } from "@/components/operations/Primitives";
+import { Section, ConfirmDialog } from "@/components/operations/Primitives";
 import {
   AmountDisplay,
   Facts,
@@ -30,9 +22,7 @@ import { toast } from "sonner";
 import { parseISO } from "date-fns";
 
 export function ReservationPage({ id }: { id: string }) {
-  const qc = useQueryClient();
   const role = getStaff().role;
-  const [edit, setEdit] = useState(false);
   const [adjust, setAdjust] = useState(false);
 
   // FETCH REAL DATA
@@ -47,17 +37,6 @@ export function ReservationPage({ id }: { id: string }) {
 
   const locked = termsLocked(id);
 
-  const handleUpdate = async (newTotal: number) => {
-    try {
-      await updateReservation(id, { balance: newTotal });
-      toast.success("Unpaid reservation terms updated");
-      setEdit(false);
-      qc.invalidateQueries({ queryKey: ["reservation", id] });
-      qc.invalidateQueries({ queryKey: ["reservations"] });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Terms locked");
-    }
-  };
 
   return (
     <>
@@ -65,15 +44,16 @@ export function ReservationPage({ id }: { id: string }) {
         title={r.guest}
         subtitle={r.id.substring(0, 8).toUpperCase()}
         actions={
-          locked ? (
-            <DisabledAction tip="Financial terms are locked after payment. Cancel and rebook, or open an owner adjustment.">
-              <Button disabled>Edit</Button>
-            </DisabledAction>
-          ) : (
-            <Button variant="outline" onClick={() => setEdit(true)}>
-              Edit
-            </Button>
-          )
+          // Prices and balances change only through server functions (booking changes arrive in Phase 2)
+          <DisabledAction
+            tip={
+              locked
+                ? "Financial terms are locked after payment. Cancel and rebook, or open an owner adjustment."
+                : "Booking changes (dates, room, price) are coming with the new booking flow."
+            }
+          >
+            <Button disabled>Edit</Button>
+          </DisabledAction>
         }
       />
       {crmAccess(role) && (
@@ -119,30 +99,6 @@ export function ReservationPage({ id }: { id: string }) {
           </Button>
         )}
       </Section>
-      <Dialog open={edit} onOpenChange={setEdit}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Reservation terms</DialogTitle>
-            <DialogDescription>
-              Unpaid terms only. Posted financial terms are locked.
-            </DialogDescription>
-          </DialogHeader>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const fd = new FormData(e.currentTarget);
-              handleUpdate(Number(fd.get("total")));
-            }}
-          >
-            <Field label="Booking total (GHS)">
-              <Input name="total" type="number" min="1" step="0.01" defaultValue={r.balance} />
-            </Field>
-            <Button className="mt-4" type="submit">
-              Save unpaid terms
-            </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
       <ConfirmDialog
         open={adjust}
         onClose={() => setAdjust(false)}

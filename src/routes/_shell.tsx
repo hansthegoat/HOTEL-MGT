@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { isAuthed, loadStaff, type Staff } from "@/lib/auth";
-import { canVisit, landingFor } from "@/lib/operations";
+import { canVisitAny, landingFor } from "@/lib/operations";
 
 export const Route = createFileRoute("/_shell")({ component: ShellLayout });
 
@@ -34,7 +34,7 @@ function ShellLayout() {
     };
   }, [navigate]);
 
-  const allowed = staff ? canVisit(staff.role, path) || path === "/access-denied" : false;
+  const allowed = staff ? canVisitAny(staff.roles, path) || path === "/access-denied" : false;
 
   // 2. Redirect when the role can't visit this path
   useEffect(() => {

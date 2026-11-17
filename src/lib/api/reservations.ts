@@ -121,17 +121,3 @@ export async function getReservation(id: string) {
     departureTime: "11:00",
   };
 }
-
-export async function updateReservation(id: string, updates: { balance?: number }) {
-  const { data, error } = await supabase
-    .from("reservations")
-    .update({ 
-      ...(updates.balance !== undefined && { balance: updates.balance }) 
-    })
-    .eq("id", id)
-    .select()
-    .single();
-    
-  if (error) throw error;
-  return data;
-}

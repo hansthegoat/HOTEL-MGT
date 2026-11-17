@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Wordmark } from "@/components/shared/Wordmark";
@@ -22,7 +22,7 @@ const inputCls =
 export function LoginPage() {
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
-  const { register, handleSubmit, getValues, formState: { errors } } = useForm<Values>({ resolver: zodResolver(schema) });
+  const { register, handleSubmit, formState: { errors } } = useForm<Values>({ resolver: zodResolver(schema) });
 
   const onSubmit = async (values: Values) => {
     setSubmitting(true);
@@ -48,15 +48,6 @@ export function LoginPage() {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const magic = () => {
-    const email = getValues("email");
-    if (!z.string().email().safeParse(email).success) {
-      toast.error("Enter a valid email address first");
-      return;
-    }
-    toast.success("Magic link sent", { description: `Check ${email} for a sign-in link.` });
   };
 
   return (
@@ -87,9 +78,9 @@ export function LoginPage() {
             <Button type="submit" size="lg" disabled={submitting} className={cn("mt-1 w-full")}>
               {submitting ? "Signing in..." : "Sign in"}
             </Button>
-            <button type="button" onClick={magic} className="self-center text-[13px] text-accent underline-offset-4 hover:underline">
-              Send magic link instead
-            </button>
+            <Link to="/forgot-password" className="self-center text-[13px] text-accent underline-offset-4 hover:underline">
+              Forgot password?
+            </Link>
           </form>
         </div>
       </main>

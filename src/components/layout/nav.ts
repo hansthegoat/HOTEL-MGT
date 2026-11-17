@@ -16,6 +16,7 @@ import {
   Moon,
 } from "lucide-react";
 import { getStaff } from "@/lib/auth";
+import type { Role } from "@/lib/operations";
 
 export interface NavItem {
   title: string;
@@ -41,8 +42,8 @@ export const navItems: NavItem[] = [
   { title: "Night Audit", to: "/night-audit", icon: Moon }, // Import Moon from lucide-react
   { title: "Control Centre", to: "/control-centre", icon: ShieldAlert }, // Import ShieldAlert from lucide-react
 ];
-export function staffNav(): NavItem[] {
-  const role = getStaff().role;
+/** Navigation for front-line roles; a person with several of them sees the combined list. */
+function frontLineNav(role: Role): NavItem[] {
   if (role === "Reception")
     return [
       { title: "Front Desk", to: "/front-desk", icon: ConciergeBell },
@@ -62,6 +63,16 @@ export function staffNav(): NavItem[] {
       { title: "Units", to: "/units", icon: BedDouble },
       { title: "My Work", to: "/maintenance?mine=true", icon: Wrench },
     ];
+  return [];
+}
+
+export function staffNav(): NavItem[] {
+  const { role, roles } = getStaff();
+  if (role === "Reception" || role === "Housekeeping" || role === "Maintenance") {
+    const merged = new Map<string, NavItem>();
+    for (const r of roles) for (const item of frontLineNav(r)) merged.set(item.to, item);
+    return [...merged.values()];
+  }
   return navItems.filter(
     (item) =>
       (item.to !== "/settings" || role === "Owner") &&
