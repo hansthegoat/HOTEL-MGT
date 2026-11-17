@@ -52,12 +52,40 @@ export async function checkInReservation(id: string): Promise<FrontDeskResult> {
   return data as FrontDeskResult;
 }
 
-/** Atomic server-side checkout: marks the unit dirty and creates one checkout cleaning task. */
-export async function checkoutReservation(reservationId: string): Promise<FrontDeskResult> {
+export const balanceReasons = [
+  { value: "pay_later", label: "Pay later / invoice", hint: "Company account or agreed later payment" },
+  { value: "transfer_pending", label: "Transfer pending", hint: "Bank transfer or MoMo not yet cleared" },
+  { value: "disputed", label: "Disputed", hint: "Guest is contesting a charge" },
+  { value: "other", label: "Other", hint: "Explain in the note" },
+] as const;
+export type BalanceReason = (typeof balanceReasons)[number]["value"];
+
+/** Thrown when checkout needs a reason because the guest still owes money. */
+export class BalanceReasonRequiredError extends Error {
+  constructor(readonly owed: number) {
+    super("A reason is required to check out with an outstanding balance.");
+    this.name = "BalanceReasonRequiredError";
+  }
+}
+
+/**
+ * Atomic server-side checkout: marks the unit dirty and creates one checkout cleaning task.
+ * If the folios still owe money the server requires a reason; without one this throws
+ * BalanceReasonRequiredError carrying the authoritative amount owed.
+ */
+export async function checkoutReservation(
+  reservationId: string,
+  balance?: { reason: BalanceReason; note?: string },
+): Promise<FrontDeskResult> {
   const { data, error } = await supabase.rpc("checkout_reservation", {
     p_reservation_id: reservationId,
+    p_balance_reason: balance?.reason ?? null,
+    p_balance_note: balance?.note ?? null,
   });
-  if (error) throw error;
+  if (error) {
+    if (error.code === "HMS01") throw new BalanceReasonRequiredError(Number(error.hint) || 0);
+    throw error;
+  }
   return data as FrontDeskResult;
 }
 

@@ -14,7 +14,14 @@ import { Avatar } from "@/components/layout/UserMenu";
 import { Button } from "@/components/ui/button";
 import { springs } from "@/lib/motion";
 import { cn, formatCurrency, formatShortDate } from "@/lib/utils";
-import { getReservations, checkInReservation, checkoutReservation } from "@/lib/api/reservations";
+import {
+  getReservations,
+  checkInReservation,
+  checkoutReservation,
+  BalanceReasonRequiredError,
+  type BalanceReason,
+} from "@/lib/api/reservations";
+import { CheckoutBalanceDialog } from "./CheckoutBalanceDialog";
 import { isToday, parseISO } from "date-fns";
 
 type Tab = "arrivals" | "departures" | "inhouse";
@@ -113,9 +120,13 @@ export function FrontDeskPage() {
   );
 }
 
-function Row({ r, tab }: { r: any; tab: Tab }) {
+type Reservation = Awaited<ReturnType<typeof getReservations>>[number];
+
+function Row({ r, tab }: { r: Reservation; tab: Tab }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
+  // Amount owed when the balance-reason dialog is open; null when closed
+  const [owedPrompt, setOwedPrompt] = useState<number | null>(null);
   const m = useMutation({
     mutationFn: () => checkInReservation(r.id),
     onSuccess: () => { 
@@ -125,8 +136,10 @@ function Row({ r, tab }: { r: any; tab: Tab }) {
     onError: (err: Error) => toast.error("Check-in failed", { description: err.message }),
   });
   const checkoutMutation = useMutation({
-    mutationFn: () => checkoutReservation(r.id),
+    mutationFn: (balance?: { reason: BalanceReason; note?: string }) =>
+      checkoutReservation(r.id, balance),
     onSuccess: (result) => {
+      setOwedPrompt(null);
       const owed = result.outstanding_balance ?? 0;
       toast.success(`${r.guest} checked out`, {
         description:
@@ -138,8 +151,16 @@ function Row({ r, tab }: { r: any; tab: Tab }) {
       });
       qc.invalidateQueries();
     },
-    onError: (err: Error) => toast.error("Checkout failed", { description: err.message }),
+    onError: (err: Error) => {
+      // Balance changed since the list loaded: ask for a reason with the server's amount
+      if (err instanceof BalanceReasonRequiredError) return setOwedPrompt(err.owed);
+      toast.error("Checkout failed", { description: err.message });
+    },
   });
+  const startCheckout = () => {
+    if (r.balance > 0) setOwedPrompt(r.balance);
+    else checkoutMutation.mutate(undefined);
+  };
   const canCheckIn = tab === "arrivals" && r.status !== "Checked In";
   const td = "border-b border-border px-4 transition-colors group-hover:bg-hover/60";
   return (
@@ -161,7 +182,7 @@ function Row({ r, tab }: { r: any; tab: Tab }) {
             {m.isPending ? "Checking in..." : "Check in"}
           </Button>
         ) : tab === "inhouse" ? (
-          <Button size="sm" variant="default" disabled={checkoutMutation.isPending} onClick={() => checkoutMutation.mutate()}
+          <Button size="sm" variant="default" disabled={checkoutMutation.isPending} onClick={startCheckout}
             className="min-w-[112px] opacity-70 transition-opacity group-hover:opacity-100 focus-visible:opacity-100">
             {checkoutMutation.isPending ? "Checking out..." : "Check out"}
           </Button>
@@ -171,6 +192,14 @@ function Row({ r, tab }: { r: any; tab: Tab }) {
             View
           </Button>
         )}
+        <CheckoutBalanceDialog
+          open={owedPrompt !== null}
+          guest={r.guest}
+          owed={owedPrompt ?? 0}
+          pending={checkoutMutation.isPending}
+          onCancel={() => setOwedPrompt(null)}
+          onConfirm={(reason, note) => checkoutMutation.mutate({ reason, note })}
+        />
       </td>
     </tr>
   );
