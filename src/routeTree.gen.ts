@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ShellRouteImport } from './routes/_shell'
-import { Route as ChoosePinRouteImport } from './routes/choose-pin'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetPasswordRouteImport } from './routes/set-password'
@@ -75,11 +74,6 @@ import { Route as ShellHousekeepingTasksIdRouteImport } from './routes/_shell.ho
 
 const ShellRoute = ShellRouteImport.update({
   id: '/_shell',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ChoosePinRoute = ChoosePinRouteImport.update({
-  id: '/choose-pin',
-  path: '/choose-pin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -405,7 +399,6 @@ const ShellHousekeepingTasksIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof ShellIndexRoute
-  '/choose-pin': typeof ChoosePinRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/set-password': typeof SetPasswordRoute
@@ -468,7 +461,6 @@ export interface FileRoutesByFullPath {
   '/finance/refunds/': typeof ShellFinanceRefundsIndexRoute
 }
 export interface FileRoutesByTo {
-  '/choose-pin': typeof ChoosePinRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/set-password': typeof SetPasswordRoute
@@ -531,7 +523,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_shell': typeof ShellRouteWithChildren
-  '/choose-pin': typeof ChoosePinRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/set-password': typeof SetPasswordRoute
@@ -598,7 +589,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/choose-pin'
     | '/forgot-password'
     | '/login'
     | '/set-password'
@@ -661,7 +651,6 @@ export interface FileRouteTypes {
     | '/finance/refunds/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/choose-pin'
     | '/forgot-password'
     | '/login'
     | '/set-password'
@@ -723,7 +712,6 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_shell'
-    | '/choose-pin'
     | '/forgot-password'
     | '/login'
     | '/set-password'
@@ -789,7 +777,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   ShellRoute: typeof ShellRouteWithChildren
-  ChoosePinRoute: typeof ChoosePinRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   SetPasswordRoute: typeof SetPasswordRoute
@@ -803,13 +790,6 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof ShellRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/choose-pin': {
-      id: '/choose-pin'
-      path: '/choose-pin'
-      fullPath: '/choose-pin'
-      preLoaderRoute: typeof ChoosePinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -1395,7 +1375,6 @@ const ShellRouteWithChildren = ShellRoute._addFileChildren(ShellRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   ShellRoute: ShellRouteWithChildren,
-  ChoosePinRoute: ChoosePinRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   SetPasswordRoute: SetPasswordRoute,
@@ -1404,7 +1383,6 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
 
 import type { getRouter } from './router.tsx'
 import type { startInstance } from './start.ts'

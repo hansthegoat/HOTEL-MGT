@@ -1,3 +1,7 @@
+-- UNUSED (2026-11-17): the owner removed the PIN screen lock; sign-in stays email + password.
+-- This was applied to production and is harmless (an empty staff_pins table and 5 functions
+-- nothing calls). Drop them only with the owner's approval.
+--
 -- Phase 1: idle screen lock with a short PIN.
 -- Each staff member picks a 4-6 digit PIN. After 5 idle minutes the app covers the screen and asks
 -- for it. The PIN is stored only as a bcrypt hash (pgcrypto crypt/gen_salt('bf')) in a table that
