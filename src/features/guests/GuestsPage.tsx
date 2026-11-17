@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Users, Plus, Save, ArrowUpRight } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { getUnits } from "@/lib/api/operations";
+import { createReservation } from "@/lib/api/reservations";
+import { friendlyError } from "@/lib/errors";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -14,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Section, DataTable, LoadingState, Field, OperationalPill } from "@/components/operations/Primitives";
-import { parseISO, differenceInCalendarDays } from "date-fns";
+import { parseISO } from "date-fns";
 import { toast } from "sonner";
 
 export function GuestsPage() {
@@ -169,6 +171,7 @@ function BookingDialog({ open, onClose, guestId, onSuccess }: { open: boolean; o
   const nav = useNavigate();
   const { data: units } = useQuery({ queryKey: ["units"], queryFn: getUnits });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const requestId = useRef(crypto.randomUUID());
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
@@ -189,57 +192,22 @@ function BookingDialog({ open, onClose, guestId, onSuccess }: { open: boolean; o
               const checkIn = String(d.get("from"));
               const checkOut = String(d.get("to"));
 
-              // Calculate nights and total price
-              const nights = differenceInCalendarDays(parseISO(checkOut), parseISO(checkIn));
-              const selectedUnit = units?.find(u => u.id === unitId);
-              const rate = selectedUnit?.rate || 500;
-              const total = nights * rate;
+              if (!(checkOut > checkIn)) throw new Error("Check-out must be after check-in.");
 
-              // Check for overlaps
-              const { data: overlaps } = await supabase.from("reservations").select("id")
-                .eq("unit_id", unitId)
-                .gte("check_out", checkIn)
-                .lte("check_in", checkOut);
-
-              if (overlaps && overlaps.length > 0) throw new Error("This unit is already booked for those dates.");
-
-              const { data: property } = await supabase.from("properties").select("id").limit(1).single();
-
-              // 1. Create Reservation
-              const { data: newRes, error } = await supabase.from("reservations").insert({
-                property_id: property?.id,
-                guest_id: guestId,
-                unit_id: unitId,
-                check_in: checkIn,
-                check_out: checkOut,
-                status: "confirmed",
-                balance: total
-              }).select().single();
-
-              if (error) throw error;
-
-              // 2. Create Folio
-              const { data: newFolio } = await supabase.from("folios").insert({
-                reservation_id: newRes.id,
-                balance: total,
-                status: "open"
-              }).select().single();
-
-              // 3. Create Room Charge
-              if (newFolio) {
-                await supabase.from("charges").insert({
-                  folio_id: newFolio.id,
-                  description: `${nights} nights · ${selectedUnit?.name}`,
-                  amount: total
-                });
-              }
+              // One database function creates the reservation and an EMPTY folio. It posts no room
+              // charge: the night audit charges one night at a time. The request id makes a
+              // double tap or retry return the first booking instead of creating a second.
+              const newRes = await createReservation({
+                requestId: requestId.current, unitId, checkIn, checkOut, guestId,
+              }).then((r) => ({ id: r.reservation_id }));
+              requestId.current = crypto.randomUUID();
 
               toast.success("Reservation created!");
               onSuccess();
               nav({ to: "/reservations/$id", params: { id: newRes.id } });
               onClose();
-            } catch (err: any) {
-              toast.error("Could not book", { description: err.message });
+            } catch (err) {
+              toast.error("Could not book", { description: friendlyError(err) });
             } finally {
               setIsSubmitting(false);
             }

@@ -361,7 +361,7 @@ export function UnitsPage() {
               tasks: [
                 ...data.tasks,
                 {
-                  id: `T-${Date.now()}`,
+                  id: crypto.randomUUID(),
                   unitId: checkout.id,
                   type: "Checkout",
                   status: "Unassigned",

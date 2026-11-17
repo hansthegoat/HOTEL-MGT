@@ -13,6 +13,8 @@ import {
   FinanceSkeleton,
   FinanceEmpty,
 } from "@/components/finance/Primitives";
+import { EditReservationDialog } from "./EditReservationDialog";
+import { getStaff } from "@/lib/auth";
 import { parseISO } from "date-fns";
 
 export function ReservationPage({ id }: { id: string }) {
@@ -34,10 +36,16 @@ export function ReservationPage({ id }: { id: string }) {
         title={r.guest}
         subtitle={r.id.substring(0, 8).toUpperCase()}
         actions={
-          // Prices and balances change only through server functions (booking changes arrive in Phase 2)
-          <DisabledAction tip="Booking changes (dates, room, price) are coming with the new booking flow.">
-            <Button disabled>Edit</Button>
-          </DisabledAction>
+          // Dates and room change through a server function that re-checks availability and records
+          // why. Charges are nightly, so a change never alters money already posted.
+          !["Confirmed", "Checked In"].includes(r.status) ||
+          !getStaff().roles.some((x) => ["Owner", "Manager", "Reception"].includes(x)) ? (
+            <DisabledAction tip="Only confirmed or checked-in bookings can be changed, by front-office staff.">
+              <Button disabled>Edit</Button>
+            </DisabledAction>
+          ) : (
+            <EditReservationDialog id={id} unitId={r.unitId} checkIn={r.checkIn} checkOut={r.checkOut} status={r.status} />
+          )
         }
       />
       <Section title="Reservation">

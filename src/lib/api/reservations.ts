@@ -1,4 +1,5 @@
 import { supabase } from "../supabase";
+import { callRpc, isMissingFunction } from "./rpc";
 import { format, parseISO } from "date-fns";
 
 export async function getReservations() {
@@ -120,4 +121,115 @@ export async function getReservation(id: string) {
     arrivalTime: "15:00",
     departureTime: "11:00",
   };
+}
+
+/** The unit is already booked for those dates (HMS03 from create/change functions). */
+export const DOUBLE_BOOKED_CODE = "HMS03";
+
+export interface CreateReservationInput {
+  /** Client-generated id; reusing it (double tap, retry) returns the first booking. */
+  requestId: string;
+  unitId: string;
+  checkIn: string;
+  checkOut: string;
+  guestId?: string;
+  guestName?: string;
+  guestPhone?: string;
+  guestEmail?: string;
+}
+
+export interface CreateReservationResult {
+  reservation_id: string;
+  guest_id: string;
+  folio_id: string | null;
+  changed: boolean;
+}
+
+function bookingError(error: { code?: string; message?: string }) {
+  return error.code === DOUBLE_BOOKED_CODE ? Object.assign(new Error("This unit is already booked for those dates."), { code: "P0001" }) : error;
+}
+
+/**
+ * Creates a booking through ONE database function: role check, date check, no double booking,
+ * guest + reservation + empty folio. It posts NO room charges (the night audit charges nightly).
+ * Falls back to the old client-side inserts when the function is not installed yet.
+ */
+export async function createReservation(input: CreateReservationInput): Promise<CreateReservationResult> {
+  const { data, error } = await supabase.rpc("create_reservation", {
+    p_request_id: input.requestId,
+    p_unit_id: input.unitId,
+    p_check_in: input.checkIn,
+    p_check_out: input.checkOut,
+    p_guest_id: input.guestId ?? null,
+    p_guest_name: input.guestName ?? null,
+    p_guest_phone: input.guestPhone ?? null,
+    p_guest_email: input.guestEmail ?? null,
+  });
+  if (!error) return data as CreateReservationResult;
+  if (!isMissingFunction(error)) throw bookingError(error);
+
+  console.warn("create_reservation is not installed - using the old booking path. Apply docs/database/phase2_bookings.sql");
+  return legacyCreateReservation(input);
+}
+
+/** Old path, kept only until phase2_bookings.sql is applied. Posts NO full-stay charge. */
+async function legacyCreateReservation(input: CreateReservationInput): Promise<CreateReservationResult> {
+  if (!input.guestId) throw new Error("This needs a database update. Ask the owner to apply the latest database changes.");
+  if (!(input.checkOut > input.checkIn)) throw new Error("Check-out must be after check-in.");
+
+  const { data: overlaps } = await supabase.from("reservations").select("id")
+    .eq("unit_id", input.unitId)
+    .not("status", "in", "(cancelled,no_show)")
+    .gt("check_out", input.checkIn)
+    .lt("check_in", input.checkOut);
+  if (overlaps && overlaps.length > 0) throw new Error("This unit is already booked for those dates.");
+
+  const { data: property, error: pError } = await supabase.from("properties").select("id").limit(1).single();
+  if (pError) throw pError;
+  const { data: res, error: rError } = await supabase.from("reservations").insert({
+    property_id: property.id, guest_id: input.guestId, unit_id: input.unitId,
+    check_in: input.checkIn, check_out: input.checkOut, status: "confirmed", balance: 0,
+  }).select().single();
+  if (rError) throw rError;
+  const { data: folio, error: fError } = await supabase.from("folios").insert({
+    reservation_id: res.id, balance: 0, status: "open",
+  }).select().single();
+  if (fError) throw fError;
+  return { reservation_id: res.id, guest_id: input.guestId, folio_id: folio?.id ?? null, changed: true };
+}
+
+export interface BookingActionResult {
+  reservation_id: string;
+  status?: string;
+  changed: boolean;
+  /** Money still on the folio; finance must review it when cancelling. */
+  folio_balance?: number;
+}
+
+/** Cancel a confirmed booking. Records the reason and who did it. */
+export async function cancelReservation(id: string, reason: string): Promise<BookingActionResult> {
+  return callRpc<BookingActionResult>("cancel_reservation", { p_reservation_id: id, p_reason: reason });
+}
+
+/** Mark a confirmed booking as a no-show (on or after the arrival date). Records reason and who. */
+export async function markNoShow(id: string, reason: string): Promise<BookingActionResult> {
+  return callRpc<BookingActionResult>("mark_no_show", { p_reservation_id: id, p_reason: reason });
+}
+
+/** Change dates and/or room. The database re-checks availability and records the reason. */
+export async function changeReservation(
+  id: string,
+  change: { unitId: string; checkIn: string; checkOut: string; reason: string },
+): Promise<BookingActionResult> {
+  try {
+    return await callRpc<BookingActionResult>("change_reservation", {
+      p_reservation_id: id,
+      p_unit_id: change.unitId,
+      p_check_in: change.checkIn,
+      p_check_out: change.checkOut,
+      p_reason: change.reason,
+    });
+  } catch (e) {
+    throw bookingError(e as { code?: string });
+  }
 }

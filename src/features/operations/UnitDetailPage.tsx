@@ -96,7 +96,7 @@ export function UnitDetailPage({ id }: { id: string }) {
     if (!unit || !data) return;
     const at = new Date().toISOString();
     const task = {
-      id: `T-${Date.now()}`,
+      id: crypto.randomUUID(),
       unitId: id,
       type: "Checkout" as const,
       status: "In Progress" as const,
@@ -536,7 +536,7 @@ export function UnitDetailPage({ id }: { id: string }) {
                 tasks: [
                   ...data.tasks,
                   {
-                    id: `T-${Date.now()}`,
+                    id: crypto.randomUUID(),
                     unitId: id,
                     type: "Checkout",
                     status: "Unassigned",
