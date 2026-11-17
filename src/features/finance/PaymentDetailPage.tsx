@@ -12,12 +12,14 @@ import { Avatar } from "@/components/layout/UserMenu";
 import { Section, DataTable } from "@/components/operations/Primitives";
 import { AmountDisplay, CopyReference, PaymentStatusPill, PaymentTimeline, FinanceSkeleton, FinanceEmpty, Facts } from "@/components/finance/Primitives";
 import { toast } from "sonner";
+import { useSingleFlight } from "@/hooks/use-single-flight";
 import { friendlyError } from "@/lib/errors";
 import { useOnline, OFFLINE_REASON } from "@/hooks/use-online";
 
 export function PaymentDetailPage({ id }: { id: string }) {
   const qc = useQueryClient();
   const online = useOnline();
+  const once = useSingleFlight();
   const { data: payments, isLoading, isError, refetch } = useQuery({
     queryKey: ["payments"],
     queryFn: getPayments,
@@ -63,7 +65,7 @@ export function PaymentDetailPage({ id }: { id: string }) {
               <Button
                 variant="outline"
                 disabled={confirmMutation.isPending || !online}
-                onClick={() => !confirmMutation.isPending && confirmMutation.mutate()}
+                onClick={() => once((done) => confirmMutation.mutate(undefined, { onSettled: done }))}
               >
                 <RefreshCw className={confirmMutation.isPending ? "animate-spin" : ""} />
                 {online ? "Recheck provider" : OFFLINE_REASON}

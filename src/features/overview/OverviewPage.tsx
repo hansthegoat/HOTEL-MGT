@@ -6,6 +6,7 @@ import { format, isToday, parseISO } from "date-fns";
 import { motion } from "motion/react";
 import { ChevronRight, CircleDollarSign, AlertTriangle, UserX, Sparkles, Wrench, CalendarCheck2 } from "lucide-react";
 import { toast } from "sonner";
+import { useSingleFlight } from "@/hooks/use-single-flight";
 import { friendlyError } from "@/lib/errors";
 import { useOnline, OFFLINE_REASON } from "@/hooks/use-online";
 import { PageTransition } from "@/components/motion/PageTransition";
@@ -198,6 +199,7 @@ type Reservation = Awaited<ReturnType<typeof getReservations>>[number];
 function ArrivalRow({ r }: { r: Reservation }) {
   const qc = useQueryClient();
   const online = useOnline();
+  const once = useSingleFlight();
   const m = useMutation({
     mutationFn: () => checkInReservation(r.id),
     onSuccess: () => {
@@ -220,7 +222,7 @@ function ArrivalRow({ r }: { r: Reservation }) {
         <StatusPill status={r.status} className={cn(!done && "transition-opacity group-hover:opacity-0 group-focus-within:opacity-0", m.isPending && "opacity-0")} />
         {!done && (
           <Button
-            size="sm" variant="outline" disabled={m.isPending || !online} onClick={() => !m.isPending && m.mutate()}
+            size="sm" variant="outline" disabled={m.isPending || !online} onClick={() => once((done) => m.mutate(undefined, { onSettled: done }))}
             className="absolute right-0 top-1/2 min-w-[112px] -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[pending=true]:opacity-100 max-md:static max-md:hidden"
             data-pending={m.isPending}
           >

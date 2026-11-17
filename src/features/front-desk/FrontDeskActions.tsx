@@ -11,6 +11,7 @@ import {
   type BalanceReason,
   type getReservations,
 } from "@/lib/api/reservations";
+import { useSingleFlight } from "@/hooks/use-single-flight";
 import { friendlyError } from "@/lib/errors";
 import { useOnline, OFFLINE_REASON } from "@/hooks/use-online";
 import { CheckoutBalanceDialog } from "./CheckoutBalanceDialog";
@@ -23,6 +24,7 @@ const firstName = (name: string) => name.split(" ")[0] ?? name;
 export function CheckInButton({ r, className, size = "default" }: { r: Reservation; className?: string; size?: "default" | "sm" | "lg" }) {
   const qc = useQueryClient();
   const online = useOnline();
+  const once = useSingleFlight();
   const m = useMutation({
     mutationFn: () => checkInReservation(r.id),
     onSuccess: () => {
@@ -32,7 +34,7 @@ export function CheckInButton({ r, className, size = "default" }: { r: Reservati
     onError: (err: unknown) => toast.error("Check-in failed", { description: friendlyError(err) }),
   });
   return (
-    <Button size={size} className={className} disabled={m.isPending || !online} onClick={() => !m.isPending && m.mutate()}>
+    <Button size={size} className={className} disabled={m.isPending || !online} onClick={() => once((done) => m.mutate(undefined, { onSettled: done }))}>
       <TextSwap>{!online ? OFFLINE_REASON : m.isPending ? "Checking in…" : `Check in ${firstName(r.guest)}`}</TextSwap>
     </Button>
   );
@@ -52,6 +54,7 @@ export function CheckOutButton({
 }) {
   const qc = useQueryClient();
   const online = useOnline();
+  const once = useSingleFlight();
   // Amount owed while the reason dialog is open; null when closed
   const [owedPrompt, setOwedPrompt] = useState<number | null>(null);
   const m = useMutation({
@@ -85,7 +88,7 @@ export function CheckOutButton({
         onClick={() => {
           if (m.isPending) return;
           if (r.balance > 0) setOwedPrompt(r.balance);
-          else m.mutate(undefined);
+          else once((done) => m.mutate(undefined, { onSettled: done }));
         }}
       >
         <TextSwap>{!online ? OFFLINE_REASON : m.isPending ? "Checking out…" : "Check out"}</TextSwap>
@@ -97,7 +100,7 @@ export function CheckOutButton({
         pending={m.isPending}
         offline={!online}
         onCancel={() => setOwedPrompt(null)}
-        onConfirm={(reason, note) => m.mutate({ reason, note })}
+        onConfirm={(reason, note) => once((done) => m.mutate({ reason, note }, { onSettled: done }))}
       />
     </>
   );
