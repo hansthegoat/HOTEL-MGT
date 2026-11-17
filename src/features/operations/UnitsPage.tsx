@@ -224,9 +224,6 @@ export function UnitsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <Button variant="ghost" asChild>
-            <Link to="/unit-types">Unit types</Link>
-          </Button>
         </div>
       )}
       <QueryState loading={q.isPending} error={q.isError} retry={() => q.refetch()} view={view}>
