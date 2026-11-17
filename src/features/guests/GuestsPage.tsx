@@ -35,7 +35,7 @@ import { supabase } from "@/lib/supabase";
 import { getUnits } from "@/lib/api/operations";
 import { createReservation } from "@/lib/api/reservations";
 import { friendlyError } from "@/lib/errors";
-import { cn } from "@/lib/utils";
+import { cn, formatCedis } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ data */
 
@@ -74,8 +74,7 @@ const useGuestsData = () => useQuery({ queryKey: ["guests"], queryFn: loadGuests
 
 /* --------------------------------------------------------------- helpers */
 
-const num = (n: number) => new Intl.NumberFormat("en-GH", { maximumFractionDigits: 2 }).format(n);
-const cedis = (n: number) => `GH₵ ${num(n)}`;
+const cedis = formatCedis;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const day = (iso: string) => format(parseISO(iso), "EEE d MMM");
 const range = (r: { check_in: string; check_out: string }) => `${day(r.check_in)} to ${day(r.check_out)}`;
