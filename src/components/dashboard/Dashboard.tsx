@@ -16,15 +16,15 @@ const WELCOME_PHOTO = "/placeholder/welcome-room.jpg";
 export function WelcomeBanner({ name, line, photo = WELCOME_PHOTO }: { name: string; line: string; photo?: string }) {
   return (
     <section className="relative isolate overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border">
+      {/* Phones: a photo strip above the words. Wider screens: photo on the right half, words on the left, never overlapping. */}
+      <img src={photo} alt="" aria-hidden className="h-28 w-full object-cover object-[50%_60%] md:hidden" />
       <img
         src={photo}
         alt=""
         aria-hidden
-        className="absolute inset-y-0 right-0 -z-10 h-full w-full object-cover object-[50%_60%] sm:w-[62%] [mask-image:linear-gradient(to_right,transparent,black_30%)]"
+        className="absolute inset-y-0 right-0 -z-10 hidden h-full w-[50%] object-cover object-[50%_60%] md:block [mask-image:linear-gradient(to_right,transparent,black_35%)]"
       />
-      {/* keeps the words readable over the photo on narrow screens */}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-card via-card/85 to-card/10 sm:via-card/60" />
-      <div className="max-w-[560px] px-6 py-7 sm:px-8 sm:py-9">
+      <div className="px-6 py-6 sm:px-8 md:max-w-[58%] md:py-9">
         <h1 className="font-display text-[30px] leading-tight font-bold sm:text-[36px]">Welcome back, {name}!</h1>
         <p className="mt-1.5 text-[16px] text-muted-foreground sm:text-[17px]">{line}</p>
       </div>
