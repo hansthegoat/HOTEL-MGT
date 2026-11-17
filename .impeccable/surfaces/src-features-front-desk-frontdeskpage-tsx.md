@@ -7,26 +7,26 @@ related_targets: ["src/components/layout/AppShell.tsx","src/styles.css"]
 
 # Surface brief: staff app shell + Front desk "Today"
 
-Scope: the authenticated staff app (shell, navigation, Front desk home with the Room Board). Mode: Operate. Build path: code-led (user chose to review on the Vercel preview instead of mock-ups). Light theme only at launch.
+Scope: the authenticated staff app (shell, navigation, Today, and every staff screen built after it). Mode: Operate. Build path: code-led. Light theme only.
 
-Audience and job: reception on a front-desk PC or touch tablet, often with a guest waiting; must check in, check out, take payment and see every room's state in seconds. Owner/manager glance at the same board. Under 15 units, so the whole inn fits on one screen.
+Audience and job: reception on a front-desk PC or touch tablet, often with a guest waiting; housekeeping and maintenance on budget Android phones; owner and manager glancing remotely. Under 15 units, so the whole inn fits on one screen.
 
-Constraints: brand pins palette (Maroon #8B1E2D, Green #2E9D5B, Cream #F8F7F1, Grey #9CA3AF) and fonts (Playfair Display display, Montserrat UI). Green #2E9D5B fails text contrast, so a deeper green ink carries text and button labels. Colour roles (user-approved): green = go/confirm/ready/paid, maroon = identity (shell, headings, selection), problems = separate red-orange with icon and words.
+Constraints: the official logo (maroon seal) is unchanged and is the ONLY place maroon appears. The owner freed the palette and fonts (2026-11-17). Plain words, icon + word for every state, tap don't type, big read-back before money moves.
 
-Unresolved: official logo SVG not yet supplied (text wordmark + circle mark stand-in); real room data is sparse (1 unit in the live DB).
+Unresolved: real room data is sparse; rates not loaded.
 
 ## Direction contract
 
-THESIS: The inn as Adinkra cloth: every room is a comb-ruled square with its state stamped in ink, so the front desk reads the whole house at a glance; refuses the category default of a grey dashboard of identical stat cards and a long table.
+THESIS: The inn as an Accra tropical-modernist building: rooms are openings in a breeze-block wall whose fill tells their state, so the desk reads the house at a glance; refuses the grey SaaS dashboard of identical stat cards and the old cream-and-serif look.
 
-OWN-WORLD: Cream ground, white work surfaces, a maroon rail carrying the identity, green ink for go and ready, amber for needs-cleaning, red-orange only for problems. Fine triple comb lines (1px, brand grey) divide the board into squares. Round ink stamps with a state word carry status. Playfair for page titles, room numbers and the guest's name; Montserrat with tabular figures for everything else, amounts included.
+OWN-WORLD: Limestone ground (#ECEFED), white work surfaces, a deep verdigris shell (#0D3B39) with faint louvre light, verdigris for go (#0F6B60), sun-ochre for "you are here" and work (#D88518), guest blue, fault red; hairline 1px dividers in a shared grid; Archivo throughout (wide cut for headings and room numbers, normal for text), tabular figures for every amount.
 
-STORY: Reception opens the app and sees today: who arrives, who leaves, and every room's stamped state. One tap on a room or guest shows the one next action. Money never moves without a large read-back.
+STORY: Staff open the app and see today: who comes, who goes, every room's opening. Anything that just changed stays lit until someone taps Seen. Phone staff get a numbered list: do the top one first. Money never moves without a large read-back.
 
-FIRST VIEWPORT: Maroon side rail (top bar on phones) with labelled icons. Work area: page title "Today" in Playfair with the date; left two thirds the Room Board, a comb-ruled grid of room squares (room number large in Playfair, guest name, round state stamp, next-action button); right third two short lists, Arriving and Leaving, each row one green action. Primary action per room sits in its square.
+FIRST VIEWPORT: Verdigris top bar (logo, labelled nav with an ochre underline on the current page, search, user). Left column: "Today", date, three counts, Arriving and Leaving lists by time (late first), one green action per row. Right: the Rooms wall, a hairline grid of room cells (opening, number, state word, guest, next action). Phones: verdigris header, numbered task list, bottom tab bar.
 
-FORM: Adinkra cloth stamping, candidate 7 of 7 on the ordered list (key rack, MoMo slip, cedi notes, painted signage, kente, church programme, Adinkra). Raises: from the ticket wallet, nothing disappears, it cancels (VOID stamp); from the type specimen, hierarchy by scale contrast (room numbers and amounts set large); from the design annual, hairline-exact grid. seed:4871511381dec2a8
+FORM: Accra tropical modernism (breeze block, terrazzo, louvres), my top-ranked grounded candidate, chosen by the owner over the rolled direction; raised by the boarding-pass/gate-board challenger (held change highlight until acknowledged, ranked phone order). seed:a8c458c9267a29afb183ce3dcc8a5362
 
-SIGNATURE: the state stamp. When a room's state changes the new stamp presses in (scale and ink settle, about 300ms, ease-out); reduced motion swaps instantly.
+SIGNATURE: the room opening. When a room's state changes, its opening fills or empties (about 300ms, ease-out); a changed row or cell holds an ochre highlight until Seen. Reduced motion swaps instantly.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
