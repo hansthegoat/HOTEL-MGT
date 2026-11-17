@@ -88,10 +88,10 @@ export function matchesFilter(r: Dated, f: BookingFilter, today: Date) {
   return k === "cancelled" || k === "no_show";
 }
 
-/** Cancel: booked or not-yet-confirmed. No-show: booked only, and only once the arrival date is here. */
+/** Cancel: booked only (the server's cancel_reservation accepts confirmed bookings only).
+ *  No-show: booked only, and only once the arrival date is here. */
 export function canCancel(status: string) {
-  const k = kindOf(status);
-  return k === "booked" || k === "pending";
+  return kindOf(status) === "booked";
 }
 export function canNoShow(r: Dated, today: Date) {
   return kindOf(r.status) === "booked" && parseISO(r.checkIn) <= startOfDay(today);
