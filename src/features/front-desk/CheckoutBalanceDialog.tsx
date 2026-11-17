@@ -51,11 +51,14 @@ export function CheckoutBalanceDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-start gap-3 rounded-md border border-warning/20 bg-warning/10 p-3 text-[13px] text-warning">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          <span>
-            {guest} still owes <span className="num font-medium">{formatCurrency(owed)}</span>.
-          </span>
+        {/* The read-back: the amount is the first thing the eye lands on */}
+        <div className="rounded-lg border border-warning/30 bg-warning/[0.06] px-4 py-4 text-center">
+          <p className="flex items-center justify-center gap-1.5 text-[14px] font-semibold text-warning">
+            <AlertTriangle className="size-4 shrink-0" aria-hidden />
+            Still owed
+          </p>
+          <p className="num mt-1 text-[36px] leading-tight font-bold">{formatCurrency(owed)}</p>
+          <p className="mt-1 font-serif text-[19px] font-semibold">{guest}</p>
         </div>
 
         <form
@@ -77,14 +80,15 @@ export function CheckoutBalanceDialog({
               >
                 <input
                   type="radio"
+                  className="size-[18px] shrink-0 accent-[var(--brand-green-ink)]"
                   name="balance-reason"
                   value={r.value}
                   checked={reason === r.value}
                   onChange={() => setReason(r.value)}
                 />
                 <span>
-                  {r.label}
-                  <span className="ml-2 text-xs text-muted-foreground">{r.hint}</span>
+                  <span className="block text-[15px] font-semibold">{r.label}</span>
+                  <span className="block text-[13px] text-muted-foreground">{r.hint}</span>
                 </span>
               </label>
             ))}

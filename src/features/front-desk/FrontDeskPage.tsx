@@ -8,18 +8,51 @@ import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { useOperations } from "@/features/operations/use-operations";
 import { getReservations } from "@/lib/api/reservations";
-import { cn, formatCurrency } from "@/lib/utils";
+import type { OperationalUnit } from "@/lib/operations";
+import { formatCurrency } from "@/lib/utils";
 import { CheckInButton, CheckOutButton, type Reservation } from "./FrontDeskActions";
-import { RoomBoard } from "./RoomBoard";
+import { RoomBoard, StampLegend } from "./RoomBoard";
 
 /** Reception's home: every room at a glance, and today's arrivals and departures. */
 export function FrontDeskPage() {
   const q = useQuery({ queryKey: ["reservations"], queryFn: getReservations });
   const ops = useOperations();
+  return (
+    <TodayView
+      reservations={q.data}
+      units={ops.data?.units}
+      reservationsLoading={q.isPending}
+      loading={q.isPending || ops.isPending}
+      error={q.isError || ops.isError}
+      onRetry={() => {
+        q.refetch();
+        ops.refetch();
+      }}
+    />
+  );
+}
+
+/** The Today screen itself, fed with data so it can be previewed and tested without a session. */
+export function TodayView({
+  reservations,
+  units,
+  reservationsLoading,
+  loading,
+  error,
+  onRetry,
+}: {
+  reservations: Reservation[] | undefined;
+  units: OperationalUnit[] | undefined;
+  reservationsLoading: boolean;
+  loading: boolean;
+  error: boolean;
+  onRetry: () => void;
+}) {
   const now = new Date();
+  const q = { data: reservations, isPending: reservationsLoading };
 
   const { arriving, leaving, inHouse } = useMemo(() => {
-    const rs = q.data ?? [];
+    const rs = reservations ?? [];
     const today = startOfDay(new Date());
     return {
       arriving: rs.filter((r) => r.status === "Confirmed" && isToday(parseISO(r.checkIn))),
@@ -28,19 +61,18 @@ export function FrontDeskPage() {
       ),
       inHouse: rs.filter((r) => r.status === "Checked In"),
     };
-  }, [q.data]);
+  }, [reservations]);
 
-  const loading = q.isPending || ops.isPending;
-  const unitReady = (unitId: string) => ops.data?.units.find((u) => u.id === unitId)?.status === "Ready";
+  const unitReady = (unitId: string) => units?.find((u) => u.id === unitId)?.status === "Ready";
 
   return (
     <PageTransition>
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
         <div>
-          <h1 className="font-serif text-[40px] leading-none font-semibold tracking-[-0.01em] text-[var(--brand-maroon)]">
+          <h1 className="font-serif text-[36px] leading-none font-semibold tracking-[-0.01em] text-[var(--brand-maroon)]">
             Today
           </h1>
-          <p className="mt-2 text-[15px] text-muted-foreground">{format(now, "EEEE d MMMM yyyy")}</p>
+          <p className="mt-1.5 text-[15px] text-muted-foreground">{format(now, "EEEE d MMMM yyyy")}</p>
         </div>
         {q.data && (
           <p className="num text-[15px]">
@@ -53,35 +85,15 @@ export function FrontDeskPage() {
         )}
       </header>
 
-      {(q.isError || ops.isError) && (
+      {error && (
         <div className="mb-6">
-          <ErrorAlert
-            message="Today's rooms and guests could not be loaded."
-            onRetry={() => {
-              q.refetch();
-              ops.refetch();
-            }}
-          />
+          <ErrorAlert message="Today's rooms and guests could not be loaded." onRetry={onRetry} />
         </div>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-10 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <section aria-labelledby="rooms-heading">
-          <h2 id="rooms-heading" className="mb-3 font-serif text-[22px] font-semibold">
-            Rooms
-          </h2>
-          {loading ? (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(232px,100%),1fr))] gap-[22px]">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-[200px] rounded-[2px]" />
-              ))}
-            </div>
-          ) : (
-            <RoomBoard units={ops.data?.units ?? []} reservations={q.data ?? []} />
-          )}
-        </section>
-
-        <div className="flex flex-col gap-10">
+      {/* Lists first in reading order: above the board on tablets/phones, a right rail from 1024px */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-2 lg:col-start-2 lg:row-start-1 lg:grid-cols-[minmax(0,1fr)]">
           <GuestList
             title="Arriving today"
             empty="Nobody else is arriving today."
@@ -106,7 +118,7 @@ export function FrontDeskPage() {
             loading={q.isPending}
             detail={(r) =>
               isBefore(parseISO(r.checkOut), startOfDay(new Date()))
-                ? `${r.unitName} · should have left ${format(parseISO(r.checkOut), "d MMM")}`
+                ? `${r.unitName} · late, due ${format(parseISO(r.checkOut), "d MMM")}`
                 : r.unitName
             }
             action={(r) => <CheckOutButton r={r} size="sm" />}
@@ -117,7 +129,26 @@ export function FrontDeskPage() {
           >
             All bookings <ArrowRight className="size-4" />
           </Link>
+          <section aria-label="What the stamps mean" className="hidden lg:block">
+            <h2 className="mb-3 font-serif text-[18px] font-semibold">What the stamps mean</h2>
+            <StampLegend className="flex-col items-start" />
+          </section>
         </div>
+
+        <section aria-labelledby="rooms-heading" className="lg:col-start-1 lg:row-start-1">
+          <h2 id="rooms-heading" className="sr-only">
+            Rooms
+          </h2>
+          {loading ? (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(236px,100%),1fr))] gap-px">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="h-[180px] rounded-none" />
+              ))}
+            </div>
+          ) : (
+            <RoomBoard units={units ?? []} reservations={reservations ?? []} />
+          )}
+        </section>
       </div>
     </PageTransition>
   );
@@ -156,13 +187,13 @@ function GuestList({
                 <Link
                   to="/reservations/$id"
                   params={{ id: r.id }}
-                  className="block truncate text-[15px] font-semibold hover:underline"
+                  className="block truncate font-serif text-[18px] leading-tight font-semibold hover:underline"
                 >
                   {r.guest}
                 </Link>
                 <p className="truncate text-[13px] text-muted-foreground">{detail(r)}</p>
                 {r.balance > 0 && (
-                  <p className={cn("num text-[13px] font-semibold text-warning")}>Owes {formatCurrency(r.balance)}</p>
+                  <p className="num text-[16px] font-bold text-warning">Owes {formatCurrency(r.balance)}</p>
                 )}
               </div>
               {action(r)}

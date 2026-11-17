@@ -9,13 +9,16 @@ import { cn } from "@/lib/utils";
  */
 export type StampState = "ready" | "guest" | "dirty" | "cleaning" | "inspect" | "blocked" | "paid" | "void";
 
+// One short plain word per state (five letters at most), so it reads at 13px inside the ring. Inks are limited to
+// the approved roles: green ink (ready/paid), maroon (identity: a guest is in), amber (needs work),
+// red-orange (problem).
 const STAMPS: Record<StampState, { word: string; ink: string; icon: typeof Check }> = {
   ready: { word: "Ready", ink: "var(--brand-green-ink)", icon: CircleCheck },
-  guest: { word: "Guest in", ink: "var(--brand-maroon)", icon: BedDouble },
-  dirty: { word: "Clean me", ink: "var(--warning)", icon: Sparkles },
-  cleaning: { word: "Cleaning", ink: "var(--warning)", icon: Sparkles },
-  inspect: { word: "Check room", ink: "var(--info)", icon: Search },
-  blocked: { word: "Blocked", ink: "var(--danger)", icon: Wrench },
+  guest: { word: "Guest", ink: "var(--brand-maroon)", icon: BedDouble },
+  dirty: { word: "Dirty", ink: "var(--warning)", icon: Sparkles },
+  cleaning: { word: "Dirty", ink: "var(--warning)", icon: Sparkles },
+  inspect: { word: "Wait", ink: "var(--warning)", icon: Search },
+  blocked: { word: "Fault", ink: "var(--danger)", icon: Wrench },
   paid: { word: "Paid", ink: "var(--brand-green-ink)", icon: Check },
   void: { word: "Void", ink: "var(--danger)", icon: XCircle },
 };
@@ -24,7 +27,7 @@ export const stampWord = (state: StampState) => STAMPS[state].word;
 
 export function StateStamp({
   state,
-  size = 76,
+  size = 68,
   className,
 }: {
   state: StampState;
@@ -52,9 +55,9 @@ export function StateStamp({
           transition={{ duration: reduce ? 0.01 : 0.32, ease: [0.16, 1, 0.3, 1] }}
         >
           <span className="absolute inset-[4px] rounded-full" style={{ border: `1px solid ${ink}`, opacity: 0.55 }} />
-          <span className="relative flex flex-col items-center gap-0.5 px-1 text-center">
-            <Icon className="size-[15px]" strokeWidth={2.25} aria-hidden />
-            <span className="max-w-[86%] text-[10px] leading-[1.1] font-bold tracking-[0.04em] uppercase">{word}</span>
+          <span className="relative flex flex-col items-center gap-0.5 text-center">
+            <Icon className="size-[17px]" strokeWidth={2.25} aria-hidden />
+            <span className="text-[13px] leading-none font-bold tracking-normal uppercase">{word}</span>
           </span>
         </motion.span>
       </AnimatePresence>
@@ -68,12 +71,12 @@ export function StampTag({ state, className }: { state: StampState; className?: 
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center gap-1 rounded-full border-[1.5px] px-2 text-[11px] font-bold tracking-[0.06em] uppercase",
+        "inline-flex h-7 items-center gap-1.5 rounded-full border-[1.5px] px-2.5 text-[13px] font-bold tracking-[0.02em] uppercase",
         className,
       )}
       style={{ color: ink, borderColor: ink }}
     >
-      <Icon className="size-3" strokeWidth={2.5} aria-hidden />
+      <Icon className="size-3.5" strokeWidth={2.5} aria-hidden />
       {word}
     </span>
   );

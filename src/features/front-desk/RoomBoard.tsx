@@ -20,27 +20,47 @@ const stampFor: Record<UnitStatus, StampState> = {
   "Out of Service": "blocked",
 };
 
+/** What each stamp means, in plain words, for the key above the board. */
+const LEGEND: { state: StampState; meaning: string }[] = [
+  { state: "ready", meaning: "can be sold" },
+  { state: "guest", meaning: "someone is staying" },
+  { state: "dirty", meaning: "needs cleaning" },
+  { state: "inspect", meaning: "cleaned, waiting for a check" },
+  { state: "blocked", meaning: "broken, do not sell" },
+];
+
+/** The key to the stamps, in plain words. */
+export function StampLegend({ className }: { className?: string }) {
+  return (
+    <ul aria-label="What the stamps mean" className={cn("flex flex-wrap gap-x-4 gap-y-2", className)}>
+      {LEGEND.map((l) => (
+        <li key={l.state} className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+          <StampTag state={l.state} />
+          {l.meaning}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
- * The Room Board: the whole inn as Adinkra cloth. Each room is a square framed by fine triple
- * "comb" lines, its state stamped in ink, with the one next action for reception.
+ * The Room Board: the whole inn as Adinkra cloth. One shared hairline grid divides it into squares
+ * (the comb lines), each square carries an inner rule, and each room's state is stamped in ink
+ * with the one next action for reception.
  */
 export function RoomBoard({ units, reservations }: { units: OperationalUnit[]; reservations: Reservation[] }) {
   if (!units.length) return <EmptyState icon={BedDouble} title="No rooms are set up yet" />;
 
   return (
     <div>
-      <ul aria-label="Stamp meanings" className="mb-5 flex flex-wrap gap-2">
-        {(["ready", "guest", "dirty", "blocked"] as const).map((s) => (
-          <li key={s}>
-            <StampTag state={s} />
-          </li>
-        ))}
-      </ul>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(232px,100%),1fr))] gap-[22px] p-[8px]">
+      {/* Left/top rule on the board + right/bottom rule on each square = one shared comb line */}
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(236px,100%),1fr))] border-t border-l border-comb">
         {units.map((u) => (
           <RoomSquare key={u.id} unit={u} reservations={reservations.filter((r) => r.unitId === u.id)} />
         ))}
       </ul>
+      {/* On wide screens the key lives in the side rail (see TodayView), always in view */}
+      <StampLegend className="mt-4 lg:hidden" />
     </div>
   );
 }
@@ -53,70 +73,65 @@ function RoomSquare({ unit, reservations }: { unit: OperationalUnit; reservation
   const leavesToday = inHouse && isToday(parseISO(inHouse.checkOut));
   const overdue = inHouse && isBefore(parseISO(inHouse.checkOut), today);
   const ready = stamp === "ready";
+  const guest = inHouse ?? arriving;
+
+  const subline = inHouse
+    ? overdue
+      ? `Late: due ${format(parseISO(inHouse.checkOut), "d MMM")}`
+      : leavesToday
+        ? "Leaves today"
+        : `Leaves ${format(parseISO(inHouse.checkOut), "EEE d MMM")}`
+    : arriving
+      ? ready
+        ? "Arrives today"
+        : "Arrives · not ready"
+      : ready
+        ? "Free tonight"
+        : stamp === "blocked"
+          ? "Not for sale"
+          : unit.status === "Cleaning"
+            ? "Being cleaned"
+            : "Free once cleaned";
+  // Late departure is a problem (red-orange); a room not ready yet is work to do (amber)
+  const sublineTone = overdue ? "font-semibold text-danger" : arriving && !inHouse && !ready ? "font-semibold text-warning" : "text-muted-foreground";
+  const owes = inHouse && inHouse.balance > 0 ? inHouse.balance : 0;
 
   return (
     <li
       className={cn(
-        "flex min-h-[200px] min-w-0 flex-col rounded-[2px] bg-card p-4",
-        // Adinkra comb lines: border, an outline 3px out, and a ring 7px out
-        "border border-comb outline-1 outline-offset-[3px] outline-comb outline-solid",
-        "shadow-[0_0_0_6px_var(--background),0_0_0_7px_var(--comb)]",
+        "flex min-w-0 flex-col border-r border-b border-comb bg-card px-3.5 py-3",
+        // inner comb rule, 4px in from the shared line: together they read as the triple comb
+        "shadow-[inset_0_0_0_4px_var(--card),inset_0_0_0_5px_var(--comb)]",
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="font-serif text-[28px] leading-[1.05] font-semibold text-[var(--brand-maroon)]">
+      <div className="flex items-start gap-2.5">
+        <div className="min-w-0 flex-1">
+          <h3 className="font-serif text-[23px] leading-none font-semibold text-[var(--brand-maroon)]" title={unit.type}>
             {unit.name}
           </h3>
-          {unit.type && <p className="mt-1 truncate text-[13px] text-muted-foreground">{unit.type}</p>}
+          {guest && <p className="mt-1.5 truncate font-serif text-[16px] leading-tight font-semibold">{guest.guest}</p>}
+          <p className={cn("mt-0.5 truncate text-[13px]", sublineTone)}>{subline}</p>
         </div>
-        <StateStamp state={stamp} size={76} className="-mr-1 -mt-1" />
+        <StateStamp state={stamp} className="-mr-1 -mt-0.5" />
       </div>
 
-      <div className="mt-3 flex-1 text-[14px]">
-        {inHouse ? (
-          <>
-            <p className="truncate font-semibold">{inHouse.guest}</p>
-            <p className={cn("mt-0.5 text-[13px]", overdue ? "font-semibold text-danger" : "text-muted-foreground")}>
-              {overdue
-                ? `Should have left ${format(parseISO(inHouse.checkOut), "d MMM")}`
-                : leavesToday
-                  ? "Leaves today"
-                  : `Leaves ${format(parseISO(inHouse.checkOut), "EEE d MMM")}`}
-            </p>
-            {inHouse.balance > 0 && (
-              <p className="num mt-0.5 text-[13px] font-semibold text-warning">Owes {formatCurrency(inHouse.balance)}</p>
-            )}
-          </>
-        ) : arriving ? (
-          <>
-            <p className="truncate font-semibold">{arriving.guest}</p>
-            <p className={cn("mt-0.5 text-[13px]", ready ? "text-muted-foreground" : "font-semibold text-warning")}>
-              {ready ? "Arrives today" : "Arrives today · room not ready yet"}
-            </p>
-          </>
-        ) : (
-          <p className="text-muted-foreground">
-            {ready ? "Free tonight" : stamp === "blocked" ? "Not for sale until fixed" : "Free once cleaned"}
-          </p>
-        )}
-      </div>
-
-      <div className="mt-4">
+      {/* One row: what is owed (if anything) and the one next action */}
+      <div className="mt-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1 pt-2.5 [&>a]:min-w-[110px] [&>a]:flex-1 [&>button]:min-w-[110px] [&>button]:flex-1">
+        {owes > 0 && <p className="num mr-auto text-[16px] font-bold text-warning">Owes {formatCurrency(owes)}</p>}
         {inHouse && (leavesToday || overdue) ? (
-          <CheckOutButton r={inHouse} className="w-full" />
+          <CheckOutButton r={inHouse} />
         ) : arriving && ready ? (
-          <CheckInButton r={arriving} className="w-full" />
+          <CheckInButton r={arriving} />
         ) : stamp === "dirty" || stamp === "cleaning" || stamp === "inspect" ? (
-          <Button asChild variant="outline" className="w-full">
+          <Button asChild variant="outline">
             <Link to="/housekeeping">Housekeeping</Link>
           </Button>
         ) : stamp === "blocked" ? (
-          <Button asChild variant="outline" className="w-full">
+          <Button asChild variant="outline">
             <Link to="/maintenance">See the fault</Link>
           </Button>
         ) : inHouse ? (
-          <Button asChild variant="outline" className="w-full">
+          <Button asChild variant="outline">
             <Link to="/reservations/$id" params={{ id: inHouse.id }}>
               Guest bill
             </Link>

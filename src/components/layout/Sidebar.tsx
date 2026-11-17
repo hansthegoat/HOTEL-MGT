@@ -9,6 +9,30 @@ import { springs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
+/** Short words that fit the narrow tablet rail without being cut off. */
+const RAIL_LABELS: Record<string, string> = {
+  Overview: "Home",
+  "Front Desk": "Today",
+  Calendar: "Calendar",
+  Units: "Rooms",
+  Housekeeping: "Cleaning",
+  Maintenance: "Repairs",
+  Reservations: "Bookings",
+  Finance: "Money",
+  Guests: "Guests",
+  Reports: "Reports",
+  Settings: "Settings",
+  "Staff & Access": "Staff",
+  "Audit Log": "Audit",
+  "Night Audit": "Night",
+  "Control Centre": "Control",
+  "Payment Requests": "Payments",
+  "My Tasks": "My tasks",
+  "Report Issue": "Report",
+  Issues: "Repairs",
+  "My Work": "My work",
+};
+
 export function Sidebar({
   collapsed,
   onToggle,
@@ -25,7 +49,7 @@ export function Sidebar({
   return (
     <motion.aside
       initial={false}
-      animate={{ width: collapsed ? 64 : 240 }}
+      animate={{ width: collapsed ? 92 : 240 }}
       transition={springs.snappy}
       className="surface-brand sticky top-0 z-30 flex h-dvh shrink-0 flex-col overflow-hidden"
     >
@@ -36,7 +60,7 @@ export function Sidebar({
           <Wordmark tone="cream" className="text-[17px] whitespace-nowrap" />
         )}
       </div>
-      <nav className="flex-1 overflow-y-auto px-3 py-2" aria-label="Main">
+      <nav className={cn("flex-1 overflow-y-auto py-2", collapsed ? "px-2" : "px-3")} aria-label="Main">
         <ul className="flex flex-col gap-0.5">
           {staffNav().map((item) => {
             const active = isActive(item.to);
@@ -44,11 +68,11 @@ export function Sidebar({
               <Link
                 to={item.to}
                 className={cn(
-                  "relative flex h-10 items-center gap-2.5 rounded-md px-2.5 text-[14px] transition-colors",
+                  "relative flex items-center rounded-md transition-colors",
+                  collapsed ? "h-14 flex-col justify-center gap-1 px-1 text-[11px]" : "h-10 gap-2.5 px-2.5 text-[14px]",
                   active
                     ? "font-semibold text-[var(--brand-maroon)]"
                     : "text-muted-foreground hover:bg-hover hover:text-foreground",
-                  collapsed && "justify-center px-0",
                 )}
               >
                 {active && (
@@ -59,7 +83,10 @@ export function Sidebar({
                   />
                 )}
                 <item.icon className="relative size-[19px] shrink-0" strokeWidth={1.75} />
-                {!collapsed && <span className="relative truncate">{item.title}</span>}
+                {/* Icons always come with words, even in the narrow rail */}
+                <span className={cn("relative truncate", collapsed && "max-w-full leading-tight")}>
+                  {collapsed ? (RAIL_LABELS[item.title] ?? item.title) : item.title}
+                </span>
                 {!collapsed && ["/housekeeping", "/maintenance"].includes(item.to) && (
                   <span
                     className={cn(

@@ -33,7 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Sidebar collapsed={bp === "tablet" || collapsed} canExpand={bp === "desktop"} onToggle={() => setCollapsed((c) => !c)} />
         )}
         <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar mobile={mobile} onSearch={() => setCmdOpen(true)} onMenu={() => setMoreOpen(true)} />
+          <Topbar mobile={mobile} onSearch={() => setCmdOpen(true)} />
           <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 pb-[calc(56px+env(safe-area-inset-bottom)+24px)] md:p-8">
             {children}
           </main>

@@ -79,7 +79,7 @@
   --skeleton: #ece8de;
   --accent: var(--brand-maroon);
   --accent-foreground: #ffffff;
-  --comb: #c9c4b8;             /* Adinkra comb lines on the Room Board */
+  --comb: var(--brand-grey);   /* Adinkra comb lines on the Room Board */
   --success: var(--brand-green-ink);
   --warning: #a2580b;
   --danger: #c2410c;
