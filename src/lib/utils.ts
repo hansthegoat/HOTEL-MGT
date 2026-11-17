@@ -13,6 +13,13 @@ export function formatCurrency(amount: number) {
   return `GHS ${money.format(amount)}`;
 }
 
+const cedis = new Intl.NumberFormat("en-GH", { maximumFractionDigits: 2 });
+
+/** "GH₵ 1,250" (pesewas only when there are some) */
+export function formatCedis(amount: number) {
+  return `GH₵ ${cedis.format(amount)}`;
+}
+
 /** "Tue, 10 Nov 2026" */
 export function formatDate(d: Date) {
   return format(d, "EEE, d MMM yyyy");

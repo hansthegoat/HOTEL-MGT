@@ -5,11 +5,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field } from "@/components/operations/Primitives";
+import { Pencil } from "lucide-react";
+import { TextSwap } from "@/components/motion/TextSwap";
 import { getUnits } from "@/lib/api/operations";
 import { changeReservation } from "@/lib/api/reservations";
 import { friendlyError } from "@/lib/errors";
 import { useSingleFlight } from "@/hooks/use-single-flight";
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-[14px] font-bold">{label}</span>
+      {children}
+    </label>
+  );
+}
 
 interface Props {
   id: string;
@@ -47,11 +57,13 @@ export function EditReservationDialog({ id, unitId, checkIn, checkOut, status }:
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Edit</Button>
+      <Button size="lg" variant="outline" onClick={() => setOpen(true)}>
+        <Pencil aria-hidden /> Edit booking
+      </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[94dvh] overflow-y-auto sm:max-w-[500px]">
           <DialogHeader>
-            <DialogTitle>Change booking</DialogTitle>
+            <DialogTitle className="font-display text-[22px] font-bold">Change booking</DialogTitle>
             <DialogDescription>
               {checkedIn
                 ? "The guest is checked in, so only the check-out date can change."
@@ -80,12 +92,12 @@ export function EditReservationDialog({ id, unitId, checkIn, checkOut, status }:
               once((done) => mutation.mutate(next, { onSettled: done }));
             }}
           >
-            <Field label="Unit">
+            <Field label="Room">
               <select
                 name="unit"
                 defaultValue={unitId}
                 disabled={checkedIn}
-                className="h-11 rounded-md border bg-card px-3"
+                className="h-12 w-full rounded-lg border border-input bg-card px-3 text-[16px] shadow-sm disabled:opacity-60"
               >
                 {(units ?? []).map((u) => (
                   <option key={u.id} value={u.id}>
@@ -95,17 +107,17 @@ export function EditReservationDialog({ id, unitId, checkIn, checkOut, status }:
                 {!units && <option value={unitId}>Current unit</option>}
               </select>
             </Field>
-            <Field label="Check-in">
-              <Input type="date" name="from" defaultValue={checkIn} disabled={checkedIn} required />
+            <Field label="Arrives">
+              <Input type="date" name="from" className="h-12 text-[16px] md:text-[16px]" defaultValue={checkIn} disabled={checkedIn} required />
             </Field>
-            <Field label="Check-out">
-              <Input type="date" name="to" defaultValue={checkOut} required />
+            <Field label="Leaves">
+              <Input type="date" name="to" className="h-12 text-[16px] md:text-[16px]" defaultValue={checkOut} required />
             </Field>
             <Field label="Reason">
-              <Textarea name="reason" required minLength={3} placeholder="Why is the booking changing?" />
+              <Textarea name="reason" required minLength={3} placeholder="Why is the booking changing? e.g. guest asked for another day" />
             </Field>
-            <Button type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? "Saving…" : "Save changes"}
+            <Button type="submit" size="lg" className="w-full" disabled={mutation.isPending}>
+              <TextSwap>{mutation.isPending ? "Saving…" : "Save changes"}</TextSwap>
             </Button>
           </form>
         </DialogContent>

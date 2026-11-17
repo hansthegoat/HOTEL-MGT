@@ -16,7 +16,7 @@ import { getStaff } from "@/lib/auth";
 import { getPayments } from "@/lib/api/finance";
 import { getReservations } from "@/lib/api/reservations";
 import { canVisitAny, type OperationalUnit, type Role, type UnitStatus } from "@/lib/operations";
-import { cn } from "@/lib/utils";
+import { cn, formatCedis as cedis } from "@/lib/utils";
 
 /** Same mapping as the Room Board on Today, so both screens count rooms the same way. */
 const openingFor: Record<UnitStatus, OpeningState> = {
@@ -34,7 +34,6 @@ const openingFor: Record<UnitStatus, OpeningState> = {
 type Payment = { amount: number; method: string; status: string; businessDate: string };
 
 const num = (n: number) => new Intl.NumberFormat("en-GH", { maximumFractionDigits: 2 }).format(n);
-const cedis = (n: number) => `GH₵ ${num(n)}`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 const pill: Record<string, string> = {
