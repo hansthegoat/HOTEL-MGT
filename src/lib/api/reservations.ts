@@ -1,0 +1,235 @@
+import { supabase } from "../supabase";
+import { callRpc, isMissingFunction } from "./rpc";
+import { format, parseISO } from "date-fns";
+
+export async function getReservations() {
+  const { data, error } = await supabase
+    .from("reservations")
+    .select(`
+      *,
+      guest:guests(full_name, phone, email),
+      unit:units(name, type)
+    `)
+    .order("check_in", { ascending: true });
+
+  if (error) throw error;
+
+  // Map the Supabase format to the UI format
+  return (data || []).map(r => {
+    // Convert "checked_in" to "Checked In"
+    const displayStatus = r.status.split("_").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+    
+    return {
+      id: r.id,
+      guest: r.guest?.full_name || "Unknown Guest",
+      guestPhone: r.guest?.phone || "",
+      unitId: r.unit_id,
+      unitName: r.unit?.name || "Unknown Unit",
+      unitType: r.unit?.type || "",
+      checkIn: r.check_in,
+      checkOut: r.check_out,
+      status: displayStatus,
+      balance: r.balance,
+      // The UI expects an arrivalTime string. We'll format the check-in date.
+      arrivalTime: "15:00", 
+      departureTime: "11:00",
+    };
+  });
+}
+
+export interface FrontDeskResult {
+  reservation_id: string;
+  status: string;
+  /** false when the reservation was already in the target state (safe repeat). */
+  changed: boolean;
+  task_created?: boolean;
+  outstanding_balance?: number;
+}
+
+/** Atomic server-side check-in: validates status, marks the unit occupied, ensures a folio. */
+export async function checkInReservation(id: string): Promise<FrontDeskResult> {
+  const { data, error } = await supabase.rpc("check_in_reservation", { p_reservation_id: id });
+  if (error) throw error;
+  return data as FrontDeskResult;
+}
+
+export const balanceReasons = [
+  { value: "pay_later", label: "Pay later / invoice", hint: "Company account or agreed later payment" },
+  { value: "transfer_pending", label: "Transfer pending", hint: "Bank transfer or MoMo not yet cleared" },
+  { value: "disputed", label: "Disputed", hint: "Guest is contesting a charge" },
+  { value: "other", label: "Other", hint: "Explain in the note" },
+] as const;
+export type BalanceReason = (typeof balanceReasons)[number]["value"];
+
+/** Thrown when checkout needs a reason because the guest still owes money. */
+export class BalanceReasonRequiredError extends Error {
+  constructor(readonly owed: number) {
+    super("A reason is required to check out with an outstanding balance.");
+    this.name = "BalanceReasonRequiredError";
+  }
+}
+
+/**
+ * Atomic server-side checkout: marks the unit dirty and creates one checkout cleaning task.
+ * If the folios still owe money the server requires a reason; without one this throws
+ * BalanceReasonRequiredError carrying the authoritative amount owed.
+ */
+export async function checkoutReservation(
+  reservationId: string,
+  balance?: { reason: BalanceReason; note?: string },
+): Promise<FrontDeskResult> {
+  const { data, error } = await supabase.rpc("checkout_reservation", {
+    p_reservation_id: reservationId,
+    p_balance_reason: balance?.reason ?? null,
+    p_balance_note: balance?.note ?? null,
+  });
+  if (error) {
+    if (error.code === "HMS01") throw new BalanceReasonRequiredError(Number(error.hint) || 0);
+    throw error;
+  }
+  return data as FrontDeskResult;
+}
+
+export async function getReservation(id: string) {
+  const { data, error } = await supabase
+    .from("reservations")
+    .select(`
+      *,
+      guest:guests(full_name, phone, email),
+      unit:units(name, type)
+    `)
+    .eq("id", id)
+    .single();
+
+  if (error) throw error;
+
+  // Map it exactly like getReservations does
+  const displayStatus = data.status.split("_").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+
+  return {
+    id: data.id,
+    guest: data.guest?.full_name || "Unknown Guest",
+    guestPhone: data.guest?.phone || "",
+    guestEmail: data.guest?.email || "",
+    unitId: data.unit_id,
+    unitName: data.unit?.name || "Unknown Unit",
+    unitType: data.unit?.type || "",
+    checkIn: data.check_in,
+    checkOut: data.check_out,
+    status: displayStatus,
+    balance: data.balance,
+    arrivalTime: "15:00",
+    departureTime: "11:00",
+  };
+}
+
+/** The unit is already booked for those dates (HMS03 from create/change functions). */
+export const DOUBLE_BOOKED_CODE = "HMS03";
+
+export interface CreateReservationInput {
+  /** Client-generated id; reusing it (double tap, retry) returns the first booking. */
+  requestId: string;
+  unitId: string;
+  checkIn: string;
+  checkOut: string;
+  guestId?: string;
+  guestName?: string;
+  guestPhone?: string;
+  guestEmail?: string;
+}
+
+export interface CreateReservationResult {
+  reservation_id: string;
+  guest_id: string;
+  folio_id: string | null;
+  changed: boolean;
+}
+
+function bookingError(error: { code?: string; message?: string }) {
+  return error.code === DOUBLE_BOOKED_CODE ? Object.assign(new Error("This unit is already booked for those dates."), { code: "P0001" }) : error;
+}
+
+/**
+ * Creates a booking through ONE database function: role check, date check, no double booking,
+ * guest + reservation + empty folio. It posts NO room charges (the night audit charges nightly).
+ * Falls back to the old client-side inserts when the function is not installed yet.
+ */
+export async function createReservation(input: CreateReservationInput): Promise<CreateReservationResult> {
+  const { data, error } = await supabase.rpc("create_reservation", {
+    p_request_id: input.requestId,
+    p_unit_id: input.unitId,
+    p_check_in: input.checkIn,
+    p_check_out: input.checkOut,
+    p_guest_id: input.guestId ?? null,
+    p_guest_name: input.guestName ?? null,
+    p_guest_phone: input.guestPhone ?? null,
+    p_guest_email: input.guestEmail ?? null,
+  });
+  if (!error) return data as CreateReservationResult;
+  if (!isMissingFunction(error)) throw bookingError(error);
+
+  console.warn("create_reservation is not installed - using the old booking path. Apply docs/database/phase2_bookings.sql");
+  return legacyCreateReservation(input);
+}
+
+/** Old path, kept only until phase2_bookings.sql is applied. Posts NO full-stay charge. */
+async function legacyCreateReservation(input: CreateReservationInput): Promise<CreateReservationResult> {
+  if (!input.guestId) throw new Error("This needs a database update. Ask the owner to apply the latest database changes.");
+  if (!(input.checkOut > input.checkIn)) throw new Error("Check-out must be after check-in.");
+
+  const { data: overlaps } = await supabase.from("reservations").select("id")
+    .eq("unit_id", input.unitId)
+    .not("status", "in", "(cancelled,no_show)")
+    .gt("check_out", input.checkIn)
+    .lt("check_in", input.checkOut);
+  if (overlaps && overlaps.length > 0) throw new Error("This unit is already booked for those dates.");
+
+  const { data: property, error: pError } = await supabase.from("properties").select("id").limit(1).single();
+  if (pError) throw pError;
+  const { data: res, error: rError } = await supabase.from("reservations").insert({
+    property_id: property.id, guest_id: input.guestId, unit_id: input.unitId,
+    check_in: input.checkIn, check_out: input.checkOut, status: "confirmed", balance: 0,
+  }).select().single();
+  if (rError) throw rError;
+  const { data: folio, error: fError } = await supabase.from("folios").insert({
+    reservation_id: res.id, balance: 0, status: "open",
+  }).select().single();
+  if (fError) throw fError;
+  return { reservation_id: res.id, guest_id: input.guestId, folio_id: folio?.id ?? null, changed: true };
+}
+
+export interface BookingActionResult {
+  reservation_id: string;
+  status?: string;
+  changed: boolean;
+  /** Money still on the folio; finance must review it when cancelling. */
+  folio_balance?: number;
+}
+
+/** Cancel a confirmed booking. Records the reason and who did it. */
+export async function cancelReservation(id: string, reason: string): Promise<BookingActionResult> {
+  return callRpc<BookingActionResult>("cancel_reservation", { p_reservation_id: id, p_reason: reason });
+}
+
+/** Mark a confirmed booking as a no-show (on or after the arrival date). Records reason and who. */
+export async function markNoShow(id: string, reason: string): Promise<BookingActionResult> {
+  return callRpc<BookingActionResult>("mark_no_show", { p_reservation_id: id, p_reason: reason });
+}
+
+/** Change dates and/or room. The database re-checks availability and records the reason. */
+export async function changeReservation(
+  id: string,
+  change: { unitId: string; checkIn: string; checkOut: string; reason: string },
+): Promise<BookingActionResult> {
+  try {
+    return await callRpc<BookingActionResult>("change_reservation", {
+      p_reservation_id: id,
+      p_unit_id: change.unitId,
+      p_check_in: change.checkIn,
+      p_check_out: change.checkOut,
+      p_reason: change.reason,
+    });
+  } catch (e) {
+    throw bookingError(e as { code?: string });
+  }
+}

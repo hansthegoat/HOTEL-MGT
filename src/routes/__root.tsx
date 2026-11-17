@@ -12,6 +12,8 @@ import { useEffect, type ReactNode } from "react";
 import { MotionConfig } from "motion/react";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/hooks/use-theme";
+import { initMonitoring } from "@/lib/monitoring";
+import { OfflineBanner } from "@/components/layout/OfflineBanner";
 import { Splash } from "@/components/layout/Splash";
 
 import appCss from "../styles.css?url";
@@ -85,10 +87,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Serene Court — Property Management" },
-      { name: "description", content: "Front desk, reservations and operations for Serene Court hotel and serviced apartments." },
-      { property: "og:title", content: "Serene Court — Property Management" },
-      { property: "og:description", content: "Front desk, reservations and operations for Serene Court." },
+      { title: "Megalos Charis Inn — Property Management" },
+      { name: "description", content: "Front desk, reservations and operations for Megalos Charis Inn hotel and serviced apartments." },
+      { property: "og:title", content: "Megalos Charis Inn — Property Management" },
+      { property: "og:description", content: "Front desk, reservations and operations for Megalos Charis Inn." },
       { name: "theme-color", content: "#FBFAF7" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -98,14 +100,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif&display=swap",
-      },
     ],
   }),
   shellComponent: RootShell,
@@ -130,6 +126,9 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    initMonitoring();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -137,14 +136,24 @@ function RootComponent() {
       <ThemeProvider>
         <MotionConfig reducedMotion="user">
           <Splash />
+          <OfflineBanner />
           <Outlet />
+          {/* Sonner's own motion (rise from below, 400ms ease, swipe to dismiss) is kept as is.
+              On phones it sits above the bottom tab bar. */}
           <Toaster
             position="bottom-right"
             duration={4000}
+            mobileOffset={{ bottom: "calc(env(safe-area-inset-bottom) + 72px)" }}
             toastOptions={{
               classNames: {
-                toast: "!rounded-lg !border !border-border !bg-card !text-foreground !shadow-md !font-sans !text-[13px]",
-                description: "!text-muted-foreground",
+                toast:
+                  "!items-start !gap-3 !rounded-lg !border !border-border !bg-card !px-4 !py-3.5 !text-foreground !shadow-md !font-sans",
+                title: "!text-[14px] !font-semibold !leading-snug",
+                description: "!mt-0.5 !text-[13px] !text-muted-foreground",
+                icon: "!mt-0.5",
+                success: "[&_[data-icon]]:!text-[var(--brand-green-ink)]",
+                error: "[&_[data-icon]]:!text-danger",
+                warning: "[&_[data-icon]]:!text-warning",
               },
             }}
           />

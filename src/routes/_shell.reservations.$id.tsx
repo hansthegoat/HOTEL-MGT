@@ -3,12 +3,12 @@ import { ReservationPage } from "@/features/finance/ReservationPage";
 export const Route = createFileRoute("/_shell/reservations/$id")({
   head: () => ({
     meta: [
-      { title: "Reservation folio — Serene Court" },
+      { title: "Reservation folio — Megalos Charis Inn" },
       {
         name: "description",
-        content: "Reservation folio and secure financial controls for Serene Court.",
+        content: "Reservation folio and secure financial controls for Megalos Charis Inn.",
       },
-      { property: "og:title", content: "Reservation folio — Serene Court" },
+      { property: "og:title", content: "Reservation folio — Megalos Charis Inn" },
       {
         property: "og:description",
         content: "Reservation folio and audited hospitality payments.",

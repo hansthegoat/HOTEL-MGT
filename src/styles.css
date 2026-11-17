@@ -1,21 +1,31 @@
-/* Tailwind v4 entry. Design tokens for Serene Court HMS. See README "Design system". */
+/* Tailwind v4 entry. Design tokens for Megalos Charis Inn HMS. See README "Design system". */
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "@fontsource-variable/archivo/wdth.css";
 
 @custom-variant dark (&:is(.dark *));
 
+/* Strong curves replace Tailwind's weak defaults, so `ease-out` etc. mean these everywhere */
+@theme {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 @theme inline {
-  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
-  --font-mono: "Geist Mono", ui-monospace, monospace;
+  /* Archivo throughout: normal width for text, the wide cut (font-display) for headings and room numbers */
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-display); /* legacy class name: now the wide display cut */
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --radius-sm: 4px;
   --radius-md: 6px;   /* buttons */
-  --radius-lg: 8px;   /* cards */
-  --radius-xl: 10px;  /* modals */
-  --radius-2xl: 12px; /* large surfaces */
-  --shadow-sm: 0 1px 2px rgba(20, 15, 10, 0.04);
-  --shadow-md: 0 4px 16px rgba(20, 15, 10, 0.06), 0 1px 2px rgba(20, 15, 10, 0.04);
+  --radius-lg: 10px;  /* buttons, inputs */
+  --radius-xl: 16px;  /* cards */
+  --radius-2xl: 20px; /* banners, large surfaces */
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04), 0 4px 14px rgba(17, 24, 39, 0.04);
+  --shadow-md: 0 2px 4px rgba(17, 24, 39, 0.04), 0 12px 32px rgba(17, 24, 39, 0.08);
   --shadow: var(--shadow-sm);
   --shadow-lg: var(--shadow-md);
   --color-background: var(--background);
@@ -46,56 +56,90 @@
   --color-input: var(--input);
   --color-ring: var(--accent);
   --color-ring-offset-background: var(--background);
+  --color-brand: var(--brand-maroon);
+  --color-brand-green: var(--brand-green);
+  --color-comb: var(--comb);
+  --color-shell: var(--shell);
+  --color-verd: var(--verd);
+  --color-ochre: var(--ochre);
+  --color-ochre-ink: var(--ochre-ink);
+  --color-guest: var(--guest);
+  --color-fault: var(--danger);
+  --color-sand: var(--sand);
+  --color-limestone: var(--limestone);
+  --color-line: var(--border);
 }
 
 :root {
-  --background: oklch(0.986 0.002 84.6);
-  --foreground: oklch(0.218 0.006 67.5);
-  --card: oklch(1 0 0);
-  --primary: oklch(0.218 0.006 67.5);
-  --primary-foreground: oklch(0.986 0.002 84.6);
-  --muted-foreground: oklch(0.537 0.014 84.6);
-  --subtle: oklch(0.648 0.012 84.6);
-  --border: oklch(0.928 0.007 84.6);
-  --input: oklch(0.942 0.006 84.6);
-  --hover: oklch(0.957 0.005 84.6);
-  --sidebar: oklch(0.972 0.004 84.6);
-  --skeleton: #edebe5;
-  --accent: oklch(0.565 0.095 60.2);
-  --accent-foreground: oklch(1 0 0);
-  --success: oklch(0.499 0.091 155.4);
-  --warning: oklch(0.621 0.146 56.8);
-  --danger: oklch(0.512 0.176 26);
-  --info: oklch(0.518 0.112 250.9);
+  /* Navy and gold (the owner's chosen reference). Maroon lives ONLY in the logo.
+     Roles: navy = shell; gold = "you are here" and "just changed" (fills only, gold-ink for words);
+     green = go / ready / paid; blue = a guest is in; purple = waiting for a check; red = problems. */
+  --limestone: #f4f5f9;
+  --shell: #131a2c;
+  --shell-2: #1c2540;
+  --verd: #1d8558;           /* go: buttons, ready, paid. 6.4:1 with white */
+  --verd-hover: #176c48;
+  --ochre: #d4a24c;          /* marks and highlights only, never text on white */
+  --ochre-ink: #85601a;      /* ochre words: 5.3:1 on white */
+  --ochre-tint: #fbf3e2;     /* "just changed" ground */
+  --guest: #3b5bdb;
+  --sand: #7653c1;
+
+  --background: var(--limestone);
+  --foreground: #151a2a;
+  --card: #ffffff;
+  --primary: var(--verd);
+  --primary-foreground: #ffffff;
+  --primary-hover: var(--verd-hover);
+  --muted-foreground: #5a6072;
+  --subtle: #7a8093;
+  --border: #e5e8ef;
+  --input: #d6dbe5;
+  --hover: #eef0f5;
+  --sidebar: var(--shell);
+  --skeleton: #e8ebf2;
+  --scrim: rgb(15 20 35 / 0.45);
+  --accent: #2b3a67;
+  --accent-foreground: #ffffff;
+  --success: var(--verd);
+  --warning: var(--ochre-ink);
+  --danger: #c53030;
+  --info: var(--guest);
   --print-paper: var(--card);
   --print-ink: var(--foreground);
+
+  /* Legacy names kept so existing screens follow the new world until each is redesigned */
+  --brand-maroon: var(--shell);
+  --brand-maroon-deep: #0b1020;
+  --brand-green: #2fa36b;
+  --brand-green-ink: var(--verd);
+  --brand-cream: #ffffff;
+  --brand-grey: #c5cad6;
+  --comb: var(--brand-grey);
+  color-scheme: light;
 }
 
+/* Light only at launch. */
 .dark {
-  --background: oklch(0.194 0.004 67.6);
-  --foreground: oklch(0.972 0.004 84.6);
-  --card: oklch(0.217 0.005 67.6);
-  --primary: oklch(0.972 0.004 84.6);
-  --primary-foreground: oklch(0.194 0.004 67.6);
-  --muted-foreground: oklch(0.707 0.012 84.6);
-  --subtle: oklch(0.58 0.01 84.6);
-  --border: oklch(0.303 0.006 67.6);
-  --input: oklch(0.303 0.006 67.6);
-  --hover: oklch(0.261 0.005 67.6);
-  --sidebar: oklch(0.183 0.004 67.6);
-  --skeleton: #1f1d1a;
-  --accent: oklch(0.718 0.1 61.4);
-  --accent-foreground: oklch(0.194 0.004 67.6);
-  --success: oklch(0.676 0.116 155.8);
-  --warning: oklch(0.734 0.135 62.7);
-  --danger: oklch(0.645 0.147 22);
-  --info: oklch(0.684 0.089 249.2);
-  color-scheme: dark;
+  color-scheme: light;
+}
+
+/* The navy shell (sidebar, phone header): light-on-dark tokens */
+.surface-brand {
+  --foreground: #f1f6f5;
+  --muted-foreground: #a9b1c7;
+  --subtle: #8a93ad;
+  --hover: rgb(255 255 255 / 0.08);
+  --border: rgb(255 255 255 / 0.14);
+  --accent: #ffffff;
+  --card: rgb(255 255 255 / 0.07);
+  --ring-on-brand: #e7c27e;
+  background-color: var(--shell);
+  color: var(--foreground);
 }
 
 @utility num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 @utility label-caps {
   font-size: 12px;
@@ -106,7 +150,76 @@
 }
 @utility skeleton {
   background-color: var(--skeleton);
-  animation: pulse 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  animation: pulse 2s linear infinite;
+}
+
+/* ---- Motion ------------------------------------------------------------------------------
+   One grammar for the whole app (Emil Kowalski / transitions.dev):
+   - things that appear ease OUT on a strong curve, never ease-in; closing is faster than opening
+   - anchored surfaces (menus, selects, popovers) grow from their trigger, never from scale(0)
+   - modals stay centred; drawers use the iOS sheet curve
+   - nothing a keyboard shortcut opens a hundred times a day animates (command palette = instant)
+   Reduced motion: the global rule below collapses every duration, so only state remains. */
+@keyframes pop-in { from { opacity: 0; transform: scale(0.97); } }
+@keyframes pop-out { to { opacity: 0; transform: scale(0.99); } }
+@keyframes tip-in { from { opacity: 0; transform: scale(0.98); } }
+@keyframes modal-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes modal-out { to { opacity: 0; transform: scale(0.97); } }
+@keyframes scrim-in { from { opacity: 0; } }
+@keyframes scrim-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* Menus, selects, popovers, hover cards: pair with origin-(--radix-…-transform-origin) */
+@utility motion-pop {
+  &[data-state="open"] { animation: pop-in 200ms var(--ease-out); }
+  &[data-state="closed"] { animation: pop-out 150ms var(--ease-out) forwards; }
+}
+/* Tooltips: a short fade-scale after the delay; neighbours open instantly with no motion */
+@utility motion-tip {
+  &[data-state="delayed-open"] { animation: tip-in 140ms var(--ease-out); }
+  &[data-state="closed"] { animation: scrim-out 100ms var(--ease-out) forwards; }
+}
+/* Centred dialogs: scale (composes with the translate centring) + fade */
+@utility motion-modal {
+  &[data-state="open"] { animation: modal-in 240ms var(--ease-out); }
+  &[data-state="closed"] { animation: modal-out 150ms var(--ease-out) forwards; }
+}
+@utility motion-scrim {
+  &[data-state="open"] { animation: scrim-in 240ms var(--ease-out); }
+  &[data-state="closed"] { animation: scrim-out 150ms var(--ease-out) forwards; }
+}
+/* Page entrance: a 6px settle. `backwards` so no transform lingers to trap fixed children. */
+@utility page-enter {
+  animation: page-in 220ms var(--ease-out) backwards;
+}
+/* Loaded content replacing skeletons: a soft cross-blur, once, on mount */
+@keyframes content-in { from { opacity: 0; filter: blur(2px); } }
+@utility content-reveal {
+  animation: content-in 400ms ease-in-out backwards;
+}
+/* "That's wrong": wrong password, wrong code. Re-trigger by removing + re-adding the class. */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(3px); }
+}
+@utility shake {
+  animation: shake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+/* "Just changed" ground: held until Seen. The ochre arrives over 300ms, leaves over 200ms. */
+@utility changed {
+  background-color: var(--ochre-tint);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ochre) 55%, transparent);
+}
+@utility change-fade {
+  transition: background-color 300ms var(--ease-out), box-shadow 300ms var(--ease-out);
+}
+/* Press feedback for anything tappable that is not a <Button> (cards, list rows, tiles) */
+@utility pressable {
+  transition: transform 160ms var(--ease-out);
+  &:active { transform: scale(0.98); }
 }
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
@@ -119,16 +232,22 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.5;
+    font-feature-settings: "kern" 1;
   }
+  h1, h2, h3 { text-wrap: balance; }
+  .font-serif, .font-display { font-family: var(--font-display); font-stretch: 100%; letter-spacing: -0.015em; font-variant-numeric: lining-nums; }
+  input, textarea { caret-color: var(--brand-maroon); }
   :focus { outline: none; }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--brand-maroon);
     outline-offset: 2px;
     border-radius: 4px;
   }
-  ::selection { background: color-mix(in oklab, var(--accent) 25%, transparent); }
+  .surface-brand :focus-visible { outline-color: var(--ring-on-brand); }
+  ::selection { background: color-mix(in oklab, var(--brand-maroon) 22%, transparent); color: inherit; }
+  * { scrollbar-color: var(--brand-grey) transparent; scrollbar-width: thin; }
 }
 
 @media (prefers-reduced-motion: reduce) {

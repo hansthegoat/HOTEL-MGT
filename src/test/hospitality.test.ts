@@ -47,11 +47,11 @@ describe('Guest aggregates and KPIs',()=>{
   it('handles an empty period without NaN',()=>{
     expect(calculateKpis([],2,new Date('2026-11-01'),new Date('2026-11-02'))).toEqual({occupancy:0,adr:0,revpar:0,revenue:0,alos:0,nights:0});
   });
-  it('limits CRM to Reception/Manager/Owner and reports to Manager/Owner',()=>{
+  it('limits CRM to Reception/Manager/Owner and hides reports',()=>{
     for(const role of ['Reception','Manager','Owner'] as const)expect(canVisit(role,'/guests/G-001')).toBe(true);
     for(const role of ['Housekeeping','Maintenance','Finance/Admin'] as const)expect(canVisit(role,'/guests')).toBe(false);
-    for(const role of ['Reception','Housekeeping','Maintenance','Finance/Admin'] as const)expect(canVisit(role,'/reports')).toBe(false);
-    expect(canVisit('Manager','/reports')).toBe(true);expect(canVisit('Owner','/reports')).toBe(true);
+    // Reports is a skeleton (NOT_YET_BUILT): nobody can open it until it is rebuilt on Supabase.
+    for(const role of ['Reception','Housekeeping','Maintenance','Finance/Admin','Manager','Owner'] as const)expect(canVisit(role,'/reports')).toBe(false);
   });
   it('keeps posted tax invoice totals and Ghana rates unchanged',()=>{
     const data=reportData('2026-01-01','2026-12-31','Owner');

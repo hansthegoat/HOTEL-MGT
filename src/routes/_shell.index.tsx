@@ -4,12 +4,12 @@ import { OverviewPage } from "@/features/overview/OverviewPage";
 export const Route = createFileRoute("/_shell/")({
   head: () => ({
     meta: [
-      { title: "Overview — Serene Court" },
+      { title: "Overview — Megalos Charis Inn" },
       {
         name: "description",
         content: "Occupancy, revenue, arrivals and items needing attention today.",
       },
-      { property: "og:title", content: "Overview — Serene Court" },
+      { property: "og:title", content: "Overview — Megalos Charis Inn" },
       {
         property: "og:description",
         content: "Occupancy, revenue, arrivals and items needing attention today.",

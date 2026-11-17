@@ -8,7 +8,7 @@ import { UserMenu } from "./UserMenu";
 
 const tabs = [
   { title: "Home", to: "/", icon: LayoutGrid },
-  { title: "Front Desk", to: "/front-desk", icon: ConciergeBell },
+  { title: "Today", to: "/front-desk", icon: ConciergeBell },
   { title: "Calendar", to: "/calendar", icon: CalendarDays },
 ] as const;
 
@@ -19,10 +19,11 @@ export function MobileNav({
   moreOpen: boolean;
   setMoreOpen: (o: boolean) => void;
 }) {
-  const shownTabs = ["Manager", "Owner"].includes(getStaff().role) ? tabs : staffNav();
+  // At most three tabs plus "More", so labels never get cut off on a small phone
+  const shownTabs = (["Manager", "Owner"].includes(getStaff().role) ? [...tabs] : staffNav()).slice(0, 3);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const active = (to: string) => (to === "/" ? path === "/" : path.startsWith(to));
-  const inMore = !tabs.some((t) => active(t.to));
+  const inMore = !shownTabs.some((t) => active(t.to));
   return (
     <>
       <nav
@@ -35,11 +36,11 @@ export function MobileNav({
               <Link
                 to={t.to}
                 className={cn(
-                  "flex h-full flex-col items-center justify-center gap-0.5 text-[11px]",
-                  active(t.to) ? "text-accent" : "text-muted-foreground",
+                  "relative flex h-full w-full flex-col items-center justify-center gap-0.5 text-[12px] [-webkit-tap-highlight-color:transparent] transition-colors duration-150 [&>svg]:transition-transform [&>svg]:duration-150 [&>svg]:ease-out active:[&>svg]:scale-[0.9]",
+                  active(t.to) ? "font-semibold text-[var(--brand-maroon)] before:absolute before:inset-x-5 before:top-0 before:h-[3px] before:rounded-b-full before:bg-[var(--brand-maroon)]" : "text-muted-foreground",
                 )}
               >
-                <t.icon className="size-5" strokeWidth={1.5} />
+                <t.icon className="size-[22px]" strokeWidth={active(t.to) ? 2 : 1.6} />
                 {t.title}
               </Link>
             </li>
@@ -48,11 +49,11 @@ export function MobileNav({
             <button
               onClick={() => setMoreOpen(true)}
               className={cn(
-                "flex h-full w-full flex-col items-center justify-center gap-0.5 text-[11px]",
-                inMore ? "text-accent" : "text-muted-foreground",
+                "relative flex h-full w-full flex-col items-center justify-center gap-0.5 text-[12px] [-webkit-tap-highlight-color:transparent] transition-colors duration-150 [&>svg]:transition-transform [&>svg]:duration-150 [&>svg]:ease-out active:[&>svg]:scale-[0.9]",
+                inMore ? "font-semibold text-[var(--brand-maroon)] before:absolute before:inset-x-5 before:top-0 before:h-[3px] before:rounded-b-full before:bg-[var(--brand-maroon)]" : "text-muted-foreground",
               )}
             >
-              <MoreHorizontal className="size-5" strokeWidth={1.5} />
+              <MoreHorizontal className="size-[22px]" strokeWidth={inMore ? 2 : 1.6} />
               More
             </button>
           </li>
@@ -63,8 +64,9 @@ export function MobileNav({
           side="bottom"
           className="rounded-t-xl pb-[calc(env(safe-area-inset-bottom)+16px)]"
         >
+          <div aria-hidden className="mx-auto -mt-2 mb-1 h-1 w-10 rounded-full bg-[var(--brand-grey)]/50" />
           <SheetHeader>
-            <SheetTitle className="font-serif text-[22px] font-normal">Menu</SheetTitle>
+            <SheetTitle className="font-serif text-[22px] font-semibold text-[var(--brand-maroon)]">Menu</SheetTitle>
           </SheetHeader>
           <ul className="mt-2 grid grid-cols-1">
             {staffNav().map((n) => (
@@ -73,11 +75,11 @@ export function MobileNav({
                   to={n.to}
                   onClick={() => setMoreOpen(false)}
                   className={cn(
-                    "flex h-11 items-center gap-3 rounded-md px-2 text-[14px] hover:bg-hover",
-                    active(n.to) && "text-accent font-medium",
+                    "flex h-12 items-center gap-3 rounded-md px-3 text-[15px] transition-[background-color,transform] duration-150 ease-out hover:bg-hover active:scale-[0.98] active:bg-hover",
+                    active(n.to) && "bg-card font-semibold shadow-sm text-[var(--brand-maroon)]",
                   )}
                 >
-                  <n.icon className="size-[18px]" strokeWidth={1.5} /> {n.title}
+                  <n.icon className="size-5" strokeWidth={1.75} /> {n.title}
                 </Link>
               </li>
             ))}

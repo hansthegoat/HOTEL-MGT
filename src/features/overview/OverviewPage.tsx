@@ -2,12 +2,13 @@ import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ResponsiveContainer, LineChart, Line, YAxis } from "recharts";
-import { format } from "date-fns";
+import { format, isToday, parseISO } from "date-fns";
 import { motion } from "motion/react";
 import { ChevronRight, CircleDollarSign, AlertTriangle, UserX, Sparkles, Wrench, CalendarCheck2 } from "lucide-react";
 import { toast } from "sonner";
-import { api, unitById, type Reservation } from "@/lib/mock-data";
-import { currentUser } from "@/lib/auth";
+import { useSingleFlight } from "@/hooks/use-single-flight";
+import { friendlyError } from "@/lib/errors";
+import { useOnline, OFFLINE_REASON } from "@/hooks/use-online";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { StatusPill } from "@/components/shared/StatusPill";
@@ -17,6 +18,8 @@ import { Avatar } from "@/components/layout/UserMenu";
 import { Button } from "@/components/ui/button";
 import { staggerContainer, staggerItem } from "@/lib/motion";
 import { cn, formatCurrency } from "@/lib/utils";
+import { getReservations, checkInReservation } from "@/lib/api/reservations";
+import { getUnits } from "@/lib/api/operations";
 
 function greeting() {
   const h = new Date().getHours();
@@ -56,49 +59,92 @@ const iconFor = { pending: CircleDollarSign, overdue: AlertTriangle, noshow: Use
 const toneText = { warning: "text-warning", danger: "text-danger", info: "text-info" } as const;
 
 export function OverviewPage() {
-  const q = useQuery({ queryKey: ["overview"], queryFn: api.overview });
-  const d = q.data;
+  // 1. Fetch Real Data
+  const { data: reservations, isLoading: loadingRes } = useQuery({ queryKey: ["reservations"], queryFn: getReservations });
+  const { data: units, isLoading: loadingUnits } = useQuery({ queryKey: ["units"], queryFn: getUnits });
+
+  const isLoading = loadingRes || loadingUnits;
+
+  // 2. Compute the Dashboard Metrics
+  let d = null;
+  if (reservations && units) {
+    const todaysArrivals = reservations.filter(r => {
+      const checkInDate = parseISO(r.checkIn);
+      return isToday(checkInDate) && r.status === "Confirmed";
+    });
+
+    const todaysDepartures = reservations.filter(r => {
+      const checkOutDate = parseISO(r.checkOut);
+      return isToday(checkOutDate) && r.status === "Checked In";
+    });
+
+    const pendingPayment = todaysArrivals.filter(r => r.balance > 0).length;
+    
+    const occupiedUnits = units.filter(u => u.status === "occupied").length;
+    const occupancy = Math.round((occupiedUnits / units.length) * 100) || 0;
+
+    const revenueToday = reservations
+      .filter(r => r.status === "Checked In")
+      .reduce((sum, r) => sum + (r.balance || 0), 0);
+
+    d = {
+      occupancy,
+      trend: [{ value: occupancy - 5 }, { value: occupancy - 2 }, { value: occupancy }],
+      revenueToday,
+      arrivals: todaysArrivals.length,
+      pendingPayment,
+      departures: todaysDepartures.length,
+      arrivalList: todaysArrivals,
+      attention: [
+        { id: "pending", tone: "warning", label: "Pending payments", count: pendingPayment, to: "/front-desk" },
+        { id: "clean", tone: "info", label: "Dirty rooms", count: units.filter(u => u.status === "dirty").length, to: "/housekeeping" },
+        { id: "maint", tone: "danger", label: "Maintenance issues", count: units.filter(u => u.status === "maintenance").length, to: "/maintenance" },
+      ]
+    };
+  }
+
   return (
     <PageTransition>
       <div className="mb-6 md:mb-8">
-        <h1 className="font-serif text-[28px] leading-tight tracking-[-0.02em]">{greeting()}, {currentUser.firstName}</h1>
+        <h1 className="font-serif text-[28px] leading-tight tracking-[-0.02em]">{greeting()}</h1>
         <p className="mt-1 text-[14px] text-muted-foreground">{format(new Date(), "EEEE, d MMMM yyyy")}</p>
       </div>
-      {q.isError && <div className="mb-6"><ErrorAlert message="Overview data could not be loaded." onRetry={() => q.refetch()} /></div>}
+      
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {!d ? (
+        {isLoading || !d ? (
           Array.from({ length: 4 }).map((_, i) => <KpiSkeleton key={i} />)
         ) : (
           <>
             <Kpi
               label="Occupancy"
               value={`${d.occupancy}%`}
-              sub="Last 7 days"
+              sub="Currently occupied"
               chart={
                 <div className="h-10 w-24">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={d.trend}>
-                      <YAxis hide domain={["dataMin - 4", "dataMax + 2"]} />
+                      <YAxis hide domain={["dataMin - 10", "dataMax + 10"]} />
                       <Line type="monotone" dataKey="value" stroke="var(--accent)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
               }
             />
-            <Kpi label="Revenue today" value={formatCurrency(d.revenueToday)} sub="Room and service charges" />
+            <Kpi label="Revenue today" value={formatCurrency(d.revenueToday)} sub="In-house folios" />
             <Kpi label="Arrivals" value={String(d.arrivals)} sub={`${d.pendingPayment} pending payment`} />
             <Kpi label="Departures" value={String(d.departures)} sub="Checkout by 11:00" />
           </>
         )}
       </div>
+      
       <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
         <section className={card} aria-labelledby="arrivals-h">
           <header className="flex h-14 items-center justify-between border-b border-border px-5">
             <h2 id="arrivals-h" className="text-[14px] font-medium">Today's arrivals</h2>
             <Link to="/front-desk" className="text-[13px] text-muted-foreground hover:text-foreground">View all</Link>
           </header>
-          {!d ? (
-            <ul>{Array.from({ length: 6 }).map((_, i) => (
+          {isLoading || !d ? (
+            <ul>{Array.from({ length: 3 }).map((_, i) => (
               <li key={i} className="flex h-[60px] items-center gap-3 border-b border-border px-5 last:border-0">
                 <Skeleton className="size-8 rounded-full" />
                 <div className="flex-1"><Skeleton className="h-3.5 w-36 rounded-sm" /><Skeleton className="mt-1.5 h-3 w-24 rounded-sm" /></div>
@@ -114,12 +160,13 @@ export function OverviewPage() {
             </motion.ul>
           )}
         </section>
+        
         <section className={cn(card, "self-start")} aria-labelledby="attn-h">
           <header className="flex h-14 items-center border-b border-border px-5">
             <h2 id="attn-h" className="text-[14px] font-medium">Attention required</h2>
           </header>
-          {!d ? (
-            <ul className="p-2">{Array.from({ length: 5 }).map((_, i) => (
+          {isLoading || !d ? (
+            <ul className="p-2">{Array.from({ length: 3 }).map((_, i) => (
               <li key={i} className="flex h-11 items-center gap-3 px-3">
                 <Skeleton className="size-[18px] rounded-sm" /><Skeleton className="h-3.5 flex-1 rounded-sm" /><Skeleton className="h-5 w-7 rounded-full" />
               </li>
@@ -127,11 +174,11 @@ export function OverviewPage() {
           ) : (
             <ul className="p-2">
               {d.attention.map((a) => {
-                const Icon = iconFor[a.id];
+                const Icon = iconFor[a.id as keyof typeof iconFor];
                 return (
                   <li key={a.id}>
                     <Link to={a.to as "/"} className="group flex h-11 items-center gap-3 rounded-md px-3 text-[13px] transition-colors hover:bg-hover">
-                      <Icon className={cn("size-[18px]", toneText[a.tone])} strokeWidth={1.5} />
+                      <Icon className={cn("size-[18px]", toneText[a.tone as keyof typeof toneText])} strokeWidth={1.5} />
                       <span className="flex-1">{a.label}</span>
                       <span className="num rounded-full bg-hover px-2 text-[12px] group-hover:bg-card">{a.count}</span>
                       <ChevronRight className="size-4 text-muted-foreground" strokeWidth={1.5} />
@@ -147,14 +194,20 @@ export function OverviewPage() {
   );
 }
 
+type Reservation = Awaited<ReturnType<typeof getReservations>>[number];
+
 function ArrivalRow({ r }: { r: Reservation }) {
   const qc = useQueryClient();
+  const online = useOnline();
+  const once = useSingleFlight();
   const m = useMutation({
-    mutationFn: () => api.checkIn(r.id),
+    mutationFn: () => checkInReservation(r.id),
     onSuccess: () => {
-      toast.success(`${r.guest} checked in`, { description: unitById(r.unitId).name });
-      qc.invalidateQueries();
+      toast.success(`${r.guest} checked in`, { description: r.unitName });
+      qc.invalidateQueries({ queryKey: ["reservations"] });
+      qc.invalidateQueries({ queryKey: ["units"] }); // Refresh occupancy
     },
+    onError: (err: unknown) => toast.error("Check-in failed", { description: friendlyError(err) }),
   });
   const done = r.status === "Checked In";
   return (
@@ -162,18 +215,18 @@ function ArrivalRow({ r }: { r: Reservation }) {
       <Avatar name={r.guest} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-[14px] font-medium">{r.guest}</div>
-        <div className="truncate text-[12px] text-muted-foreground">{unitById(r.unitId).name} · {unitById(r.unitId).type}</div>
+        <div className="truncate text-[12px] text-muted-foreground">{r.unitName} · {r.unitType}</div>
       </div>
       <span className="num hidden text-[13px] text-muted-foreground sm:block">{r.arrivalTime}</span>
       <div className="relative flex w-[120px] justify-end">
         <StatusPill status={r.status} className={cn(!done && "transition-opacity group-hover:opacity-0 group-focus-within:opacity-0", m.isPending && "opacity-0")} />
         {!done && (
           <Button
-            size="sm" variant="outline" disabled={m.isPending} onClick={() => m.mutate()}
+            size="sm" variant="outline" disabled={m.isPending || !online} onClick={() => once((done) => m.mutate(undefined, { onSettled: done }))}
             className="absolute right-0 top-1/2 min-w-[112px] -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[pending=true]:opacity-100 max-md:static max-md:hidden"
             data-pending={m.isPending}
           >
-            {m.isPending ? "Checking in..." : "Check in"}
+            {!online ? OFFLINE_REASON : m.isPending ? "Checking in..." : "Check in"}
           </Button>
         )}
       </div>

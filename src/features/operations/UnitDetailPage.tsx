@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StatusPill } from "@/components/shared/StatusPill";
 import { formatDate } from "@/lib/utils";
-import { api } from "@/lib/mock-data";
+import { getReservations } from "@/lib/api/reservations";
 import { useQuery } from "@tanstack/react-query";
 import { getStaff } from "@/lib/auth";
 import { isManager, visibleUnits, type UnitStatus } from "@/lib/operations";
@@ -46,7 +46,7 @@ export function UnitDetailPage({ id }: { id: string }) {
   const [history, setHistory] = useState(false);
   const rq = useQuery({
     queryKey: ["reservations"],
-    queryFn: api.reservations,
+    queryFn: getReservations,
     enabled: isManager(staff.role),
   });
   const unit = data
@@ -96,7 +96,7 @@ export function UnitDetailPage({ id }: { id: string }) {
     if (!unit || !data) return;
     const at = new Date().toISOString();
     const task = {
-      id: `T-${Date.now()}`,
+      id: crypto.randomUUID(),
       unitId: id,
       type: "Checkout" as const,
       status: "In Progress" as const,
@@ -405,19 +405,19 @@ export function UnitDetailPage({ id }: { id: string }) {
                       </Button>
                     ) : (
                       rq.data
-                        ?.filter((r) => r.unitId === id && r.checkIn > new Date())
+                        ?.filter((r) => r.unitId === id && new Date(r.checkIn) > new Date())
                         .slice(0, 3)
                         .map((r) => (
                           <div key={r.id} className="mb-4">
                             <p>{r.guest}</p>
                             <p className="num my-1 text-xs text-muted-foreground">
-                              {formatDate(r.checkIn)} – {formatDate(r.checkOut)}
+                              {formatDate(new Date(r.checkIn))} – {formatDate(new Date(r.checkOut))}
                             </p>
                             <StatusPill status={r.status} />
                           </div>
                         ))
                     )}
-                    {rq.data && !rq.data.some((r) => r.unitId === id && r.checkIn > new Date()) && (
+                    {rq.data && !rq.data.some((r) => r.unitId === id && new Date(r.checkIn) > new Date()) && (
                       <NoItems title="No upcoming arrivals" />
                     )}
                   </Section>
@@ -536,7 +536,7 @@ export function UnitDetailPage({ id }: { id: string }) {
                 tasks: [
                   ...data.tasks,
                   {
-                    id: `T-${Date.now()}`,
+                    id: crypto.randomUUID(),
                     unitId: id,
                     type: "Checkout",
                     status: "Unassigned",

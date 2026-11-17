@@ -3,12 +3,12 @@ import { DashboardPage } from "@/features/finance/DashboardPage";
 export const Route = createFileRoute("/_shell/finance/")({
   head: () => ({
     meta: [
-      { title: "Finance dashboard — Serene Court" },
+      { title: "Finance dashboard — Megalos Charis Inn" },
       {
         name: "description",
-        content: "Finance dashboard and secure financial controls for Serene Court.",
+        content: "Finance dashboard and secure financial controls for Megalos Charis Inn.",
       },
-      { property: "og:title", content: "Finance dashboard — Serene Court" },
+      { property: "og:title", content: "Finance dashboard — Megalos Charis Inn" },
       {
         property: "og:description",
         content: "Finance dashboard and audited hospitality payments.",

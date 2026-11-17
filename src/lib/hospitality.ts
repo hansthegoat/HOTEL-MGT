@@ -111,7 +111,7 @@ export const guestTags = ["VIP", "Corporate", "Repeat Guest", "Caution", "Blackl
 let guests: Guest[] | undefined;
 let templates: MessageTemplate[] | undefined;
 let rules: Automation[] | undefined;
-let outbox: Outbound[] = [];
+const outbox: Outbound[] = [];
 const fired = new Set<string>();
 const registrations = new Map<string, Registration>();
 // Explicit demo capabilities, not actual bearer credentials. Never enable production public access with these.
@@ -155,7 +155,7 @@ function catalog() {
   return (
     templates ??
     (templates = [
-      ["booking", "Booking Confirmation", "Your stay is confirmed", "Welcome to Serene Court."],
+      ["booking", "Booking Confirmation", "Your stay is confirmed", "Welcome to Megalos Charis Inn."],
       [
         "request",
         "Payment Request Link",
@@ -166,7 +166,7 @@ function catalog() {
       [
         "arrival",
         "Arrival & Check-In Instructions",
-        "Your arrival at Serene Court",
+        "Your arrival at Megalos Charis Inn",
         "We look forward to welcoming you.",
       ],
       [
@@ -187,7 +187,7 @@ function catalog() {
       subject: `${subject} · {{confirmation_code}}`,
       preview: intro ?? "",
       body: `Dear {{guest_name}},\n\n${intro}\n\n**Reservation:** {{confirmation_code}}\n\n**Unit:** {{unit_name}}\n\n**Arrival:** {{check_in_date}}\n\n**Departure:** {{check_out_date}}\n\n${id === "request" ? "**Balance:** {{amount_due}}\n\n[Open payment link]({{payment_url}})" : id === "received" ? "**Payment:** {{amount_paid}}" : ""}\n\n[Your guest portal]({{portal_url}})\n\nReception: {{property_phone}}`,
-      sms: `Serene Court: ${subject}, {{guest_name}}. Ref {{confirmation_code}}. ${id === "request" ? "{{amount_due}} {{payment_url}}" : "{{portal_url}}"}`,
+      sms: `Megalos Charis Inn: ${subject}, {{guest_name}}. Ref {{confirmation_code}}. ${id === "request" ? "{{amount_due}} {{payment_url}}" : "{{portal_url}}"}`,
     })))
   );
 }

@@ -180,6 +180,7 @@ export function TaskCard({
                 photos={task.photos}
                 onChange={(photos) => onUpdate({ photos }, "Photos saved")}
                 compact
+                comingSoon
               />
             </motion.div>
           )}

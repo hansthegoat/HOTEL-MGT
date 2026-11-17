@@ -199,6 +199,7 @@ export function TaskDetailPage({ id, embedded = false }: { id: string; embedded?
                   <PhotoUploader
                     photos={task.photos}
                     onChange={(photos) => update({ photos }, "Photos saved")}
+                    comingSoon
                   />
                 </Section>
                 <Section title="Reported issues">

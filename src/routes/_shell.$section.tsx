@@ -13,10 +13,10 @@ export const Route = createFileRoute("/_shell/$section")({
     const t = navItems.find((n) => n.to === `/${params.section}`)?.title ?? "Unavailable";
     return {
       meta: [
-        { title: `${t} — Serene Court` },
-        { name: "description", content: `${t} for Serene Court.` },
-        { property: "og:title", content: `${t} — Serene Court` },
-        { property: "og:description", content: `${t} for Serene Court.` },
+        { title: `${t} — Megalos Charis Inn` },
+        { name: "description", content: `${t} for Megalos Charis Inn.` },
+        { property: "og:title", content: `${t} — Megalos Charis Inn` },
+        { property: "og:description", content: `${t} for Megalos Charis Inn.` },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary" },
       ],

@@ -123,29 +123,50 @@ export interface IssueInput {
 }
 export const isManager = (role: Role) => role === "Manager" || role === "Owner";
 export function landingFor(role: Role) {
-  if (role === "Reception") return "/finance/payment-requests";
-  if (role === "Finance/Admin") return "/finance";
+  if (role === "Reception") return "/front-desk";
+  if (role === "Finance/Admin") return "/finance/payments";
   return role === "Housekeeping"
     ? "/housekeeping/my-tasks"
     : role === "Maintenance"
       ? "/maintenance"
       : "/";
 }
+/**
+ * Skeleton screens on mock data. Unreachable until rebuilt on Supabase; remove a prefix only
+ * when its screen is real. A trailing slash means "strictly beneath" (so /staff/ hides
+ * /staff/:id but not /staff itself); otherwise the path itself and everything under it.
+ */
+export const NOT_YET_BUILT = [
+  "/finance", // dashboard only; real children are listed in REAL_PATHS
+  "/finance/payment-requests",
+  "/finance/outstanding",
+  "/finance/reconciliation",
+  "/finance/exceptions",
+  "/finance/refunds",
+  "/finance/invoices",
+  "/finance/credit-notes",
+  "/settings",
+  "/staff/",
+  "/audit",
+  "/reports",
+  "/control-centre",
+] as const;
+/** Real screens that sit under a NOT_YET_BUILT prefix. */
+const REAL_PATHS = ["/finance/payments", "/staff/invite"] as const;
+const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
+export function isNotYetBuilt(path: string) {
+  if (REAL_PATHS.some((p) => under(path, p))) return false;
+  return NOT_YET_BUILT.some((p) =>
+    p.endsWith("/") ? path.startsWith(p) : under(path, p),
+  );
+}
 export function canVisit(role: Role, path: string) {
-  if (path === "/reports" || path.startsWith("/reports/")) return isManager(role);
+  if (isNotYetBuilt(path)) return false;
+  if (path.startsWith("/night-audit")) return isManager(role);
   if (path === "/guests" || path.startsWith("/guests/"))
     return ["Owner", "Manager", "Reception"].includes(role);
-  if (path.startsWith("/settings") || path.startsWith("/audit"))
+  if (path.startsWith("/staff"))
     return ["Owner", "Manager", "Finance/Admin"].includes(role);
-  if (path.startsWith("/staff")) {
-    if (path === "/staff/invite" || path.startsWith("/staff/roles"))
-      return ["Owner", "Manager", "Finance/Admin"].includes(role);
-    return (
-      ["Owner", "Manager", "Finance/Admin"].includes(role) ||
-      path ===
-        `/staff/${({ Reception: "U-003", Housekeeping: "U-005", Maintenance: "U-006" } as Record<string, string>)[role]}`
-    );
-  }
   if (path === "/access-denied") return true;
   if (role === "Finance/Admin") return true;
   if (role === "Reception")
@@ -153,7 +174,6 @@ export function canVisit(role: Role, path: string) {
       path === "/front-desk" ||
       path === "/reservations" ||
       path.startsWith("/reservations/") ||
-      path.startsWith("/finance/payment-requests") ||
       /^\/finance\/payments\/[^/]+$/.test(path)
     );
   if (isManager(role)) return true;
@@ -166,6 +186,10 @@ export function canVisit(role: Role, path: string) {
       path === "/maintenance/new"
     );
   return path === "/units" || /^\/units\/[^/]+$/.test(path) || path.startsWith("/maintenance");
+}
+/** True when ANY of the person's roles may open the path (people can hold several roles). */
+export function canVisitAny(roles: readonly Role[], path: string) {
+  return roles.some((role) => canVisit(role, path));
 }
 export function visibleUnits(data: Operations, role: Role, name: string) {
   return role === "Housekeeping"

@@ -3,10 +3,10 @@ import { FinanceLayout } from "@/features/finance/FinanceLayout";
 export const Route = createFileRoute("/_shell/finance")({
   head: () => ({
     meta: [
-      { title: "Finance — Serene Court" },
-      { name: "description", content: "Finance for Serene Court." },
-      { property: "og:title", content: "Finance — Serene Court" },
-      { property: "og:description", content: "Finance for Serene Court." },
+      { title: "Finance — Megalos Charis Inn" },
+      { name: "description", content: "Finance for Megalos Charis Inn." },
+      { property: "og:title", content: "Finance — Megalos Charis Inn" },
+      { property: "og:description", content: "Finance for Megalos Charis Inn." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

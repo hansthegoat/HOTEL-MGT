@@ -1,4 +1,4 @@
-# Serene Court Project Tracker
+# Megalos Charis Inn Project Tracker
 
 This document is a living tracker for the hotel management application. It is intended to help the team monitor product status, priorities, technical debt, and implementation progress across modules.
 

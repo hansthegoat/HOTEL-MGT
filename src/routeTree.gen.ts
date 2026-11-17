@@ -10,19 +10,23 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ShellRouteImport } from './routes/_shell'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as SetPasswordRouteImport } from './routes/set-password'
+import { Route as TwoStepRouteImport } from './routes/two-step'
 import { Route as ShellIndexRouteImport } from './routes/_shell.index'
 import { Route as ShellSectionRouteImport } from './routes/_shell.$section'
 import { Route as ShellAccessDeniedRouteImport } from './routes/_shell.access-denied'
 import { Route as ShellCalendarRouteImport } from './routes/_shell.calendar'
+import { Route as ShellControlCentreRouteImport } from './routes/_shell.control-centre'
+import { Route as ShellDesignRouteImport } from './routes/_shell.design'
 import { Route as ShellFinanceRouteImport } from './routes/_shell.finance'
 import { Route as ShellFrontDeskRouteImport } from './routes/_shell.front-desk'
 import { Route as ShellGuestsRouteImport } from './routes/_shell.guests'
+import { Route as ShellNightAuditRouteImport } from './routes/_shell.night-audit'
 import { Route as ShellReportsRouteImport } from './routes/_shell.reports'
 import { Route as ShellReservationsRouteImport } from './routes/_shell.reservations'
 import { Route as ShellSettingsRouteImport } from './routes/_shell.settings'
-import { Route as ShellUnitTypesRouteImport } from './routes/_shell.unit-types'
-import { Route as PortalTokenRouteImport } from './routes/portal.$token'
 import { Route as ShellAuditIndexRouteImport } from './routes/_shell.audit.index'
 import { Route as ShellAuditIdRouteImport } from './routes/_shell.audit.$id'
 import { Route as ShellFinanceIndexRouteImport } from './routes/_shell.finance.index'
@@ -68,16 +72,29 @@ import { Route as ShellFinanceReconciliationDateRouteImport } from './routes/_sh
 import { Route as ShellFinanceRefundsIndexRouteImport } from './routes/_shell.finance.refunds.index'
 import { Route as ShellFinanceRefundsNewRouteImport } from './routes/_shell.finance.refunds.new'
 import { Route as ShellHousekeepingTasksIdRouteImport } from './routes/_shell.housekeeping.tasks.$id'
-import { Route as ShellStaffRolesIndexRouteImport } from './routes/_shell.staff.roles.index'
-import { Route as ShellStaffRolesIdRouteImport } from './routes/_shell.staff.roles.$id'
 
 const ShellRoute = ShellRouteImport.update({
   id: '/_shell',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetPasswordRoute = SetPasswordRouteImport.update({
+  id: '/set-password',
+  path: '/set-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TwoStepRoute = TwoStepRouteImport.update({
+  id: '/two-step',
+  path: '/two-step',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShellIndexRoute = ShellIndexRouteImport.update({
@@ -100,6 +117,16 @@ const ShellCalendarRoute = ShellCalendarRouteImport.update({
   path: '/calendar',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellControlCentreRoute = ShellControlCentreRouteImport.update({
+  id: '/control-centre',
+  path: '/control-centre',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellDesignRoute = ShellDesignRouteImport.update({
+  id: '/design',
+  path: '/design',
+  getParentRoute: () => ShellRoute,
+} as any)
 const ShellFinanceRoute = ShellFinanceRouteImport.update({
   id: '/finance',
   path: '/finance',
@@ -113,6 +140,11 @@ const ShellFrontDeskRoute = ShellFrontDeskRouteImport.update({
 const ShellGuestsRoute = ShellGuestsRouteImport.update({
   id: '/guests',
   path: '/guests',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellNightAuditRoute = ShellNightAuditRouteImport.update({
+  id: '/night-audit',
+  path: '/night-audit',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellReportsRoute = ShellReportsRouteImport.update({
@@ -129,16 +161,6 @@ const ShellSettingsRoute = ShellSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => ShellRoute,
-} as any)
-const ShellUnitTypesRoute = ShellUnitTypesRouteImport.update({
-  id: '/unit-types',
-  path: '/unit-types',
-  getParentRoute: () => ShellRoute,
-} as any)
-const PortalTokenRoute = PortalTokenRouteImport.update({
-  id: '/portal/$token',
-  path: '/portal/$token',
-  getParentRoute: () => rootRouteImport,
 } as any)
 const ShellAuditIndexRoute = ShellAuditIndexRouteImport.update({
   id: '/audit/',
@@ -380,31 +402,25 @@ const ShellHousekeepingTasksIdRoute =
     path: '/housekeeping/tasks/$id',
     getParentRoute: () => ShellRoute,
   } as any)
-const ShellStaffRolesIndexRoute = ShellStaffRolesIndexRouteImport.update({
-  id: '/staff/roles/',
-  path: '/staff/roles/',
-  getParentRoute: () => ShellRoute,
-} as any)
-const ShellStaffRolesIdRoute = ShellStaffRolesIdRouteImport.update({
-  id: '/staff/roles/$id',
-  path: '/staff/roles/$id',
-  getParentRoute: () => ShellRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof ShellIndexRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/set-password': typeof SetPasswordRoute
+  '/two-step': typeof TwoStepRoute
   '/$section': typeof ShellSectionRoute
   '/access-denied': typeof ShellAccessDeniedRoute
   '/calendar': typeof ShellCalendarRoute
+  '/control-centre': typeof ShellControlCentreRoute
+  '/design': typeof ShellDesignRoute
   '/finance': typeof ShellFinanceRouteWithChildren
   '/front-desk': typeof ShellFrontDeskRoute
   '/guests': typeof ShellGuestsRoute
+  '/night-audit': typeof ShellNightAuditRoute
   '/reports': typeof ShellReportsRoute
   '/reservations': typeof ShellReservationsRouteWithChildren
   '/settings': typeof ShellSettingsRouteWithChildren
-  '/unit-types': typeof ShellUnitTypesRoute
-  '/portal/$token': typeof PortalTokenRoute
   '/audit/$id': typeof ShellAuditIdRoute
   '/finance/exceptions': typeof ShellFinanceExceptionsRoute
   '/finance/outstanding': typeof ShellFinanceOutstandingRoute
@@ -444,25 +460,27 @@ export interface FileRoutesByFullPath {
   '/finance/reconciliation/$date': typeof ShellFinanceReconciliationDateRoute
   '/finance/refunds/new': typeof ShellFinanceRefundsNewRoute
   '/housekeeping/tasks/$id': typeof ShellHousekeepingTasksIdRoute
-  '/staff/roles/$id': typeof ShellStaffRolesIdRoute
   '/finance/credit-notes/': typeof ShellFinanceCreditNotesIndexRoute
   '/finance/invoices/': typeof ShellFinanceInvoicesIndexRoute
   '/finance/payment-requests/': typeof ShellFinancePaymentRequestsIndexRoute
   '/finance/payments/': typeof ShellFinancePaymentsIndexRoute
   '/finance/reconciliation/': typeof ShellFinanceReconciliationIndexRoute
   '/finance/refunds/': typeof ShellFinanceRefundsIndexRoute
-  '/staff/roles/': typeof ShellStaffRolesIndexRoute
 }
 export interface FileRoutesByTo {
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/set-password': typeof SetPasswordRoute
+  '/two-step': typeof TwoStepRoute
   '/$section': typeof ShellSectionRoute
   '/access-denied': typeof ShellAccessDeniedRoute
   '/calendar': typeof ShellCalendarRoute
+  '/control-centre': typeof ShellControlCentreRoute
+  '/design': typeof ShellDesignRoute
   '/front-desk': typeof ShellFrontDeskRoute
   '/guests': typeof ShellGuestsRoute
+  '/night-audit': typeof ShellNightAuditRoute
   '/reports': typeof ShellReportsRoute
-  '/unit-types': typeof ShellUnitTypesRoute
-  '/portal/$token': typeof PortalTokenRoute
   '/': typeof ShellIndexRoute
   '/audit/$id': typeof ShellAuditIdRoute
   '/finance/exceptions': typeof ShellFinanceExceptionsRoute
@@ -503,30 +521,32 @@ export interface FileRoutesByTo {
   '/finance/reconciliation/$date': typeof ShellFinanceReconciliationDateRoute
   '/finance/refunds/new': typeof ShellFinanceRefundsNewRoute
   '/housekeeping/tasks/$id': typeof ShellHousekeepingTasksIdRoute
-  '/staff/roles/$id': typeof ShellStaffRolesIdRoute
   '/finance/credit-notes': typeof ShellFinanceCreditNotesIndexRoute
   '/finance/invoices': typeof ShellFinanceInvoicesIndexRoute
   '/finance/payment-requests': typeof ShellFinancePaymentRequestsIndexRoute
   '/finance/payments': typeof ShellFinancePaymentsIndexRoute
   '/finance/reconciliation': typeof ShellFinanceReconciliationIndexRoute
   '/finance/refunds': typeof ShellFinanceRefundsIndexRoute
-  '/staff/roles': typeof ShellStaffRolesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_shell': typeof ShellRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/set-password': typeof SetPasswordRoute
+  '/two-step': typeof TwoStepRoute
   '/_shell/$section': typeof ShellSectionRoute
   '/_shell/access-denied': typeof ShellAccessDeniedRoute
   '/_shell/calendar': typeof ShellCalendarRoute
+  '/_shell/control-centre': typeof ShellControlCentreRoute
+  '/_shell/design': typeof ShellDesignRoute
   '/_shell/finance': typeof ShellFinanceRouteWithChildren
   '/_shell/front-desk': typeof ShellFrontDeskRoute
   '/_shell/guests': typeof ShellGuestsRoute
+  '/_shell/night-audit': typeof ShellNightAuditRoute
   '/_shell/reports': typeof ShellReportsRoute
   '/_shell/reservations': typeof ShellReservationsRouteWithChildren
   '/_shell/settings': typeof ShellSettingsRouteWithChildren
-  '/_shell/unit-types': typeof ShellUnitTypesRoute
-  '/portal/$token': typeof PortalTokenRoute
   '/_shell/': typeof ShellIndexRoute
   '/_shell/audit/$id': typeof ShellAuditIdRoute
   '/_shell/finance/exceptions': typeof ShellFinanceExceptionsRoute
@@ -567,31 +587,33 @@ export interface FileRoutesById {
   '/_shell/finance/reconciliation/$date': typeof ShellFinanceReconciliationDateRoute
   '/_shell/finance/refunds/new': typeof ShellFinanceRefundsNewRoute
   '/_shell/housekeeping/tasks/$id': typeof ShellHousekeepingTasksIdRoute
-  '/_shell/staff/roles/$id': typeof ShellStaffRolesIdRoute
   '/_shell/finance/credit-notes/': typeof ShellFinanceCreditNotesIndexRoute
   '/_shell/finance/invoices/': typeof ShellFinanceInvoicesIndexRoute
   '/_shell/finance/payment-requests/': typeof ShellFinancePaymentRequestsIndexRoute
   '/_shell/finance/payments/': typeof ShellFinancePaymentsIndexRoute
   '/_shell/finance/reconciliation/': typeof ShellFinanceReconciliationIndexRoute
   '/_shell/finance/refunds/': typeof ShellFinanceRefundsIndexRoute
-  '/_shell/staff/roles/': typeof ShellStaffRolesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/forgot-password'
     | '/login'
+    | '/set-password'
+    | '/two-step'
     | '/$section'
     | '/access-denied'
     | '/calendar'
+    | '/control-centre'
+    | '/design'
     | '/finance'
     | '/front-desk'
     | '/guests'
+    | '/night-audit'
     | '/reports'
     | '/reservations'
     | '/settings'
-    | '/unit-types'
-    | '/portal/$token'
     | '/audit/$id'
     | '/finance/exceptions'
     | '/finance/outstanding'
@@ -631,25 +653,27 @@ export interface FileRouteTypes {
     | '/finance/reconciliation/$date'
     | '/finance/refunds/new'
     | '/housekeeping/tasks/$id'
-    | '/staff/roles/$id'
     | '/finance/credit-notes/'
     | '/finance/invoices/'
     | '/finance/payment-requests/'
     | '/finance/payments/'
     | '/finance/reconciliation/'
     | '/finance/refunds/'
-    | '/staff/roles/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/forgot-password'
     | '/login'
+    | '/set-password'
+    | '/two-step'
     | '/$section'
     | '/access-denied'
     | '/calendar'
+    | '/control-centre'
+    | '/design'
     | '/front-desk'
     | '/guests'
+    | '/night-audit'
     | '/reports'
-    | '/unit-types'
-    | '/portal/$token'
     | '/'
     | '/audit/$id'
     | '/finance/exceptions'
@@ -690,29 +714,31 @@ export interface FileRouteTypes {
     | '/finance/reconciliation/$date'
     | '/finance/refunds/new'
     | '/housekeeping/tasks/$id'
-    | '/staff/roles/$id'
     | '/finance/credit-notes'
     | '/finance/invoices'
     | '/finance/payment-requests'
     | '/finance/payments'
     | '/finance/reconciliation'
     | '/finance/refunds'
-    | '/staff/roles'
   id:
     | '__root__'
     | '/_shell'
+    | '/forgot-password'
     | '/login'
+    | '/set-password'
+    | '/two-step'
     | '/_shell/$section'
     | '/_shell/access-denied'
     | '/_shell/calendar'
+    | '/_shell/control-centre'
+    | '/_shell/design'
     | '/_shell/finance'
     | '/_shell/front-desk'
     | '/_shell/guests'
+    | '/_shell/night-audit'
     | '/_shell/reports'
     | '/_shell/reservations'
     | '/_shell/settings'
-    | '/_shell/unit-types'
-    | '/portal/$token'
     | '/_shell/'
     | '/_shell/audit/$id'
     | '/_shell/finance/exceptions'
@@ -753,20 +779,20 @@ export interface FileRouteTypes {
     | '/_shell/finance/reconciliation/$date'
     | '/_shell/finance/refunds/new'
     | '/_shell/housekeeping/tasks/$id'
-    | '/_shell/staff/roles/$id'
     | '/_shell/finance/credit-notes/'
     | '/_shell/finance/invoices/'
     | '/_shell/finance/payment-requests/'
     | '/_shell/finance/payments/'
     | '/_shell/finance/reconciliation/'
     | '/_shell/finance/refunds/'
-    | '/_shell/staff/roles/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   ShellRoute: typeof ShellRouteWithChildren
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
-  PortalTokenRoute: typeof PortalTokenRoute
+  SetPasswordRoute: typeof SetPasswordRoute
+  TwoStepRoute: typeof TwoStepRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -778,11 +804,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/set-password': {
+      id: '/set-password'
+      path: '/set-password'
+      fullPath: '/set-password'
+      preLoaderRoute: typeof SetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/two-step': {
+      id: '/two-step'
+      path: '/two-step'
+      fullPath: '/two-step'
+      preLoaderRoute: typeof TwoStepRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_shell/': {
@@ -813,6 +860,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellCalendarRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/control-centre': {
+      id: '/_shell/control-centre'
+      path: '/control-centre'
+      fullPath: '/control-centre'
+      preLoaderRoute: typeof ShellControlCentreRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/design': {
+      id: '/_shell/design'
+      path: '/design'
+      fullPath: '/design'
+      preLoaderRoute: typeof ShellDesignRouteImport
+      parentRoute: typeof ShellRoute
+    }
     '/_shell/finance': {
       id: '/_shell/finance'
       path: '/finance'
@@ -832,6 +893,13 @@ declare module '@tanstack/react-router' {
       path: '/guests'
       fullPath: '/guests'
       preLoaderRoute: typeof ShellGuestsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/night-audit': {
+      id: '/_shell/night-audit'
+      path: '/night-audit'
+      fullPath: '/night-audit'
+      preLoaderRoute: typeof ShellNightAuditRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/reports': {
@@ -854,20 +922,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings'
       preLoaderRoute: typeof ShellSettingsRouteImport
       parentRoute: typeof ShellRoute
-    }
-    '/_shell/unit-types': {
-      id: '/_shell/unit-types'
-      path: '/unit-types'
-      fullPath: '/unit-types'
-      preLoaderRoute: typeof ShellUnitTypesRouteImport
-      parentRoute: typeof ShellRoute
-    }
-    '/portal/$token': {
-      id: '/portal/$token'
-      path: '/portal/$token'
-      fullPath: '/portal/$token'
-      preLoaderRoute: typeof PortalTokenRouteImport
-      parentRoute: typeof rootRouteImport
     }
     '/_shell/audit/': {
       id: '/_shell/audit/'
@@ -1184,20 +1238,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellHousekeepingTasksIdRouteImport
       parentRoute: typeof ShellRoute
     }
-    '/_shell/staff/roles/': {
-      id: '/_shell/staff/roles/'
-      path: '/staff/roles'
-      fullPath: '/staff/roles/'
-      preLoaderRoute: typeof ShellStaffRolesIndexRouteImport
-      parentRoute: typeof ShellRoute
-    }
-    '/_shell/staff/roles/$id': {
-      id: '/_shell/staff/roles/$id'
-      path: '/staff/roles/$id'
-      fullPath: '/staff/roles/$id'
-      preLoaderRoute: typeof ShellStaffRolesIdRouteImport
-      parentRoute: typeof ShellRoute
-    }
   }
 }
 
@@ -1296,13 +1336,15 @@ interface ShellRouteChildren {
   ShellSectionRoute: typeof ShellSectionRoute
   ShellAccessDeniedRoute: typeof ShellAccessDeniedRoute
   ShellCalendarRoute: typeof ShellCalendarRoute
+  ShellControlCentreRoute: typeof ShellControlCentreRoute
+  ShellDesignRoute: typeof ShellDesignRoute
   ShellFinanceRoute: typeof ShellFinanceRouteWithChildren
   ShellFrontDeskRoute: typeof ShellFrontDeskRoute
   ShellGuestsRoute: typeof ShellGuestsRoute
+  ShellNightAuditRoute: typeof ShellNightAuditRoute
   ShellReportsRoute: typeof ShellReportsRoute
   ShellReservationsRoute: typeof ShellReservationsRouteWithChildren
   ShellSettingsRoute: typeof ShellSettingsRouteWithChildren
-  ShellUnitTypesRoute: typeof ShellUnitTypesRoute
   ShellIndexRoute: typeof ShellIndexRoute
   ShellAuditIdRoute: typeof ShellAuditIdRoute
   ShellGuestsIdRoute: typeof ShellGuestsIdRoute
@@ -1318,21 +1360,21 @@ interface ShellRouteChildren {
   ShellStaffIndexRoute: typeof ShellStaffIndexRoute
   ShellUnitsIndexRoute: typeof ShellUnitsIndexRoute
   ShellHousekeepingTasksIdRoute: typeof ShellHousekeepingTasksIdRoute
-  ShellStaffRolesIdRoute: typeof ShellStaffRolesIdRoute
-  ShellStaffRolesIndexRoute: typeof ShellStaffRolesIndexRoute
 }
 
 const ShellRouteChildren: ShellRouteChildren = {
   ShellSectionRoute: ShellSectionRoute,
   ShellAccessDeniedRoute: ShellAccessDeniedRoute,
   ShellCalendarRoute: ShellCalendarRoute,
+  ShellControlCentreRoute: ShellControlCentreRoute,
+  ShellDesignRoute: ShellDesignRoute,
   ShellFinanceRoute: ShellFinanceRouteWithChildren,
   ShellFrontDeskRoute: ShellFrontDeskRoute,
   ShellGuestsRoute: ShellGuestsRoute,
+  ShellNightAuditRoute: ShellNightAuditRoute,
   ShellReportsRoute: ShellReportsRoute,
   ShellReservationsRoute: ShellReservationsRouteWithChildren,
   ShellSettingsRoute: ShellSettingsRouteWithChildren,
-  ShellUnitTypesRoute: ShellUnitTypesRoute,
   ShellIndexRoute: ShellIndexRoute,
   ShellAuditIdRoute: ShellAuditIdRoute,
   ShellGuestsIdRoute: ShellGuestsIdRoute,
@@ -1348,16 +1390,16 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellStaffIndexRoute: ShellStaffIndexRoute,
   ShellUnitsIndexRoute: ShellUnitsIndexRoute,
   ShellHousekeepingTasksIdRoute: ShellHousekeepingTasksIdRoute,
-  ShellStaffRolesIdRoute: ShellStaffRolesIdRoute,
-  ShellStaffRolesIndexRoute: ShellStaffRolesIndexRoute,
 }
 
 const ShellRouteWithChildren = ShellRoute._addFileChildren(ShellRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   ShellRoute: ShellRouteWithChildren,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
-  PortalTokenRoute: PortalTokenRoute,
+  SetPasswordRoute: SetPasswordRoute,
+  TwoStepRoute: TwoStepRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

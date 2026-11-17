@@ -8,12 +8,11 @@ import {
   Sparkles,
   Wrench,
   Wallet,
-  BarChart3,
-  Settings,
-  ShieldCheck,
   type LucideIcon,
+  Moon,
 } from "lucide-react";
 import { getStaff } from "@/lib/auth";
+import { canVisitAny, type Role } from "@/lib/operations";
 
 export interface NavItem {
   title: string;
@@ -22,47 +21,51 @@ export interface NavItem {
   built?: boolean;
 }
 
+/** In priority order: the top bar shows as many as fit and puts the rest under "More". */
 export const navItems: NavItem[] = [
   { title: "Overview", to: "/", icon: LayoutGrid, built: true },
-  { title: "Front Desk", to: "/front-desk", icon: ConciergeBell, built: true },
+  { title: "Today", to: "/front-desk", icon: ConciergeBell, built: true },
+  { title: "Bookings", to: "/reservations", icon: BookOpen },
   { title: "Calendar", to: "/calendar", icon: CalendarDays, built: true },
-  { title: "Units", to: "/units", icon: BedDouble, built: true },
   { title: "Housekeeping", to: "/housekeeping", icon: Sparkles, built: true },
   { title: "Maintenance", to: "/maintenance", icon: Wrench, built: true },
-  { title: "Reservations", to: "/reservations", icon: BookOpen },
-  { title: "Finance", to: "/finance", icon: Wallet, built: true },
+  { title: "Rooms", to: "/units", icon: BedDouble, built: true },
+  { title: "Payments", to: "/finance/payments", icon: Wallet, built: true },
   { title: "Guests", to: "/guests", icon: Users },
-  { title: "Reports", to: "/reports", icon: BarChart3 },
-  { title: "Settings", to: "/settings", icon: Settings },
-  { title: "Staff & Access", to: "/staff", icon: Users, built: true },
-  { title: "Audit Log", to: "/audit", icon: ShieldCheck, built: true },
+  { title: "Staff", to: "/staff", icon: Users, built: true },
+  { title: "Night audit", to: "/night-audit", icon: Moon },
 ];
-export function staffNav(): NavItem[] {
-  const role = getStaff().role;
+/** Navigation for front-line roles; a person with several of them sees the combined list. */
+function frontLineNav(role: Role): NavItem[] {
   if (role === "Reception")
     return [
-      { title: "Front Desk", to: "/front-desk", icon: ConciergeBell },
-      { title: "Reservations", to: "/reservations", icon: BookOpen },
+      { title: "Today", to: "/front-desk", icon: ConciergeBell },
+      { title: "Bookings", to: "/reservations", icon: BookOpen },
       { title: "Guests", to: "/guests", icon: Users, built: true },
-      { title: "Payment Requests", to: "/finance/payment-requests", icon: Wallet },
     ];
   if (role === "Housekeeping")
     return [
-      { title: "My Tasks", to: "/housekeeping/my-tasks", icon: Sparkles },
-      { title: "Units", to: "/units", icon: BedDouble },
-      { title: "Report Issue", to: "/maintenance/new", icon: Wrench },
+      { title: "My rooms", to: "/housekeeping/my-tasks", icon: Sparkles },
+      { title: "Rooms", to: "/units", icon: BedDouble },
+      { title: "Report a fault", to: "/maintenance/new", icon: Wrench },
     ];
   if (role === "Maintenance")
     return [
       { title: "Issues", to: "/maintenance", icon: Wrench },
-      { title: "Units", to: "/units", icon: BedDouble },
-      { title: "My Work", to: "/maintenance?mine=true", icon: Wrench },
+      { title: "Rooms", to: "/units", icon: BedDouble },
+      { title: "My jobs", to: "/maintenance?mine=true", icon: Wrench },
     ];
-  return navItems.filter(
-    (item) =>
-      (item.to !== "/settings" || role === "Owner") &&
-      (!["/guests", "/reports"].includes(item.to) || role !== "Finance/Admin"),
-  );
+  return [];
+}
+
+export function staffNav(): NavItem[] {
+  const { role, roles } = getStaff();
+  if (role === "Reception" || role === "Housekeeping" || role === "Maintenance") {
+    const merged = new Map<string, NavItem>();
+    for (const r of roles) for (const item of frontLineNav(r)) merged.set(item.to, item);
+    return [...merged.values()];
+  }
+  return navItems.filter((item) => canVisitAny(roles, item.to));
 }
 
 export function titleForPath(path: string) {

@@ -267,6 +267,7 @@ export function Checklist({
                   photos={itemPhotos?.[i] ?? []}
                   onChange={(p) => onPhotos(i, p)}
                   compact
+                  comingSoon
                 />
               )}
             </div>

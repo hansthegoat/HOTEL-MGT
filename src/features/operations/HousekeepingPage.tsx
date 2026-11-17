@@ -322,7 +322,7 @@ export function HousekeepingPage() {
                   tasks: [
                     ...data.tasks,
                     {
-                      id: `T-${Date.now()}`,
+                      id: crypto.randomUUID(),
                       unitId: newUnit,
                       type: newType,
                       status: newAssignee

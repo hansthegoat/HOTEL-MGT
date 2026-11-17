@@ -6,12 +6,12 @@ export const Route = createFileRoute("/_shell/finance/payment-requests/$id")({
   }),
   head: () => ({
     meta: [
-      { title: "Payment request detail — Serene Court" },
+      { title: "Payment request detail — Megalos Charis Inn" },
       {
         name: "description",
-        content: "Payment request detail and secure financial controls for Serene Court.",
+        content: "Payment request detail and secure financial controls for Megalos Charis Inn.",
       },
-      { property: "og:title", content: "Payment request detail — Serene Court" },
+      { property: "og:title", content: "Payment request detail — Megalos Charis Inn" },
       {
         property: "og:description",
         content: "Payment request detail and audited hospitality payments.",

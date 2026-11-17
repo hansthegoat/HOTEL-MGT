@@ -1,5 +1,5 @@
-import { useNavigate, Link } from "@tanstack/react-router";
-import { LogOut, Moon, Sun, ChevronsUpDown } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { LogOut, ChevronsUpDown } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,9 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { getStaff, signOut } from "@/lib/auth";
-import { useTheme } from "@/hooks/use-theme";
 import { cn, initials } from "@/lib/utils";
-import { actorId } from "@/lib/configuration";
 
 export function Avatar({ name, className }: { name: string; className?: string }) {
   return (
@@ -36,7 +34,6 @@ export function UserMenu({
 }) {
   const currentUser = getStaff();
   const navigate = useNavigate();
-  const { theme, toggle } = useTheme();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -52,7 +49,7 @@ export function UserMenu({
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-medium">{currentUser.name}</span>
               <span className="mt-0.5 inline-flex h-[18px] items-center rounded-full border border-accent/20 bg-accent/10 px-1.5 text-[11px] font-medium text-accent">
-                {currentUser.role}
+                {currentUser.roles.join(" · ")}
               </span>
             </span>
             <ChevronsUpDown className="size-4 text-muted-foreground" strokeWidth={1.5} />
@@ -69,15 +66,10 @@ export function UserMenu({
           <div className="text-[12px] text-muted-foreground">{currentUser.email}</div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild><Link to="/staff/$id" params={{ id: actorId(currentUser.role) }}>My profile</Link></DropdownMenuItem>
-        <DropdownMenuItem onSelect={toggle}>
-          {theme === "dark" ? <Sun strokeWidth={1.5} /> : <Moon strokeWidth={1.5} />}
-          {theme === "dark" ? "Light mode" : "Dark mode"}
-        </DropdownMenuItem>
         <DropdownMenuItem
-          onSelect={() => {
-            signOut();
-            navigate({ to: "/login" });
+          onSelect={async () => {
+            await signOut();
+            navigate({ to: "/login", replace: true });
           }}
         >
           <LogOut strokeWidth={1.5} /> Sign out

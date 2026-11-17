@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-17T00:00:00Z",
+  "title": "Design System: Megalos Charis Inn Staff App",
+  "extensions": {
+    "colorMeta": {
+      "maroon": { "role": "primary", "displayName": "Inn Maroon", "canonical": "#8b1e2d", "tonalRamp": ["#2a0a0e", "#44111a", "#5d1722", "#6e1724", "#8b1e2d", "#b05561", "#d49aa3", "#f2d9dd"] },
+      "green-ink": { "role": "secondary", "displayName": "Ledger Green Ink", "canonical": "#1f7a47", "tonalRamp": ["#0c2f1b", "#12482a", "#19663b", "#1f7a47", "#2e9d5b", "#6bbf8d", "#a9dbbf", "#e0f3e8"] },
+      "cream": { "role": "neutral", "displayName": "Cream Ground", "canonical": "#f8f7f1", "tonalRamp": ["#3d3b33", "#6b685c", "#9b978a", "#c9c5b8", "#dcd7cb", "#e4e0d6", "#f1eee5", "#f8f7f1"] },
+      "amber": { "role": "tertiary", "displayName": "Work Amber", "canonical": "#a2580b", "tonalRamp": ["#2e1903", "#4d2a05", "#733e08", "#a2580b", "#cf7d22", "#e6a455", "#f2cb98", "#fbebd5"] },
+      "red-orange": { "role": "tertiary", "displayName": "Problem Red-Orange", "canonical": "#c2410c", "tonalRamp": ["#3a1305", "#5e1f08", "#8a2f0a", "#c2410c", "#e0652d", "#ee9168", "#f6c4ac", "#fcebe2"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Page title", "purpose": "Maroon Playfair page title such as Today." },
+      "headline": { "displayName": "List heading", "purpose": "Arriving today, Leaving today." },
+      "title": { "displayName": "Guest name", "purpose": "Guest names in rows and squares." },
+      "room-number": { "displayName": "Room number", "purpose": "First thing in each room square." },
+      "amount": { "displayName": "Read-back amount", "purpose": "Large tabular amount before money moves." },
+      "body": { "displayName": "Body", "purpose": "Default Montserrat text." },
+      "label": { "displayName": "Label", "purpose": "Sublines, legend, small support text." }
+    },
+    "shadows": [
+      { "name": "shadow-sm", "value": "0 1px 2px rgba(20, 15, 10, 0.04)", "purpose": "Buttons and fields only." },
+      { "name": "shadow-md", "value": "0 4px 16px rgba(20, 15, 10, 0.06), 0 1px 2px rgba(20, 15, 10, 0.04)", "purpose": "Token for floating surfaces." },
+      { "name": "triple-comb", "value": "inset 0 0 0 4px #ffffff, inset 0 0 0 5px #9ca3af", "purpose": "Inner comb rule inside each room square." }
+    ],
+    "motion": [
+      { "name": "stamp-press", "value": "320ms cubic-bezier(0.16, 1, 0.3, 1); scale 1.35 to 1, rotate -16 to -7deg", "purpose": "New state stamp pressing in; reduced motion swaps instantly." },
+      { "name": "stamp-exit", "value": "120ms fade", "purpose": "Old stamp leaving." },
+      { "name": "button-state", "value": "150ms on colour, border and shadow; tap scale 0.98", "purpose": "Button feedback." }
+    ],
+    "breakpoints": [
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one green go action per square or row.",
+      "html": "<button class=\"ds-btn-primary\">Check in</button>",
+      "css": ".ds-btn-primary{background:#1f7a47;color:#fff;height:40px;padding:0 16px;border:0;border-radius:6px;font:600 14px 'Montserrat Variable',system-ui,sans-serif;box-shadow:0 1px 2px rgba(20,15,10,.04);cursor:pointer;transition:background-color .15s}.ds-btn-primary:hover{background:#19663b}.ds-btn-primary:focus-visible{outline:2px solid #8b1e2d;outline-offset:2px}.ds-btn-primary:active{transform:scale(.98)}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary next action such as Housekeeping or Guest bill.",
+      "html": "<button class=\"ds-btn-outline\">Guest bill</button>",
+      "css": ".ds-btn-outline{background:#fff;color:#1f1a1b;height:40px;padding:0 16px;border:1px solid #e4e0d6;border-radius:6px;font:600 14px 'Montserrat Variable',system-ui,sans-serif;box-shadow:0 1px 2px rgba(20,15,10,.04);cursor:pointer;transition:background-color .15s,border-color .15s}.ds-btn-outline:hover{background:#f1eee5}.ds-btn-outline:focus-visible{outline:2px solid #8b1e2d;outline-offset:2px}"
+    },
+    {
+      "name": "State Stamp",
+      "kind": "custom",
+      "refersTo": "state-stamp",
+      "description": "Signature round ink stamp: icon and one word, tilted -7 degrees.",
+      "html": "<span class=\"ds-stamp\"><span class=\"ds-stamp-in\"></span><span class=\"ds-stamp-body\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/></svg><span class=\"ds-stamp-word\">Ready</span></span></span>",
+      "css": ".ds-stamp{position:relative;display:inline-grid;place-items:center;width:68px;height:68px;border:2.5px solid #1f7a47;border-radius:9999px;color:#1f7a47;transform:rotate(-7deg)}.ds-stamp-in{position:absolute;inset:4px;border:1px solid #1f7a47;border-radius:9999px;opacity:.55}.ds-stamp-body{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px}.ds-stamp-word{font:700 13px/1 'Montserrat Variable',system-ui,sans-serif;text-transform:uppercase}"
+    },
+    {
+      "name": "Stamp Tag",
+      "kind": "chip",
+      "refersTo": "state-stamp-tag",
+      "description": "Small inline stamp for lists and the key.",
+      "html": "<span class=\"ds-tag\">Dirty</span>",
+      "css": ".ds-tag{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:1.5px solid #a2580b;border-radius:9999px;color:#a2580b;font:700 13px 'Montserrat Variable',system-ui,sans-serif;letter-spacing:.02em;text-transform:uppercase}"
+    },
+    {
+      "name": "Room Square",
+      "kind": "card",
+      "refersTo": "room-square",
+      "description": "Comb-ruled square: room number, guest, subline, stamp, one action.",
+      "html": "<div class=\"ds-room\"><div class=\"ds-room-top\"><div><h3 class=\"ds-room-no\">Room 4</h3><p class=\"ds-room-guest\">Ama Mensah</p><p class=\"ds-room-sub\">Leaves today</p></div><span class=\"ds-stamp\"><span class=\"ds-stamp-in\"></span><span class=\"ds-stamp-word\">Guest</span></span></div><div class=\"ds-room-act\"><span class=\"ds-owes\">Owes GH₵ 120</span><button class=\"ds-btn-primary\">Check out</button></div></div>",
+      "css": ".ds-room{width:236px;background:#fff;border:1px solid #9ca3af;padding:12px 14px;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 5px #9ca3af;font-family:'Montserrat Variable',system-ui,sans-serif}.ds-room-top{display:flex;justify-content:space-between;gap:10px}.ds-room-no{margin:0;font:600 23px/1 'Playfair Display Variable',Georgia,serif;color:#8b1e2d}.ds-room-guest{margin:6px 0 0;font:600 16px/1.15 'Playfair Display Variable',Georgia,serif}.ds-room-sub{margin:2px 0 0;font-size:13px;color:#5c5f66}.ds-stamp{position:relative;display:inline-grid;place-items:center;width:68px;height:68px;border:2.5px solid #8b1e2d;border-radius:9999px;color:#8b1e2d;transform:rotate(-7deg)}.ds-stamp-in{position:absolute;inset:4px;border:1px solid #8b1e2d;border-radius:9999px;opacity:.55}.ds-stamp-word{position:relative;font:700 13px/1 'Montserrat Variable',system-ui,sans-serif;text-transform:uppercase}.ds-room-act{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding-top:10px}.ds-owes{margin-right:auto;font:700 16px 'Montserrat Variable',sans-serif;font-variant-numeric:tabular-nums lining-nums;color:#a2580b}.ds-btn-primary{background:#1f7a47;color:#fff;height:40px;padding:0 16px;border:0;border-radius:6px;font:600 14px 'Montserrat Variable',sans-serif;cursor:pointer}.ds-btn-primary:hover{background:#19663b}.ds-btn-primary:focus-visible{outline:2px solid #8b1e2d;outline-offset:2px}"
+    },
+    {
+      "name": "Maroon Rail Nav Item",
+      "kind": "nav",
+      "refersTo": "shell-rail",
+      "description": "Cream-on-maroon rail; the active item is a cream pill with maroon text.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-nav ds-nav-active\" href=\"#\">Today</a><a class=\"ds-nav\" href=\"#\">Bookings</a></nav>",
+      "css": ".ds-rail{width:240px;background:#8b1e2d;padding:12px;display:flex;flex-direction:column;gap:2px;font-family:'Montserrat Variable',system-ui,sans-serif}.ds-nav{display:flex;align-items:center;height:40px;padding:0 10px;border-radius:6px;font-size:14px;color:#e8cfd2;text-decoration:none;transition:background-color .15s}.ds-nav:hover{background:rgba(255,255,255,.1);color:#fbf7f2}.ds-nav:focus-visible{outline:2px solid #fbf7f2;outline-offset:2px}.ds-nav-active{background:#f8f7f1;color:#8b1e2d;font-weight:600}"
+    },
+    {
+      "name": "Money Read-back",
+      "kind": "custom",
+      "refersTo": "read-back-panel",
+      "description": "Amount first, large and tabular, with the guest's name.",
+      "html": "<div class=\"ds-readback\"><p class=\"ds-rb-label\">Still owed</p><p class=\"ds-rb-amount\">GH₵ 120.00</p><p class=\"ds-rb-guest\">Ama Mensah</p></div>",
+      "css": ".ds-readback{text-align:center;padding:16px;border:1px solid rgba(162,88,11,.3);background:rgba(162,88,11,.06);border-radius:8px;font-family:'Montserrat Variable',system-ui,sans-serif}.ds-rb-label{margin:0;font-size:14px;font-weight:600;color:#a2580b}.ds-rb-amount{margin:4px 0 0;font-size:36px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums lining-nums;color:#1f1a1b}.ds-rb-guest{margin:4px 0 0;font:600 19px 'Playfair Display Variable',Georgia,serif;color:#1f1a1b}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Adinkra Cloth",
+    "overview": "The inn is read as a stamped cloth. A cream ground carries white work surfaces; a maroon rail carries the identity; every room is a square ruled in fine grey comb lines, and its state is pressed into it as a round ink stamp with an icon and one short word. Reception sees the whole house at once, taps the one green action in the square, and moves on. Hierarchy comes from scale contrast (large room numbers and amounts against quiet 13 to 15px support text) rather than from boxes, badges and chrome.\n\nThe staff are often not highly literate and work with a guest waiting. So the system speaks in plain words, shows one job per screen, favours tapping over typing, and reads money back large before it moves. Colour never carries meaning alone; every state has an icon and a word. The screens are named \"Today\" and \"Bookings\" on every device.\n\nIt rejects the category default of a grey dashboard of identical stat cards over a long table. Nothing is deleted from sight: a cancelled thing is stamped VOID.",
+    "keyCharacteristics": [
+      "Light theme only; dark tokens deliberately reuse the light values until dark is designed.",
+      "Maroon is identity, green is go, amber is work to do, red-orange is a problem.",
+      "Playfair Display for names and numbers of things; Montserrat with tabular figures for everything operational, amounts included.",
+      "Flat surfaces, hairline rules, near-no shadow.",
+      "Round ink stamps are the single signature; they press in when a state changes."
+    ],
+    "rules": [
+      { "name": "The Four Jobs Rule", "body": "Maroon says who we are, green says go, amber says work remains, red-orange says something is wrong. A colour is never borrowed for another job.", "section": "colors" },
+      { "name": "The Never Alone Rule", "body": "No state is shown by colour alone: pair it with an icon and a plain word.", "section": "colors" },
+      { "name": "The Green Ink Rule", "body": "Text and button fills use green ink (#1f7a47); the lighter brand green is for shapes.", "section": "colors" },
+      { "name": "The Number Is Large Rule", "body": "Room numbers and amounts are set large; support text stays small. Do not bold everything instead.", "section": "typography" },
+      { "name": "The Tabular Money Rule", "body": "Every amount and count uses tabular lining figures and sans, never serif.", "section": "typography" },
+      { "name": "The Hairline Rule", "body": "Separation is a 1px rule in Parchment or Comb Grey. Never a hard offset shadow, never a heavy drop shadow.", "section": "elevation" },
+      { "name": "The Triple Comb Rule", "body": "A room square is a shared outer 1px comb line plus an inner 1px comb rule inset 4px, drawn as an inset shadow of card colour then grey.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use plain one-word state names and always pair a stamp or colour with an icon and a word.",
+      "Do put exactly one green primary action in each room square or row.",
+      "Do show any amount large and tabular before money moves, with the guest's name beside it.",
+      "Do use \"Today\" for /front-desk and \"Bookings\" for /reservations on every device.",
+      "Do keep the page title in maroon serif and the rail in maroon with cream text.",
+      "Do keep a cancelled thing visible and stamped Void rather than hiding it.",
+      "Do use the bg-hover wash for shadcn hover backgrounds; maroon (--accent) is never a hover tint."
+    ],
+    "donts": [
+      "Don't use the brand green (#2e9d5b) or Comb Grey for text; use green ink and the slate tones.",
+      "Don't use red-orange for anything that is not a problem, or amber for anything that is not work to do.",
+      "Don't build a grey dashboard of identical stat cards or a long table where the board and short lists serve.",
+      "Don't use hard offset shadows or heavy drop shadows; depth is tone and hairline.",
+      "Don't introduce a dark theme or new accent hues until they are designed; dark reuses the light tokens.",
+      "Don't set amounts in serif or in proportional figures."
+    ]
+  }
+}

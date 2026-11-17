@@ -6,9 +6,9 @@ export const Route = createFileRoute("/_shell/maintenance/new")({
   }),
   head: () => ({
     meta: [
-      { title: "Report issue — Serene Court" },
+      { title: "Report issue — Megalos Charis Inn" },
       { name: "description", content: "Report a maintenance fault with optional photo evidence." },
-      { property: "og:title", content: "Report issue — Serene Court" },
+      { property: "og:title", content: "Report issue — Megalos Charis Inn" },
       {
         property: "og:description",
         content: "Report a maintenance fault with optional photo evidence.",

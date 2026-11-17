@@ -20,10 +20,13 @@ export function PhotoUploader({
   photos,
   onChange,
   compact = false,
+  comingSoon = false,
 }: {
   photos: Photo[];
   onChange: (photos: Photo[]) => void;
   compact?: boolean;
+  /** Photos cannot be stored yet (no storage bucket). Shows a disabled control instead of one that loses the photo. */
+  comingSoon?: boolean;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -56,6 +59,20 @@ export function PhotoUploader({
       setBusy(false);
     }
   };
+  if (comingSoon) {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        disabled
+        title="Photo storage is not set up yet"
+        className={cn("w-full min-h-11 justify-center", !compact && "h-24 border border-dashed border-border")}
+      >
+        <Camera />
+        Photos · coming soon
+      </Button>
+    );
+  }
   return (
     <div>
       <input

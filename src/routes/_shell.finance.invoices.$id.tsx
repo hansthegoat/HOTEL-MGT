@@ -3,12 +3,12 @@ import { InvoiceDetailPage } from "@/features/finance/InvoicesPage";
 export const Route = createFileRoute("/_shell/finance/invoices/$id")({
   head: () => ({
     meta: [
-      { title: "Tax invoice detail — Serene Court" },
+      { title: "Tax invoice detail — Megalos Charis Inn" },
       {
         name: "description",
-        content: "Tax invoice detail and secure financial controls for Serene Court.",
+        content: "Tax invoice detail and secure financial controls for Megalos Charis Inn.",
       },
-      { property: "og:title", content: "Tax invoice detail — Serene Court" },
+      { property: "og:title", content: "Tax invoice detail — Megalos Charis Inn" },
       {
         property: "og:description",
         content: "Tax invoice detail and audited hospitality payments.",

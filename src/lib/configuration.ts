@@ -45,9 +45,9 @@ export interface Configuration { sections: Record<string, Version<ConfigRecord>[
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString();
 const version = <T,>(value:T,effective='2026-01-01',at='2025-12-15T14:00:00Z'):Version<T> => ({value,effective,at,actor:'Ama Owusu'});
 const initialSections: Record<string, ConfigRecord> = {
- identity: { name:'Serene Court', tagline:'Hospitality, precisely managed.', logo:'', favicon:'' },
+ identity: { name:'Megalos Charis Inn', tagline:'Hospitality, precisely managed.', logo:'', favicon:'' },
  address: { street:'', city:'Accra', region:'Greater Accra', country:'Ghana', postal:'' },
- contact: { phone:'', secondary:'', email:'reservations@serenecourt.com.gh', whatsapp:'', website:'' },
+ contact: { phone:'', secondary:'', email:'reservations@megaloscharisinn.com', whatsapp:'', website:'' },
  operations: { timezone:'Africa/Accra', currency:'GHS', checkIn:'15:00', checkOut:'11:00', age:18 },
  legal: { entity:'', tin:'', vat:'', tourism:'' },
  taxes: { vat:15, nhil:2.5, getfund:2.5, tourism:1, levy:true, inclusive:true },
@@ -67,7 +67,7 @@ const initialSections: Record<string, ConfigRecord> = {
 function seed(): Configuration {
  const names = ['Ama Owusu','Kofi Adu','Adjoa Asante','Kwaku Mends','Abena Frimpong','Kofi Mensah','Esi Darko'];
  const assignments = ['Owner','Manager','Reception','Reception','Housekeeping','Maintenance','Finance/Admin'];
- const staff = names.map((name,i):Staff => ({id:`U-00${i+1}`,name,email:`${name.toLowerCase().replaceAll(' ','.')}@serenecourt.com.gh`,phone:'',roleId:assignments[i]??'Reception',status:i===6?'Suspended':'Active',mfa:[0,1,6].includes(i),last:ago([2,5,1,12,8,60,2880][i]??2),joined:'2026-01-05',start:'2026-01-05',notes:i===6?'Left employment · 8 Nov 2026':'',sessions:i===6?[]:[{id:`S-${i+1}`,device:'Chrome on Windows',location:'Accra, GH',ip:'197.159.•••.•••',started:ago(180),last:ago(2)}]}));
+ const staff = names.map((name,i):Staff => ({id:`U-00${i+1}`,name,email:`${name.toLowerCase().replaceAll(' ','.')}@megaloscharisinn.com`,phone:'',roleId:assignments[i]??'Reception',status:i===6?'Suspended':'Active',mfa:[0,1,6].includes(i),last:ago([2,5,1,12,8,60,2880][i]??2),joined:'2026-01-05',start:'2026-01-05',notes:i===6?'Left employment · 8 Nov 2026':'',sessions:i===6?[]:[{id:`S-${i+1}`,device:'Chrome on Windows',location:'Accra, GH',ip:'197.159.•••.•••',started:ago(180),last:ago(2)}]}));
  const roles = roleNames.map((name):StaffRole => ({id:name,name,description:({Owner:'Full access to all capabilities',Manager:'Operational management',Reception:'Front desk operations',Housekeeping:'Cleaning tasks',Maintenance:'Issue tracking','Finance/Admin':'Payments and reconciliation'})[name],builtIn:true,permissions:capabilities.filter(c=>!c.forbidden && (!c.ownerOnly||name==='Owner') && (!c.allowed||c.allowed.includes(name)) && (name==='Owner'||(name==='Manager'&&!c.ownerOnly)|| (name==='Reception'&&['reservations.view','reservations.create','reservations.modify','payments.request'].includes(c.id)) || (name==='Housekeeping'&&['units.view','tasks.manage'].includes(c.id)) || (name==='Maintenance'&&['units.view','issues.manage'].includes(c.id)) || (name==='Finance/Admin'&&['folios.view','refund.issue','refund.approve','day.close','audit.view'].includes(c.id)))).map(c=>c.id)}));
  const rates = ['Deluxe Room','Studio','One-Bedroom Apartment'].map((type,i) => {
  const nightly=[480,520,640][i]??480;

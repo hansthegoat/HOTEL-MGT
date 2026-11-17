@@ -12,12 +12,10 @@ import {
   priorities,
   visibleUnits,
   validateIssue,
-  applyIssue,
   type Priority,
   type Photo,
-  type MaintenanceIssue,
 } from "@/lib/operations";
-import { api } from "@/lib/mock-data";
+import { reportIssue } from "@/lib/api/maintenance";
 import { useQueryClient } from "@tanstack/react-query";
 import { useOperations, operationsKey } from "./use-operations";
 import { QueryState, Section, Field } from "@/components/operations/Primitives";
@@ -65,24 +63,11 @@ export function ReportIssuePage({ initialUnit }: { initialUnit?: string | undefi
             e.preventDefault();
             if (!data || !unit || !valid || saving) return;
             setSaving(true);
-            const at = new Date().toISOString();
-            const nextId = `M-${String(Math.max(44, ...data.issues.map((i) => Number(i.id.replace("M-", "")))) + 1).padStart(3, "0")}`;
-            const issue: MaintenanceIssue = {
-              id: nextId,
-              ...input,
-              status: "New",
-              created: at,
-              reporter: staff.name,
-              housekeeper: staff.role === "Housekeeping",
-              notes: [],
-              activity: [{ text: `Reported by ${staff.name}`, at }],
-              previousStatus: unit.status,
-            };
-            const next = applyIssue(data, issue);
-            await client.cancelQueries({ queryKey: operationsKey });
-            client.setQueryData(operationsKey, next);
             try {
-              await api.saveOperations(next);
+              // Server creates the issue and blocks the unit (if requested) in one transaction
+              const issue = await reportIssue(input);
+              const nextId = issue.id;
+              await client.invalidateQueries({ queryKey: operationsKey });
               toast.success(`Issue #${nextId.replace("M-", "")} reported · ${unit.name}`);
               navigate({
                 to: staff.role === "Housekeeping" ? "/housekeeping/tasks/$id" : "/maintenance/$id",
@@ -94,9 +79,11 @@ export function ReportIssuePage({ initialUnit }: { initialUnit?: string | undefi
                       : nextId,
                 },
               });
-            } catch {
-              client.setQueryData(operationsKey, data);
-              toast.error("Issue could not be reported. Please retry.");
+            } catch (error) {
+              console.error("reportIssue failed", error);
+              toast.error("Issue could not be reported. Please retry.", {
+                description: error instanceof Error ? error.message : undefined,
+              });
             } finally {
               setSaving(false);
             }

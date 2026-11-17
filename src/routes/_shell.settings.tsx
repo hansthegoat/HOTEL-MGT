@@ -5,10 +5,10 @@ import { EmptyState } from "@/components/shared/EmptyState";
 export const Route = createFileRoute("/_shell/settings")({
   head: () => ({
     meta: [
-      { title: "Settings — Serene Court" },
-      { name: "description", content: "Settings for Serene Court." },
-      { property: "og:title", content: "Settings — Serene Court" },
-      { property: "og:description", content: "Settings for Serene Court." },
+      { title: "Settings — Megalos Charis Inn" },
+      { name: "description", content: "Settings for Megalos Charis Inn." },
+      { property: "og:title", content: "Settings — Megalos Charis Inn" },
+      { property: "og:description", content: "Settings for Megalos Charis Inn." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
