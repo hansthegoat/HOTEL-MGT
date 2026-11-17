@@ -13,6 +13,7 @@ import { Route as ShellRouteImport } from './routes/_shell'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetPasswordRouteImport } from './routes/set-password'
+import { Route as TwoStepRouteImport } from './routes/two-step'
 import { Route as ShellIndexRouteImport } from './routes/_shell.index'
 import { Route as ShellSectionRouteImport } from './routes/_shell.$section'
 import { Route as ShellAccessDeniedRouteImport } from './routes/_shell.access-denied'
@@ -92,6 +93,11 @@ const LoginRoute = LoginRouteImport.update({
 const SetPasswordRoute = SetPasswordRouteImport.update({
   id: '/set-password',
   path: '/set-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TwoStepRoute = TwoStepRouteImport.update({
+  id: '/two-step',
+  path: '/two-step',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShellIndexRoute = ShellIndexRouteImport.update({
@@ -420,6 +426,7 @@ export interface FileRoutesByFullPath {
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/set-password': typeof SetPasswordRoute
+  '/two-step': typeof TwoStepRoute
   '/$section': typeof ShellSectionRoute
   '/access-denied': typeof ShellAccessDeniedRoute
   '/calendar': typeof ShellCalendarRoute
@@ -485,6 +492,7 @@ export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/set-password': typeof SetPasswordRoute
+  '/two-step': typeof TwoStepRoute
   '/$section': typeof ShellSectionRoute
   '/access-denied': typeof ShellAccessDeniedRoute
   '/calendar': typeof ShellCalendarRoute
@@ -550,6 +558,7 @@ export interface FileRoutesById {
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/set-password': typeof SetPasswordRoute
+  '/two-step': typeof TwoStepRoute
   '/_shell/$section': typeof ShellSectionRoute
   '/_shell/access-denied': typeof ShellAccessDeniedRoute
   '/_shell/calendar': typeof ShellCalendarRoute
@@ -619,6 +628,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/login'
     | '/set-password'
+    | '/two-step'
     | '/$section'
     | '/access-denied'
     | '/calendar'
@@ -684,6 +694,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/login'
     | '/set-password'
+    | '/two-step'
     | '/$section'
     | '/access-denied'
     | '/calendar'
@@ -748,6 +759,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/login'
     | '/set-password'
+    | '/two-step'
     | '/_shell/$section'
     | '/_shell/access-denied'
     | '/_shell/calendar'
@@ -816,6 +828,7 @@ export interface RootRouteChildren {
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   SetPasswordRoute: typeof SetPasswordRoute
+  TwoStepRoute: typeof TwoStepRoute
   PortalTokenRoute: typeof PortalTokenRoute
 }
 
@@ -847,6 +860,13 @@ declare module '@tanstack/react-router' {
       path: '/set-password'
       fullPath: '/set-password'
       preLoaderRoute: typeof SetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/two-step': {
+      id: '/two-step'
+      path: '/two-step'
+      fullPath: '/two-step'
+      preLoaderRoute: typeof TwoStepRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_shell/': {
@@ -1441,6 +1461,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   SetPasswordRoute: SetPasswordRoute,
+  TwoStepRoute: TwoStepRoute,
   PortalTokenRoute: PortalTokenRoute,
 }
 export const routeTree = rootRouteImport

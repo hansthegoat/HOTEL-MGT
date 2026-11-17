@@ -6,7 +6,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Wordmark } from "@/components/shared/Wordmark";
-import { signIn, loadStaff, signOut } from "@/lib/auth";
+import { signIn, loadStaff, signOut, needsTwoStep } from "@/lib/auth";
 import { landingFor } from '@/lib/operations';
 import { cn, PROPERTY_NAME } from "@/lib/utils";
 
@@ -38,7 +38,13 @@ export function LoginPage() {
         throw new Error("No staff profile found for this account.");
       }
 
-      // 3. Navigate based on their actual database role
+      // 3. Owner, Manager and Finance confirm with a phone code first
+      if (needsTwoStep(staff)) {
+        navigate({ to: "/two-step" });
+        return;
+      }
+
+      // 4. Navigate based on their actual database role
       navigate({ to: landingFor(staff.role) });
       
     } catch (error) {

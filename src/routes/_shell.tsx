@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
-import { isAuthed, loadStaff, type Staff } from "@/lib/auth";
+import { getTwoStepState, isAuthed, loadStaff, needsTwoStep, type Staff } from "@/lib/auth";
 import { canVisitAny, landingFor } from "@/lib/operations";
 
 export const Route = createFileRoute("/_shell")({ component: ShellLayout });
@@ -27,7 +27,12 @@ function ShellLayout() {
         navigate({ to: "/login", replace: true });
         return;
       }
-      setStaff(current);
+      // Money and staff roles must have passed the phone-code step in this session
+      if (needsTwoStep(current) && (await getTwoStepState()) !== "ok") {
+        if (!cancelled) navigate({ to: "/two-step", replace: true });
+        return;
+      }
+      if (!cancelled) setStaff(current);
     })();
     return () => {
       cancelled = true;

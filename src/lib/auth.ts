@@ -57,6 +57,52 @@ export async function signOut() {
   await supabase.auth.signOut();
 }
 
+// ── Two-step sign-in (authenticator app codes) ─────────────────────────────────────────────
+/** Roles that handle money or staff: they must use a code from their phone as well as a password. */
+export const TWO_STEP_ROLES: readonly Role[] = ["Owner", "Manager", "Finance/Admin"];
+
+export function needsTwoStep(staff: Pick<Staff, "roles">) {
+  return staff.roles.some((r) => TWO_STEP_ROLES.includes(r));
+}
+
+/** "ok" = this session passed the code step; "enroll" = no authenticator set up yet; "verify" = code needed. */
+export type TwoStepState = "ok" | "enroll" | "verify";
+
+export async function getTwoStepState(): Promise<TwoStepState> {
+  const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error) throw new Error(error.message);
+  if (data.currentLevel === "aal2") return "ok";
+  return data.nextLevel === "aal2" ? "verify" : "enroll";
+}
+
+/** Starts authenticator setup; returns the QR image and the typed-in key for the phone app. */
+export async function startTwoStepSetup() {
+  // A setup abandoned half-way leaves an unverified factor that blocks a new one: clear it first
+  const { data: factors } = await supabase.auth.mfa.listFactors();
+  for (const f of factors?.all ?? []) {
+    if (f.status === "unverified") await supabase.auth.mfa.unenroll({ factorId: f.id });
+  }
+  const { data, error } = await supabase.auth.mfa.enroll({
+    factorType: "totp",
+    friendlyName: `Authenticator ${new Date().toISOString().slice(0, 10)}`,
+  });
+  if (error) throw new Error(error.message);
+  return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
+}
+
+/** Checks a 6-digit code. With no factorId, uses the person's existing authenticator. */
+export async function verifyTwoStepCode(code: string, factorId?: string) {
+  let id = factorId;
+  if (!id) {
+    const { data, error } = await supabase.auth.mfa.listFactors();
+    if (error) throw new Error(error.message);
+    id = data.totp.find((f) => f.status === "verified")?.id;
+    if (!id) throw new Error("No authenticator is set up for this account.");
+  }
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: id, code: code.trim() });
+  if (error) throw new Error("That code didn't work. Check the time on your phone and try the newest code.");
+}
+
 /** Where password-reset and invitation emails send people back to. */
 export const SET_PASSWORD_PATH = "/set-password";
 
