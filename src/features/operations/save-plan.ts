@@ -1,8 +1,5 @@
 import type { CleaningTask, OperationalUnit, Operations, UnitStatus } from "@/lib/operations";
-import { supabase } from "@/lib/supabase";
-import { assignTask, completeTask, createTask, recordUnitKeys, saveTask, setUnitBlock } from "@/lib/api/housekeeping";
-import { NeedsDatabaseUpdateError } from "@/lib/api/rpc";
-import { toDb } from "@/lib/api/maintenance";
+import { assignTask, completeTask, createTask, recordUnitKeys, saveTask, setUnitBlock, setUnitDetails } from "@/lib/api/housekeeping";
 
 /** One database write that a screen edit turns into. Pure data, so it can be tested. */
 export type Step =
@@ -112,37 +109,6 @@ export function planSave(next: Operations, previous: Operations): Step[] {
   return steps;
 }
 
-/** Old behaviour (direct table updates), used only while the new SQL is not installed yet. */
-async function legacyTaskStatus(taskId: string, unitId: string, status: CleaningTask["status"]) {
-  const { error } = await supabase
-    .from("housekeeping_tasks")
-    .update({
-      status: toDb(status),
-      completed_at: status === "Ready" || status === "Cleaned" ? new Date().toISOString() : null,
-    })
-    .eq("id", taskId);
-  if (error) throw error;
-  const unitStatus = unitStatusForTask(status);
-  if (unitStatus) await legacyUnitStatus(unitId, unitStatus); // old code also moved the unit
-}
-async function legacyUnitStatus(unitId: string, status: string) {
-  const { error } = await supabase.from("units").update({ status: toDb(status) }).eq("id", unitId);
-  if (error) throw error;
-}
-
-async function withLegacy(run: () => Promise<unknown>, legacy?: () => Promise<unknown>) {
-  try {
-    await run();
-  } catch (e) {
-    if (e instanceof NeedsDatabaseUpdateError && legacy) {
-      console.warn(`${e.fn} is not installed - using the old save path. Apply docs/database/phase2_housekeeping.sql`);
-      await legacy();
-      return;
-    }
-    throw e;
-  }
-}
-
 export async function runStep(step: Step): Promise<void> {
   switch (step.op) {
     case "createTask": {
@@ -161,39 +127,26 @@ export async function runStep(step: Step): Promise<void> {
     case "assign":
       await assignTask(step.taskId, step.assignee, step.events);
       return;
-    case "saveTask": {
-      const status = step.status;
-      return withLegacy(
-        () =>
-          saveTask(step.taskId, {
-            ...(status ? { status } : {}),
-            ...(step.checklist ? { checklist: step.checklist } : {}),
-            ...(step.itemNotes ? { itemNotes: step.itemNotes } : {}),
-            ...(step.notes ? { notes: step.notes } : {}),
-            events: step.events,
-          }),
-        status ? () => legacyTaskStatus(step.taskId, step.unitId, status) : undefined,
-      );
-    }
+    case "saveTask":
+      await saveTask(step.taskId, {
+        ...(step.status ? { status: step.status } : {}),
+        ...(step.checklist ? { checklist: step.checklist } : {}),
+        ...(step.itemNotes ? { itemNotes: step.itemNotes } : {}),
+        ...(step.notes ? { notes: step.notes } : {}),
+        events: step.events,
+      });
+      return;
     case "complete":
-      return withLegacy(
-        () => completeTask(step.taskId, step.status === "Ready", step.events),
-        () => legacyTaskStatus(step.taskId, step.unitId, step.status),
-      );
+      await completeTask(step.taskId, step.status === "Ready", step.events);
+      return;
     case "unit":
-      return withLegacy(
-        () => setUnitBlock(step.unitId, step.status, step.reason),
-        () => legacyUnitStatus(step.unitId, step.status),
-      );
+      await setUnitBlock(step.unitId, step.status, step.reason);
+      return;
     case "keys":
       await recordUnitKeys(step.unit.id, step.unit.keys, step.unit.keyGuest, step.unit.lostKey);
       return;
-    case "unitFields": {
-      const { error } = await supabase
-        .from("units")
-        .update({ floor: step.floor, capacity: step.capacity })
-        .eq("id", step.unitId);
-      if (error) throw error;
-    }
+    case "unitFields":
+      await setUnitDetails(step.unitId, step.floor, step.capacity);
+      return;
   }
 }
