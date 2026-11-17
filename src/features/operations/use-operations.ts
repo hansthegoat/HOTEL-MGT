@@ -3,13 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import type { Operations, OperationalUnit, CleaningTask, MaintenanceIssue } from "@/lib/operations";
-import { getIssues, updateIssue, unitStatusFromDb, toDb } from "@/lib/api/maintenance";
+import { getIssues, updateIssue, unitStatusFromDb } from "@/lib/api/maintenance";
+import { friendlyError } from "@/lib/errors";
+import { planSave, runStep } from "./save-plan";
 
 export const operationsKey = ["operations"] as const;
 
 // Helper to convert "in_progress" to "In Progress"
 const formatStatus = (s: string) => s.split("_").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-const toDbStatus = toDb;
 
 /** Issues load independently so a missing table (SQL not applied yet) doesn't break housekeeping. */
 async function fetchIssuesSafely(): Promise<MaintenanceIssue[]> {
@@ -43,18 +44,22 @@ async function fetchOperations(): Promise<Operations> {
 
   if (tasksError) throw tasksError;
 
-  // 3. Map DB to UI format
+  // 3. Map DB to UI format. New columns (phase2_housekeeping.sql) may be absent until it is applied.
   const units: OperationalUnit[] = (unitsData || []).map(u => ({
     id: u.id,
     name: u.name,
     type: u.type,
     status: unitStatusFromDb(u.status),
-    context: u.status === "ready" ? "Available for sale tonight" : "Currently in use",
-    floor: 1,
-    capacity: 2,
+    context: u.block_reason ?? (u.status === "ready" ? "Available for sale tonight" : "Currently in use"),
+    floor: Number(u.floor ?? 1),
+    capacity: Number(u.capacity ?? 2),
     amenities: [],
     accessible: false,
-    keys: 0,
+    keys: Number(u.keys ?? 0),
+    keyGuest: u.key_guest ?? undefined,
+    lostKey: u.lost_key ?? undefined,
+    blockedAt: u.blocked_at ?? undefined,
+    blockReason: u.block_reason ?? undefined,
   }));
 
   const tasks: CleaningTask[] = (tasksData || []).map(t => ({
@@ -65,15 +70,18 @@ async function fetchOperations(): Promise<Operations> {
     assignee: t.assignee?.full_name,
     priority: t.priority,
     created: t.created_at,
+    assigned: t.assigned_at ?? undefined,
+    started: t.started_at ?? undefined,
     completed: t.completed_at,
-    checks: Array.isArray(t.checklist) && t.checklist.length > 0 
-      ? t.checklist 
+    checks: Array.isArray(t.checklist) && t.checklist.length > 0
+      ? t.checklist
       : [false, false, false, false, false, false],
-    itemNotes: [],
-    itemPhotos: [],
-    notes: [],
+    itemNotes: Array.isArray(t.item_notes) && t.item_notes.length > 0 ? t.item_notes : Array(6).fill(""),
+    // Photos are not stored yet (no storage bucket); the photo control is disabled
+    itemPhotos: Array.from({ length: 6 }, () => []),
+    notes: Array.isArray(t.notes) ? t.notes : [],
     photos: [],
-    activity: [],
+    activity: Array.isArray(t.activity) ? t.activity : [],
   }));
 
   const issues = await issuesPromise;
@@ -101,34 +109,12 @@ export function useSave() {
     mutationFn: async ({ next, previous }: { next: Operations; previous: Operations | undefined }) => {
       if (!previous) return next;
 
-      // 1. Diff & Update Tasks
-      for (const task of next.tasks) {
-        const oldTask = previous.tasks.find((t) => t.id === task.id);
-        if (oldTask && (oldTask.status !== task.status || oldTask.assignee !== task.assignee)) {
-          
-          const { error } = await supabase.from("housekeeping_tasks").update({ 
-            status: toDbStatus(task.status),
-            completed_at: (task.status === "Ready" || task.status === "Cleaned") ? new Date().toISOString() : null
-          }).eq("id", task.id);
+      // 1. Tasks and units: each edit becomes one database function call (see save-plan.ts).
+      //    Stops at the first failure so the screen can roll back and say why.
+      for (const step of planSave(next, previous)) await runStep(step);
 
-          if (error) throw error;
-        }
-      }
-
-      // 2. Diff & Update Units
-      for (const unit of next.units) {
-        const oldUnit = previous.units.find((u) => u.id === unit.id);
-        if (oldUnit && oldUnit.status !== unit.status) {
-          
-          const { error } = await supabase.from("units").update({ 
-            status: toDbStatus(unit.status) 
-          }).eq("id", unit.id);
-
-          if (error) throw error;
-        }
-      }
-
-      // 3. Diff & Update Issues (new issues are created via reportIssue(), not here)
+      // 2. (issues below)
+      // Diff & update issues (new issues are created via reportIssue(), not here)
       for (const issue of next.issues) {
         const oldIssue = previous.issues.find((i) => i.id === issue.id);
         if (oldIssue && JSON.stringify(oldIssue) !== JSON.stringify(issue)) {
@@ -146,7 +132,7 @@ export function useSave() {
     },
     onError: (error: Error, _variables, context) => {
       if (context?.previous) client.setQueryData(operationsKey, context.previous);
-      toast.error("Changes could not be saved.", { description: error.message });
+      toast.error("Changes could not be saved.", { description: friendlyError(error) });
     },
     onSettled: () => client.invalidateQueries({ queryKey: operationsKey }),
   });
