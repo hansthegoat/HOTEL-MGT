@@ -4,6 +4,8 @@ import type { Role } from "./operations";
 export const SPLASH_EVENT = "hms:splash";
 
 export interface Staff {
+  /** Auth user id (also the staff row id). */
+  id: string;
   name: string;
   firstName: string;
   /** Highest-privilege role; drives the landing page and older single-role checks. */
@@ -168,6 +170,7 @@ export async function loadStaff(): Promise<Staff | null> {
 
   const name = String(staff.full_name ?? "").trim() || session.user.email || "Staff";
   cachedStaff = {
+    id: session.user.id,
     name,
     firstName: name.split(" ")[0] ?? name,
     role,
