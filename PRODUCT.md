@@ -50,7 +50,7 @@ A system built for a small Ghanaian short-stay inn run by a small team: simple e
 - Name: **Megalos Charis Inn** (abbreviation MCI). Descriptor: "Apartment and rooms for short stay and walk-ins".
 - Tagline: "Stay Relaxed. Feel at Home."
 - Logo (binding, unchanged): maroon seal (#8B1E2D) with a cream two-building mark and "MCI", redrawn as vector in src/components/shared/Wordmark.tsx and public/favicon.svg.
-- Colours and fonts in the app: free (owner, 2026-11-17). Maroon appears only in the logo. The staff app follows the "Breeze block" direction (Accra tropical modernism: verdigris, limestone, sun-ochre; Archivo); the brand board's palette and Playfair/Montserrat no longer bind the app.
+- App look (owner, 2026-11-17): the familiar hotel dashboard in navy and gold, from the owner's reference image (navy sidebar with the logo, welcome banner, number cards, room-status ring, pastel quick actions). Archivo. Maroon appears only in the logo; the brand board's palette and fonts no longer bind the app.
 - Contact numbers on the brand board: 0543471797 / 0506737743 / 0302462311.
 - Domain: megaloscharisinn.com; email sent from mail.megaloscharisinn.com.
 
