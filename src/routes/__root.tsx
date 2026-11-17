@@ -12,12 +12,11 @@ import { useEffect, type ReactNode } from "react";
 import { MotionConfig } from "motion/react";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/hooks/use-theme";
-import { initMonitoring } from "@/lib/monitoring";
+import { initMonitoring, reportError } from "@/lib/monitoring";
 import { OfflineBanner } from "@/components/layout/OfflineBanner";
 import { Splash } from "@/components/layout/Splash";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
   return (
@@ -45,7 +44,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    reportError(error);
   }, [error]);
 
   return (
