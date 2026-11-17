@@ -168,6 +168,9 @@ export function canVisit(role: Role, path: string) {
   if (path.startsWith("/staff"))
     return ["Owner", "Manager", "Finance/Admin"].includes(role);
   if (path === "/access-denied") return true;
+  // Cash shifts: the drawer is for people who take cash; the review list is for people who check it.
+  if (path === "/cash/shifts") return ["Owner", "Manager", "Finance/Admin"].includes(role);
+  if (path === "/cash") return ["Owner", "Manager", "Reception"].includes(role);
   if (role === "Finance/Admin") return true;
   if (role === "Reception")
     return (

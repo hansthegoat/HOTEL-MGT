@@ -29,6 +29,8 @@ import { Route as ShellReservationsRouteImport } from './routes/_shell.reservati
 import { Route as ShellSettingsRouteImport } from './routes/_shell.settings'
 import { Route as ShellAuditIndexRouteImport } from './routes/_shell.audit.index'
 import { Route as ShellAuditIdRouteImport } from './routes/_shell.audit.$id'
+import { Route as ShellCashIndexRouteImport } from './routes/_shell.cash.index'
+import { Route as ShellCashShiftsRouteImport } from './routes/_shell.cash.shifts'
 import { Route as ShellFinanceIndexRouteImport } from './routes/_shell.finance.index'
 import { Route as ShellFinanceExceptionsRouteImport } from './routes/_shell.finance.exceptions'
 import { Route as ShellFinanceOutstandingRouteImport } from './routes/_shell.finance.outstanding'
@@ -170,6 +172,16 @@ const ShellAuditIndexRoute = ShellAuditIndexRouteImport.update({
 const ShellAuditIdRoute = ShellAuditIdRouteImport.update({
   id: '/audit/$id',
   path: '/audit/$id',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellCashIndexRoute = ShellCashIndexRouteImport.update({
+  id: '/cash/',
+  path: '/cash/',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellCashShiftsRoute = ShellCashShiftsRouteImport.update({
+  id: '/cash/shifts',
+  path: '/cash/shifts',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellFinanceIndexRoute = ShellFinanceIndexRouteImport.update({
@@ -422,6 +434,7 @@ export interface FileRoutesByFullPath {
   '/reservations': typeof ShellReservationsRouteWithChildren
   '/settings': typeof ShellSettingsRouteWithChildren
   '/audit/$id': typeof ShellAuditIdRoute
+  '/cash/shifts': typeof ShellCashShiftsRoute
   '/finance/exceptions': typeof ShellFinanceExceptionsRoute
   '/finance/outstanding': typeof ShellFinanceOutstandingRoute
   '/guests/$id': typeof ShellGuestsIdRoute
@@ -445,6 +458,7 @@ export interface FileRoutesByFullPath {
   '/staff/invite': typeof ShellStaffInviteRoute
   '/units/$id': typeof ShellUnitsIdRoute
   '/audit/': typeof ShellAuditIndexRoute
+  '/cash/': typeof ShellCashIndexRoute
   '/finance/': typeof ShellFinanceIndexRoute
   '/housekeeping/': typeof ShellHousekeepingIndexRoute
   '/maintenance/': typeof ShellMaintenanceIndexRoute
@@ -483,6 +497,7 @@ export interface FileRoutesByTo {
   '/reports': typeof ShellReportsRoute
   '/': typeof ShellIndexRoute
   '/audit/$id': typeof ShellAuditIdRoute
+  '/cash/shifts': typeof ShellCashShiftsRoute
   '/finance/exceptions': typeof ShellFinanceExceptionsRoute
   '/finance/outstanding': typeof ShellFinanceOutstandingRoute
   '/guests/$id': typeof ShellGuestsIdRoute
@@ -506,6 +521,7 @@ export interface FileRoutesByTo {
   '/staff/invite': typeof ShellStaffInviteRoute
   '/units/$id': typeof ShellUnitsIdRoute
   '/audit': typeof ShellAuditIndexRoute
+  '/cash': typeof ShellCashIndexRoute
   '/finance': typeof ShellFinanceIndexRoute
   '/housekeeping': typeof ShellHousekeepingIndexRoute
   '/maintenance': typeof ShellMaintenanceIndexRoute
@@ -549,6 +565,7 @@ export interface FileRoutesById {
   '/_shell/settings': typeof ShellSettingsRouteWithChildren
   '/_shell/': typeof ShellIndexRoute
   '/_shell/audit/$id': typeof ShellAuditIdRoute
+  '/_shell/cash/shifts': typeof ShellCashShiftsRoute
   '/_shell/finance/exceptions': typeof ShellFinanceExceptionsRoute
   '/_shell/finance/outstanding': typeof ShellFinanceOutstandingRoute
   '/_shell/guests_/$id': typeof ShellGuestsIdRoute
@@ -572,6 +589,7 @@ export interface FileRoutesById {
   '/_shell/staff/invite': typeof ShellStaffInviteRoute
   '/_shell/units/$id': typeof ShellUnitsIdRoute
   '/_shell/audit/': typeof ShellAuditIndexRoute
+  '/_shell/cash/': typeof ShellCashIndexRoute
   '/_shell/finance/': typeof ShellFinanceIndexRoute
   '/_shell/housekeeping/': typeof ShellHousekeepingIndexRoute
   '/_shell/maintenance/': typeof ShellMaintenanceIndexRoute
@@ -615,6 +633,7 @@ export interface FileRouteTypes {
     | '/reservations'
     | '/settings'
     | '/audit/$id'
+    | '/cash/shifts'
     | '/finance/exceptions'
     | '/finance/outstanding'
     | '/guests/$id'
@@ -638,6 +657,7 @@ export interface FileRouteTypes {
     | '/staff/invite'
     | '/units/$id'
     | '/audit/'
+    | '/cash/'
     | '/finance/'
     | '/housekeeping/'
     | '/maintenance/'
@@ -676,6 +696,7 @@ export interface FileRouteTypes {
     | '/reports'
     | '/'
     | '/audit/$id'
+    | '/cash/shifts'
     | '/finance/exceptions'
     | '/finance/outstanding'
     | '/guests/$id'
@@ -699,6 +720,7 @@ export interface FileRouteTypes {
     | '/staff/invite'
     | '/units/$id'
     | '/audit'
+    | '/cash'
     | '/finance'
     | '/housekeeping'
     | '/maintenance'
@@ -741,6 +763,7 @@ export interface FileRouteTypes {
     | '/_shell/settings'
     | '/_shell/'
     | '/_shell/audit/$id'
+    | '/_shell/cash/shifts'
     | '/_shell/finance/exceptions'
     | '/_shell/finance/outstanding'
     | '/_shell/guests_/$id'
@@ -764,6 +787,7 @@ export interface FileRouteTypes {
     | '/_shell/staff/invite'
     | '/_shell/units/$id'
     | '/_shell/audit/'
+    | '/_shell/cash/'
     | '/_shell/finance/'
     | '/_shell/housekeeping/'
     | '/_shell/maintenance/'
@@ -935,6 +959,20 @@ declare module '@tanstack/react-router' {
       path: '/audit/$id'
       fullPath: '/audit/$id'
       preLoaderRoute: typeof ShellAuditIdRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/cash/': {
+      id: '/_shell/cash/'
+      path: '/cash'
+      fullPath: '/cash/'
+      preLoaderRoute: typeof ShellCashIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/cash/shifts': {
+      id: '/_shell/cash/shifts'
+      path: '/cash/shifts'
+      fullPath: '/cash/shifts'
+      preLoaderRoute: typeof ShellCashShiftsRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/finance/': {
@@ -1347,6 +1385,7 @@ interface ShellRouteChildren {
   ShellSettingsRoute: typeof ShellSettingsRouteWithChildren
   ShellIndexRoute: typeof ShellIndexRoute
   ShellAuditIdRoute: typeof ShellAuditIdRoute
+  ShellCashShiftsRoute: typeof ShellCashShiftsRoute
   ShellGuestsIdRoute: typeof ShellGuestsIdRoute
   ShellHousekeepingMyTasksRoute: typeof ShellHousekeepingMyTasksRoute
   ShellMaintenanceIdRoute: typeof ShellMaintenanceIdRoute
@@ -1355,6 +1394,7 @@ interface ShellRouteChildren {
   ShellStaffInviteRoute: typeof ShellStaffInviteRoute
   ShellUnitsIdRoute: typeof ShellUnitsIdRoute
   ShellAuditIndexRoute: typeof ShellAuditIndexRoute
+  ShellCashIndexRoute: typeof ShellCashIndexRoute
   ShellHousekeepingIndexRoute: typeof ShellHousekeepingIndexRoute
   ShellMaintenanceIndexRoute: typeof ShellMaintenanceIndexRoute
   ShellStaffIndexRoute: typeof ShellStaffIndexRoute
@@ -1377,6 +1417,7 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellSettingsRoute: ShellSettingsRouteWithChildren,
   ShellIndexRoute: ShellIndexRoute,
   ShellAuditIdRoute: ShellAuditIdRoute,
+  ShellCashShiftsRoute: ShellCashShiftsRoute,
   ShellGuestsIdRoute: ShellGuestsIdRoute,
   ShellHousekeepingMyTasksRoute: ShellHousekeepingMyTasksRoute,
   ShellMaintenanceIdRoute: ShellMaintenanceIdRoute,
@@ -1385,6 +1426,7 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellStaffInviteRoute: ShellStaffInviteRoute,
   ShellUnitsIdRoute: ShellUnitsIdRoute,
   ShellAuditIndexRoute: ShellAuditIndexRoute,
+  ShellCashIndexRoute: ShellCashIndexRoute,
   ShellHousekeepingIndexRoute: ShellHousekeepingIndexRoute,
   ShellMaintenanceIndexRoute: ShellMaintenanceIndexRoute,
   ShellStaffIndexRoute: ShellStaffIndexRoute,
