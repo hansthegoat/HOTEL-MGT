@@ -34,3 +34,6 @@ dist-ssr
 
 # Supabase CLI local cache
 supabase/.temp/
+
+# Vercel local build/link output
+.vercel/
