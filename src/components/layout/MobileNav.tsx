@@ -19,10 +19,11 @@ export function MobileNav({
   moreOpen: boolean;
   setMoreOpen: (o: boolean) => void;
 }) {
-  const shownTabs = ["Manager", "Owner"].includes(getStaff().role) ? tabs : staffNav();
+  // At most three tabs plus "More", so labels never get cut off on a small phone
+  const shownTabs = (["Manager", "Owner"].includes(getStaff().role) ? [...tabs] : staffNav()).slice(0, 3);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const active = (to: string) => (to === "/" ? path === "/" : path.startsWith(to));
-  const inMore = !tabs.some((t) => active(t.to));
+  const inMore = !shownTabs.some((t) => active(t.to));
   return (
     <>
       <nav

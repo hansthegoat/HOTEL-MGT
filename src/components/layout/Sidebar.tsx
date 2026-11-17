@@ -4,9 +4,9 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { staffNav } from "./nav";
 import { useOperations } from "@/features/operations/use-operations";
 import { UserMenu } from "./UserMenu";
-import { Wordmark } from "@/components/shared/Wordmark";
+import { BrandMark, Wordmark } from "@/components/shared/Wordmark";
 import { springs } from "@/lib/motion";
-import { cn, PROPERTY_NAME } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export function Sidebar({
@@ -27,13 +27,13 @@ export function Sidebar({
       initial={false}
       animate={{ width: collapsed ? 64 : 240 }}
       transition={springs.snappy}
-      className="sticky top-0 z-30 flex h-dvh shrink-0 flex-col overflow-hidden border-r border-border bg-sidebar"
+      className="surface-brand sticky top-0 z-30 flex h-dvh shrink-0 flex-col overflow-hidden"
     >
-      <div className="flex h-14 items-center px-4">
+      <div className="flex h-16 items-center px-3">
         {collapsed ? (
-          <span className="mx-auto font-serif text-[20px]">{PROPERTY_NAME[0]}</span>
+          <BrandMark tone="cream" className="mx-auto" />
         ) : (
-          <Wordmark className="text-[20px] whitespace-nowrap" />
+          <Wordmark tone="cream" className="text-[17px] whitespace-nowrap" />
         )}
       </div>
       <nav className="flex-1 overflow-y-auto px-3 py-2" aria-label="Main">
@@ -44,9 +44,9 @@ export function Sidebar({
               <Link
                 to={item.to}
                 className={cn(
-                  "relative flex h-8 items-center gap-2 rounded-md px-2 text-[14px] transition-colors",
+                  "relative flex h-10 items-center gap-2.5 rounded-md px-2.5 text-[14px] transition-colors",
                   active
-                    ? "bg-hover font-medium text-foreground"
+                    ? "font-semibold text-[var(--brand-maroon)]"
                     : "text-muted-foreground hover:bg-hover hover:text-foreground",
                   collapsed && "justify-center px-0",
                 )}
@@ -55,18 +55,16 @@ export function Sidebar({
                   <motion.span
                     layoutId="nav-active"
                     transition={springs.snappy}
-                    className="absolute -left-3 top-1.5 bottom-1.5 w-0.5 rounded-r bg-accent"
+                    className="absolute inset-0 rounded-md bg-[var(--brand-cream)]"
                   />
                 )}
-                <item.icon className="size-[18px] shrink-0" strokeWidth={1.5} />
-                {!collapsed && <span className="truncate">{item.title}</span>}
+                <item.icon className="relative size-[19px] shrink-0" strokeWidth={1.75} />
+                {!collapsed && <span className="relative truncate">{item.title}</span>}
                 {!collapsed && ["/housekeeping", "/maintenance"].includes(item.to) && (
                   <span
                     className={cn(
-                      "num ml-auto rounded-full px-1.5 text-xs",
-                      item.to === "/housekeeping"
-                        ? "bg-warning/10 text-warning"
-                        : "bg-danger/10 text-danger",
+                      "num relative ml-auto min-w-5 rounded-full bg-[var(--brand-cream)] px-1.5 text-center text-xs font-semibold",
+                      item.to === "/housekeeping" ? "text-warning" : "text-danger",
                     )}
                   >
                     {item.to === "/housekeeping"

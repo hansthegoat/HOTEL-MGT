@@ -123,7 +123,7 @@ export interface IssueInput {
 }
 export const isManager = (role: Role) => role === "Manager" || role === "Owner";
 export function landingFor(role: Role) {
-  if (role === "Reception") return "/finance/payment-requests";
+  if (role === "Reception") return "/front-desk";
   if (role === "Finance/Admin") return "/finance";
   return role === "Housekeeping"
     ? "/housekeeping/my-tasks"

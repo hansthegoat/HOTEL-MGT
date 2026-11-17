@@ -37,3 +37,9 @@ supabase/.temp/
 
 # Vercel local build/link output
 .vercel/
+
+# Impeccable working files (screenshots, mocks, build state)
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/build/
+.impeccable/config.local.json

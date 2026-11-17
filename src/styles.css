@@ -2,13 +2,15 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "@fontsource-variable/montserrat";
+@import "@fontsource-variable/playfair-display";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
-  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-sans: "Montserrat Variable", "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display Variable", "Playfair Display", ui-serif, Georgia, serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --radius-sm: 4px;
   --radius-md: 6px;   /* buttons */
   --radius-lg: 8px;   /* cards */
@@ -46,56 +48,68 @@
   --color-input: var(--input);
   --color-ring: var(--accent);
   --color-ring-offset-background: var(--background);
+  --color-brand: var(--brand-maroon);
+  --color-brand-green: var(--brand-green);
+  --color-comb: var(--comb);
 }
 
 :root {
-  --background: oklch(0.986 0.002 84.6);
-  --foreground: oklch(0.218 0.006 67.5);
-  --card: oklch(1 0 0);
-  --primary: oklch(0.218 0.006 67.5);
-  --primary-foreground: oklch(0.986 0.002 84.6);
-  --muted-foreground: oklch(0.537 0.014 84.6);
-  --subtle: oklch(0.648 0.012 84.6);
-  --border: oklch(0.928 0.007 84.6);
-  --input: oklch(0.942 0.006 84.6);
-  --hover: oklch(0.957 0.005 84.6);
-  --sidebar: oklch(0.972 0.004 84.6);
-  --skeleton: #edebe5;
-  --accent: oklch(0.565 0.095 60.2);
-  --accent-foreground: oklch(1 0 0);
-  --success: oklch(0.499 0.091 155.4);
-  --warning: oklch(0.621 0.146 56.8);
-  --danger: oklch(0.512 0.176 26);
-  --info: oklch(0.518 0.112 250.9);
+  /* Brand: MCI Maroon #8B1E2D, MCI Green #2E9D5B, Cream #F8F7F1, Grey #9CA3AF.
+     Roles: green = go / ready / paid; maroon = identity (shell, headings, selection);
+     red-orange = problems only, always with an icon and words. */
+  --brand-maroon: #8b1e2d;
+  --brand-maroon-deep: #6e1724;
+  --brand-green: #2e9d5b;      /* fills, badges, large shapes only: 3.5:1 on white */
+  --brand-green-ink: #1f7a47;  /* green text and button fills: 5.3:1 with white */
+  --brand-cream: #f8f7f1;
+  --brand-grey: #9ca3af;       /* lines and borders only, never text */
+
+  --background: var(--brand-cream);
+  --foreground: #1f1a1b;
+  --card: #ffffff;
+  --primary: var(--brand-green-ink);
+  --primary-foreground: #ffffff;
+  --primary-hover: #19663b;
+  --muted-foreground: #5c5f66;
+  --subtle: #7a7d84;
+  --border: #e4e0d6;
+  --input: #dcd7cb;
+  --hover: #f1eee5;
+  --sidebar: var(--brand-maroon);
+  --skeleton: #ece8de;
+  --accent: var(--brand-maroon);
+  --accent-foreground: #ffffff;
+  --comb: #c9c4b8;             /* Adinkra comb lines on the Room Board */
+  --success: var(--brand-green-ink);
+  --warning: #a2580b;
+  --danger: #c2410c;
+  --info: #285e9c;
   --print-paper: var(--card);
   --print-ink: var(--foreground);
+  color-scheme: light;
 }
 
+/* Light only at launch: dark mode reuses the light tokens until it is designed. */
 .dark {
-  --background: oklch(0.194 0.004 67.6);
-  --foreground: oklch(0.972 0.004 84.6);
-  --card: oklch(0.217 0.005 67.6);
-  --primary: oklch(0.972 0.004 84.6);
-  --primary-foreground: oklch(0.194 0.004 67.6);
-  --muted-foreground: oklch(0.707 0.012 84.6);
-  --subtle: oklch(0.58 0.01 84.6);
-  --border: oklch(0.303 0.006 67.6);
-  --input: oklch(0.303 0.006 67.6);
-  --hover: oklch(0.261 0.005 67.6);
-  --sidebar: oklch(0.183 0.004 67.6);
-  --skeleton: #1f1d1a;
-  --accent: oklch(0.718 0.1 61.4);
-  --accent-foreground: oklch(0.194 0.004 67.6);
-  --success: oklch(0.676 0.116 155.8);
-  --warning: oklch(0.734 0.135 62.7);
-  --danger: oklch(0.645 0.147 22);
-  --info: oklch(0.684 0.089 249.2);
-  color-scheme: dark;
+  color-scheme: light;
+}
+
+/* The maroon shell: anything inside reads cream-on-maroon, components adapt via tokens. */
+.surface-brand {
+  --foreground: #fbf7f2;
+  --muted-foreground: #e8cfd2;
+  --subtle: #d9b3b8;
+  --hover: rgb(255 255 255 / 0.1);
+  --border: rgb(255 255 255 / 0.16);
+  --accent: #fbf7f2;
+  --card: rgb(255 255 255 / 0.06);
+  --ring-on-brand: #fbf7f2;
+  background-color: var(--brand-maroon);
+  color: var(--foreground);
 }
 
 @utility num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 @utility label-caps {
   font-size: 12px;
@@ -119,16 +133,22 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.5;
+    font-feature-settings: "kern" 1;
   }
+  h1, h2, h3 { text-wrap: balance; }
+  .font-serif { font-variant-numeric: lining-nums; }
+  input, textarea { caret-color: var(--brand-maroon); }
   :focus { outline: none; }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--brand-maroon);
     outline-offset: 2px;
     border-radius: 4px;
   }
-  ::selection { background: color-mix(in oklab, var(--accent) 25%, transparent); }
+  .surface-brand :focus-visible { outline-color: var(--ring-on-brand); }
+  ::selection { background: color-mix(in oklab, var(--brand-maroon) 22%, transparent); color: inherit; }
+  * { scrollbar-color: var(--brand-grey) transparent; scrollbar-width: thin; }
 }
 
 @media (prefers-reduced-motion: reduce) {

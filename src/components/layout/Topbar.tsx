@@ -11,7 +11,7 @@ export function Topbar({ onSearch, mobile, onMenu }: { onSearch: () => void; mob
 
   if (mobile) {
     return (
-      <header className="sticky top-0 z-20 flex h-14 items-center gap-1 border-b border-border bg-background/95 px-2 pt-[env(safe-area-inset-top)] backdrop-blur-none">
+      <header className="surface-brand sticky top-0 z-20 flex h-14 items-center gap-1 px-2 pt-[env(safe-area-inset-top)]">
         {path !== "/" ? (
           <Button variant="ghost" size="icon" aria-label="Back" onClick={() => router.history.back()}>
             <ChevronLeft strokeWidth={1.5} />
@@ -19,7 +19,7 @@ export function Topbar({ onSearch, mobile, onMenu }: { onSearch: () => void; mob
         ) : (
           <span className="w-9" />
         )}
-        <h1 className="flex-1 text-center text-[15px] font-medium">{title}</h1>
+        <h1 className="flex-1 truncate text-center font-serif text-[18px] font-semibold">{title}</h1>
         <Button variant="ghost" size="icon" aria-label="Search" onClick={onSearch}>
           <Search strokeWidth={1.5} />
         </Button>

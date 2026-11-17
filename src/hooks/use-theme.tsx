@@ -5,9 +5,9 @@ const Ctx = createContext<{ theme: Theme; toggle: () => void }>({ theme: "light"
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>("light");
+  // Light only at launch: an older stored "dark" preference is ignored until dark mode is designed
   useEffect(() => {
-    const stored = window.localStorage.getItem("hms_theme") as Theme | null;
-    if (stored) setTheme(stored);
+    window.localStorage.removeItem("hms_theme");
   }, []);
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");

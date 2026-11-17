@@ -1,0 +1,74 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+Responsive web app. Staff use it on a front-desk PC or laptop, a shared front-desk tablet (touch), and their own Android phones, often older or budget models. A public booking website and transactional emails share the brand.
+
+## Users
+
+- **Reception**: checks guests in and out, takes walk-ins, takes payments (MoMo, card, cash), often with a guest waiting at the desk. Works on the front-desk PC or tablet.
+- **Housekeeping**: cleans rooms, ticks checklists, reports faults with a photo. Works on their own Android phone while moving between rooms.
+- **Maintenance**: fixes faults and closes jobs with a photo, on a phone.
+- **Manager**: runs the day, approves discounts and refunds, assigns work, reviews the night audit.
+- **Finance**: reconciles provider payouts and bank deposits, issues invoices and credit notes.
+- **Owner**: oversight, mostly from a phone and often off site; approves large refunds and write-offs, manages staff accounts.
+- **Guests**: book and pay online, pre-register, see their bill (website and guest portal).
+
+Many staff are not highly literate or confident with technology. The team is small, so one person often holds several roles.
+
+## Product Purpose
+
+The operating system for Megalos Charis Inn: bookings, front desk, housekeeping, maintenance, payments and finance in one place. Success from day one means two things together: **no money goes missing** (every cedi taken is recorded, matched and visible to the owner) and **the front desk runs fast** (walk-ins and check-outs take seconds, even with a queue).
+
+## Positioning
+
+A system built for a small Ghanaian short-stay inn run by a small team: simple enough for staff with little training, strict enough that no single person can take money or give away a room unnoticed.
+
+## Operating Context
+
+- Under 15 rooms and apartments: every unit can be shown at once.
+- Walk-ins and short stays are a core business, not an exception.
+- Payments: mobile money (MTN, Telecel, AirtelTigo) and cards through Paystack (planned), plus cash handled in shifts with a blind count; bank transfer for companies.
+- Currency GHS. Ghana tax setup (VAT and levies) still to be confirmed with the accountant.
+- Night audit closes each business day.
+- Connectivity on staff phones can be unreliable.
+
+## Capabilities and Constraints
+
+- Stack: TanStack Start + React + Tailwind v4 + shadcn on Supabase (auth, Postgres with row-level security, Edge Functions), deployed on Vercel. Repo also syncs with Lovable.
+- Built: real sign-in, roles (several per person), two-step sign-in for owner/manager/finance, staff invites and removal, permanent audit log, check-in/checkout and payment confirmation as atomic server functions, checkout with a recorded reason for any balance owed, maintenance issues.
+- Rules enforced on the server, not just hidden in the UI: no deletes, money changes only through server functions, read-back before money moves.
+- English only at launch.
+- Undecided: legal business details for invoices (TIN, VAT registration), deposit percentage and hold time, owner approval limits, cash-difference alert threshold, channel managers (Booking.com/Airbnb later).
+
+## Brand Commitments
+
+- Name: **Megalos Charis Inn** (abbreviation MCI). Descriptor: "Apartment and rooms for short stay and walk-ins".
+- Tagline: "Stay Relaxed. Feel at Home."
+- Logo: maroon circle with a cream building mark and "MCI"; wordmark in a classical serif. Brand board supplied by the user (logo files still to be provided as SVG/PNG).
+- Colours (binding): MCI Maroon #8B1E2D, MCI Green #2E9D5B (owner's correction; the brand board's #0B3D2E is superseded), Cream #F8F7F1, Grey #9CA3AF.
+- Fonts (binding): Playfair Display for headlines and logo accents; Montserrat for body text and UI.
+- Contact numbers on the brand board: 0543471797 / 0506737743 / 0302462311.
+- Domain: megaloscharisinn.com; email sent from mail.megaloscharisinn.com.
+
+## Evidence on Hand
+
+- Brand board image (logo, colours, fonts, signage, business card, social profile mock-up), supplied in conversation.
+- Amenities named on the board: comfortable rooms, free Wi-Fi, secure parking, dining options, safe and secure.
+- No guest reviews, photography of the real property, or room rates supplied yet; do not invent them.
+
+## Product Principles
+
+1. **One job per screen.** Every screen has one obvious next action, named in words a guest would use.
+2. **Money is never ambiguous.** Amounts are read back before they move, and the person who takes money cannot approve their own refund or discount.
+3. **Speed at the desk beats completeness.** The common case (walk-in, check-in, check-out, take payment) is the shortest path; rare cases live one step deeper.
+4. **Phones are first-class.** Housekeeping and maintenance never need a computer.
+5. **The owner can trust what they see remotely.** Every exception surfaces to the owner without them asking.
+
+## Accessibility & Inclusion
+
+Low literacy and low tech confidence are the norm: plain words, icons always paired with labels, large tap targets, no colour-only meaning, numbers formatted in GHS. Budget Android phones: small screens, modest performance, outdoor glare. WCAG 2.2 AA contrast as the floor.
