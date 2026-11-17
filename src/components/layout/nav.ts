@@ -27,12 +27,12 @@ export interface NavItem {
 
 export const navItems: NavItem[] = [
   { title: "Overview", to: "/", icon: LayoutGrid, built: true },
-  { title: "Front Desk", to: "/front-desk", icon: ConciergeBell, built: true },
+  { title: "Today", to: "/front-desk", icon: ConciergeBell, built: true },
   { title: "Calendar", to: "/calendar", icon: CalendarDays, built: true },
   { title: "Units", to: "/units", icon: BedDouble, built: true },
   { title: "Housekeeping", to: "/housekeeping", icon: Sparkles, built: true },
   { title: "Maintenance", to: "/maintenance", icon: Wrench, built: true },
-  { title: "Reservations", to: "/reservations", icon: BookOpen },
+  { title: "Bookings", to: "/reservations", icon: BookOpen },
   { title: "Finance", to: "/finance", icon: Wallet, built: true },
   { title: "Guests", to: "/guests", icon: Users },
   { title: "Reports", to: "/reports", icon: BarChart3 },
@@ -46,8 +46,8 @@ export const navItems: NavItem[] = [
 function frontLineNav(role: Role): NavItem[] {
   if (role === "Reception")
     return [
-      { title: "Front Desk", to: "/front-desk", icon: ConciergeBell },
-      { title: "Reservations", to: "/reservations", icon: BookOpen },
+      { title: "Today", to: "/front-desk", icon: ConciergeBell },
+      { title: "Bookings", to: "/reservations", icon: BookOpen },
       { title: "Guests", to: "/guests", icon: Users, built: true },
       { title: "Payment Requests", to: "/finance/payment-requests", icon: Wallet },
     ];

@@ -9,30 +9,6 @@ import { springs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-/** Short words that fit the narrow tablet rail without being cut off. */
-const RAIL_LABELS: Record<string, string> = {
-  Overview: "Home",
-  "Front Desk": "Today",
-  Calendar: "Calendar",
-  Units: "Rooms",
-  Housekeeping: "Cleaning",
-  Maintenance: "Repairs",
-  Reservations: "Bookings",
-  Finance: "Money",
-  Guests: "Guests",
-  Reports: "Reports",
-  Settings: "Settings",
-  "Staff & Access": "Staff",
-  "Audit Log": "Audit",
-  "Night Audit": "Night",
-  "Control Centre": "Control",
-  "Payment Requests": "Payments",
-  "My Tasks": "My tasks",
-  "Report Issue": "Report",
-  Issues: "Repairs",
-  "My Work": "My work",
-};
-
 export function Sidebar({
   collapsed,
   onToggle,
@@ -69,7 +45,7 @@ export function Sidebar({
                 to={item.to}
                 className={cn(
                   "relative flex items-center rounded-md transition-colors",
-                  collapsed ? "h-14 flex-col justify-center gap-1 px-1 text-[11px]" : "h-10 gap-2.5 px-2.5 text-[14px]",
+                  collapsed ? "min-h-14 flex-col justify-center gap-1 px-1 py-1.5 text-[11px]" : "h-10 gap-2.5 px-2.5 text-[14px]",
                   active
                     ? "font-semibold text-[var(--brand-maroon)]"
                     : "text-muted-foreground hover:bg-hover hover:text-foreground",
@@ -84,8 +60,14 @@ export function Sidebar({
                 )}
                 <item.icon className="relative size-[19px] shrink-0" strokeWidth={1.75} />
                 {/* Icons always come with words, even in the narrow rail */}
-                <span className={cn("relative truncate", collapsed && "max-w-full leading-tight")}>
-                  {collapsed ? (RAIL_LABELS[item.title] ?? item.title) : item.title}
+                {/* Same name as everywhere else; in the narrow rail it wraps rather than being cut off */}
+                <span
+                  className={cn(
+                    "relative",
+                    collapsed ? "line-clamp-2 max-w-full text-center leading-tight break-words" : "truncate",
+                  )}
+                >
+                  {item.title}
                 </span>
                 {!collapsed && ["/housekeeping", "/maintenance"].includes(item.to) && (
                   <span

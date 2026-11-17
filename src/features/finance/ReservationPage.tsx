@@ -122,7 +122,7 @@ export function ReservationsListPage() {
 
   return (
     <>
-      <PageHeader title="Reservations" />
+      <PageHeader title="Bookings" />
       {reservations?.map((r) => (
         <Link
           key={r.id}

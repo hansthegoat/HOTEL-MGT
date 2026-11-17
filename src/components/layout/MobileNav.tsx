@@ -8,7 +8,7 @@ import { UserMenu } from "./UserMenu";
 
 const tabs = [
   { title: "Home", to: "/", icon: LayoutGrid },
-  { title: "Front Desk", to: "/front-desk", icon: ConciergeBell },
+  { title: "Today", to: "/front-desk", icon: ConciergeBell },
   { title: "Calendar", to: "/calendar", icon: CalendarDays },
 ] as const;
 
