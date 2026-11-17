@@ -1,20 +1,23 @@
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { hasRecoverySession, setNewPassword, signOut } from "@/lib/auth";
-import { AuthFrame, authInputCls } from "./AuthFrame";
+import { AuthFrame } from "./AuthFrame";
+import { PasswordField, PasswordRules } from "./PasswordField";
+import { PASSWORD_MIN, passwordRules } from "./password-rules";
+import { passwordChangeErrorMessage } from "./auth-errors";
 
 const schema = z
   .object({
     password: z
       .string()
-      .min(10, "Use at least 10 characters")
+      .min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters`)
       .max(128)
-      .refine((p) => /[a-zA-Z]/.test(p) && /\d/.test(p), "Use letters and at least one number"),
+      .refine((p) => passwordRules(p).every((r) => r.ok), "Use letters and at least one number"),
     confirm: z.string(),
   })
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "The two passwords don't match" });
@@ -31,8 +34,11 @@ export function SetPasswordPage() {
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
   } = useForm<Values>({ resolver: zodResolver(schema) });
+
+  const typed = useWatch({ control, name: "password" }) ?? "";
 
   useEffect(() => {
     let cancelled = false;
@@ -50,9 +56,7 @@ export function SetPasswordPage() {
       toast.success("Password saved", { description: "Sign in with your new password." });
       navigate({ to: "/login", replace: true });
     } catch (e) {
-      toast.error("Could not save the password", {
-        description: e instanceof Error ? e.message : undefined,
-      });
+      toast.error("Could not save the password", { description: passwordChangeErrorMessage(e) });
     } finally {
       setSubmitting(false);
     }
@@ -86,31 +90,23 @@ export function SetPasswordPage() {
           <label htmlFor="password" className="text-[13px] font-medium">
             New password
           </label>
-          <input
+          <PasswordField
             id="password"
-            type="password"
             autoComplete="new-password"
             autoFocus
             aria-invalid={!!errors.password}
-            className={authInputCls}
             {...register("password")}
           />
-          {errors.password ? (
-            <p className="text-[12px] text-danger">{errors.password.message}</p>
-          ) : (
-            <p className="text-[12px] text-muted-foreground">At least 10 characters, with a number.</p>
-          )}
+          <PasswordRules password={typed} />
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="confirm" className="text-[13px] font-medium">
             Type it again
           </label>
-          <input
+          <PasswordField
             id="confirm"
-            type="password"
             autoComplete="new-password"
             aria-invalid={!!errors.confirm}
-            className={authInputCls}
             {...register("confirm")}
           />
           {errors.confirm && <p className="text-[12px] text-danger">{errors.confirm.message}</p>}
