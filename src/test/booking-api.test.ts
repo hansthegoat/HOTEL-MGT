@@ -35,33 +35,11 @@ describe("createReservation", () => {
     expect(friendlyError(err)).toBe("This unit is already booked for those dates.");
   });
 
-  it("falls back to the old path when the function is missing, and never posts a charge", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  it("never falls back to direct inserts when the function is missing", async () => {
     rpc.mockResolvedValue({ data: null, error: { code: "PGRST202", message: "not found" } });
-    const inserted: Record<string, unknown[]> = {};
-    const query = (table: string) => {
-      const q: Record<string, unknown> = {};
-      for (const m of ["select", "eq", "not", "gt", "lt", "limit"]) q[m] = () => q;
-      q["insert"] = (row: unknown) => {
-        (inserted[table] ??= []).push(row);
-        return q;
-      };
-      q["single"] = async () => ({
-        data: { id: table === "folios" ? "f1" : table === "reservations" ? "r1" : "p1" },
-        error: null,
-      });
-      q["then"] = (res: (v: unknown) => unknown) => res({ data: [], error: null });
-      return q;
-    };
-    from.mockImplementation(query);
-
-    const r = await createReservation(input);
-    expect(r).toMatchObject({ reservation_id: "r1", folio_id: "f1" });
-    expect(warn).toHaveBeenCalled();
-    expect(inserted["charges"]).toBeUndefined();
-    expect(inserted["reservations"]?.[0]).toMatchObject({ balance: 0, status: "confirmed" });
-    expect(inserted["folios"]?.[0]).toMatchObject({ balance: 0 });
-    warn.mockRestore();
+    const err = await createReservation(input).catch((e) => e);
+    expect(err).toBeInstanceOf(NeedsDatabaseUpdateError);
+    expect(from).not.toHaveBeenCalled();
   });
 
   it("rethrows real errors without falling back", async () => {

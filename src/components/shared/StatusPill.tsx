@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
-import type { ReservationStatus } from "@/lib/mock-data";
+type ReservationStatus =
+  "Confirmed" | "Checked In" | "Checked Out" | "Pending Payment" | "No-show";
 
 const tone: Record<ReservationStatus, string> = {
   Confirmed: "bg-info/10 text-info border-info/20",

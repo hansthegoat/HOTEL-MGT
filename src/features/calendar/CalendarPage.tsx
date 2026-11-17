@@ -182,9 +182,6 @@ function ReservationSheet({ r, onClose }: { r: any | null; onClose: () => void }
                   {!online ? OFFLINE_REASON : m.isPending ? "Checking in..." : "Check in"}
                 </Button>
               )}
-              {r.balance > 0 && (
-                <Button variant="outline" className="flex-1" asChild><Link to="/finance/payment-requests/new" search={{reservation:r.id}}>Payment request</Link></Button>
-              )}
               <Button variant="ghost" onClick={onClose}>Close</Button>
             </div>
           </div>

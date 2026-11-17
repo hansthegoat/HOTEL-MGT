@@ -86,7 +86,7 @@ export function MyTasksPage() {
       {!online && (
         <div className="mb-4 flex gap-2 rounded-2xl bg-[var(--ochre-tint)] p-3 text-[14px] font-medium text-[var(--ochre-ink)]">
           <Clock className="size-5 shrink-0" aria-hidden />
-          You are offline. Your changes will send when the phone is back online.
+          No internet. Changes can't be saved until you're back online.
         </div>
       )}
       <header className="mb-5">

@@ -18,7 +18,6 @@ import { Route as ShellIndexRouteImport } from './routes/_shell.index'
 import { Route as ShellSectionRouteImport } from './routes/_shell.$section'
 import { Route as ShellAccessDeniedRouteImport } from './routes/_shell.access-denied'
 import { Route as ShellCalendarRouteImport } from './routes/_shell.calendar'
-import { Route as ShellControlCentreRouteImport } from './routes/_shell.control-centre'
 import { Route as ShellDesignRouteImport } from './routes/_shell.design'
 import { Route as ShellFinanceRouteImport } from './routes/_shell.finance'
 import { Route as ShellFrontDeskRouteImport } from './routes/_shell.front-desk'
@@ -28,7 +27,6 @@ import { Route as ShellReportsRouteImport } from './routes/_shell.reports'
 import { Route as ShellReservationsRouteImport } from './routes/_shell.reservations'
 import { Route as ShellSettingsRouteImport } from './routes/_shell.settings'
 import { Route as ShellAuditIndexRouteImport } from './routes/_shell.audit.index'
-import { Route as ShellAuditIdRouteImport } from './routes/_shell.audit.$id'
 import { Route as ShellCashIndexRouteImport } from './routes/_shell.cash.index'
 import { Route as ShellCashShiftsRouteImport } from './routes/_shell.cash.shifts'
 import { Route as ShellFinanceIndexRouteImport } from './routes/_shell.finance.index'
@@ -42,37 +40,17 @@ import { Route as ShellMaintenanceIdRouteImport } from './routes/_shell.maintena
 import { Route as ShellMaintenanceNewRouteImport } from './routes/_shell.maintenance.new'
 import { Route as ShellReservationsIndexRouteImport } from './routes/_shell.reservations.index'
 import { Route as ShellReservationsIdRouteImport } from './routes/_shell.reservations.$id'
-import { Route as ShellSettingsIndexRouteImport } from './routes/_shell.settings.index'
-import { Route as ShellSettingsApprovalsRouteImport } from './routes/_shell.settings.approvals'
-import { Route as ShellSettingsBusinessDayRouteImport } from './routes/_shell.settings.business-day'
-import { Route as ShellSettingsNotificationsRouteImport } from './routes/_shell.settings.notifications'
-import { Route as ShellSettingsPaymentMethodsRouteImport } from './routes/_shell.settings.payment-methods'
-import { Route as ShellSettingsPoliciesRouteImport } from './routes/_shell.settings.policies'
-import { Route as ShellSettingsPropertyRouteImport } from './routes/_shell.settings.property'
-import { Route as ShellSettingsRatesRouteImport } from './routes/_shell.settings.rates'
-import { Route as ShellSettingsSecurityRouteImport } from './routes/_shell.settings.security'
-import { Route as ShellSettingsSourcesRouteImport } from './routes/_shell.settings.sources'
-import { Route as ShellSettingsTaxesRouteImport } from './routes/_shell.settings.taxes'
-import { Route as ShellSettingsUnitTypesRouteImport } from './routes/_shell.settings.unit-types'
-import { Route as ShellSettingsUnitsRouteImport } from './routes/_shell.settings.units'
 import { Route as ShellStaffIndexRouteImport } from './routes/_shell.staff.index'
 import { Route as ShellStaffIdRouteImport } from './routes/_shell.staff.$id'
 import { Route as ShellStaffInviteRouteImport } from './routes/_shell.staff.invite'
 import { Route as ShellUnitsIndexRouteImport } from './routes/_shell.units.index'
 import { Route as ShellUnitsIdRouteImport } from './routes/_shell.units.$id'
 import { Route as ShellFinanceCreditNotesIndexRouteImport } from './routes/_shell.finance.credit-notes.index'
-import { Route as ShellFinanceCreditNotesIdRouteImport } from './routes/_shell.finance.credit-notes.$id'
 import { Route as ShellFinanceInvoicesIndexRouteImport } from './routes/_shell.finance.invoices.index'
-import { Route as ShellFinanceInvoicesIdRouteImport } from './routes/_shell.finance.invoices.$id'
-import { Route as ShellFinancePaymentRequestsIndexRouteImport } from './routes/_shell.finance.payment-requests.index'
-import { Route as ShellFinancePaymentRequestsIdRouteImport } from './routes/_shell.finance.payment-requests.$id'
-import { Route as ShellFinancePaymentRequestsNewRouteImport } from './routes/_shell.finance.payment-requests.new'
 import { Route as ShellFinancePaymentsIndexRouteImport } from './routes/_shell.finance.payments.index'
 import { Route as ShellFinancePaymentsIdRouteImport } from './routes/_shell.finance.payments.$id'
 import { Route as ShellFinanceReconciliationIndexRouteImport } from './routes/_shell.finance.reconciliation.index'
-import { Route as ShellFinanceReconciliationDateRouteImport } from './routes/_shell.finance.reconciliation.$date'
 import { Route as ShellFinanceRefundsIndexRouteImport } from './routes/_shell.finance.refunds.index'
-import { Route as ShellFinanceRefundsNewRouteImport } from './routes/_shell.finance.refunds.new'
 import { Route as ShellHousekeepingTasksIdRouteImport } from './routes/_shell.housekeeping.tasks.$id'
 
 const ShellRoute = ShellRouteImport.update({
@@ -119,11 +97,6 @@ const ShellCalendarRoute = ShellCalendarRouteImport.update({
   path: '/calendar',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellControlCentreRoute = ShellControlCentreRouteImport.update({
-  id: '/control-centre',
-  path: '/control-centre',
-  getParentRoute: () => ShellRoute,
-} as any)
 const ShellDesignRoute = ShellDesignRouteImport.update({
   id: '/design',
   path: '/design',
@@ -167,11 +140,6 @@ const ShellSettingsRoute = ShellSettingsRouteImport.update({
 const ShellAuditIndexRoute = ShellAuditIndexRouteImport.update({
   id: '/audit/',
   path: '/audit/',
-  getParentRoute: () => ShellRoute,
-} as any)
-const ShellAuditIdRoute = ShellAuditIdRouteImport.update({
-  id: '/audit/$id',
-  path: '/audit/$id',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellCashIndexRoute = ShellCashIndexRouteImport.update({
@@ -240,74 +208,6 @@ const ShellReservationsIdRoute = ShellReservationsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ShellReservationsRoute,
 } as any)
-const ShellSettingsIndexRoute = ShellSettingsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => ShellSettingsRoute,
-} as any)
-const ShellSettingsApprovalsRoute = ShellSettingsApprovalsRouteImport.update({
-  id: '/approvals',
-  path: '/approvals',
-  getParentRoute: () => ShellSettingsRoute,
-} as any)
-const ShellSettingsBusinessDayRoute =
-  ShellSettingsBusinessDayRouteImport.update({
-    id: '/business-day',
-    path: '/business-day',
-    getParentRoute: () => ShellSettingsRoute,
-  } as any)
-const ShellSettingsNotificationsRoute =
-  ShellSettingsNotificationsRouteImport.update({
-    id: '/notifications',
-    path: '/notifications',
-    getParentRoute: () => ShellSettingsRoute,
-  } as any)
-const ShellSettingsPaymentMethodsRoute =
-  ShellSettingsPaymentMethodsRouteImport.update({
-    id: '/payment-methods',
-    path: '/payment-methods',
-    getParentRoute: () => ShellSettingsRoute,
-  } as any)
-const ShellSettingsPoliciesRoute = ShellSettingsPoliciesRouteImport.update({
-  id: '/policies',
-  path: '/policies',
-  getParentRoute: () => ShellSettingsRoute,
-} as any)
-const ShellSettingsPropertyRoute = ShellSettingsPropertyRouteImport.update({
-  id: '/property',
-  path: '/property',
-  getParentRoute: () => ShellSettingsRoute,
-} as any)
-const ShellSettingsRatesRoute = ShellSettingsRatesRouteImport.update({
-  id: '/rates',
-  path: '/rates',
-  getParentRoute: () => ShellSettingsRoute,
-} as any)
-const ShellSettingsSecurityRoute = ShellSettingsSecurityRouteImport.update({
-  id: '/security',
-  path: '/security',
-  getParentRoute: () => ShellSettingsRoute,
-} as any)
-const ShellSettingsSourcesRoute = ShellSettingsSourcesRouteImport.update({
-  id: '/sources',
-  path: '/sources',
-  getParentRoute: () => ShellSettingsRoute,
-} as any)
-const ShellSettingsTaxesRoute = ShellSettingsTaxesRouteImport.update({
-  id: '/taxes',
-  path: '/taxes',
-  getParentRoute: () => ShellSettingsRoute,
-} as any)
-const ShellSettingsUnitTypesRoute = ShellSettingsUnitTypesRouteImport.update({
-  id: '/unit-types',
-  path: '/unit-types',
-  getParentRoute: () => ShellSettingsRoute,
-} as any)
-const ShellSettingsUnitsRoute = ShellSettingsUnitsRouteImport.update({
-  id: '/units',
-  path: '/units',
-  getParentRoute: () => ShellSettingsRoute,
-} as any)
 const ShellStaffIndexRoute = ShellStaffIndexRouteImport.update({
   id: '/staff/',
   path: '/staff/',
@@ -339,39 +239,10 @@ const ShellFinanceCreditNotesIndexRoute =
     path: '/credit-notes/',
     getParentRoute: () => ShellFinanceRoute,
   } as any)
-const ShellFinanceCreditNotesIdRoute =
-  ShellFinanceCreditNotesIdRouteImport.update({
-    id: '/credit-notes/$id',
-    path: '/credit-notes/$id',
-    getParentRoute: () => ShellFinanceRoute,
-  } as any)
 const ShellFinanceInvoicesIndexRoute =
   ShellFinanceInvoicesIndexRouteImport.update({
     id: '/invoices/',
     path: '/invoices/',
-    getParentRoute: () => ShellFinanceRoute,
-  } as any)
-const ShellFinanceInvoicesIdRoute = ShellFinanceInvoicesIdRouteImport.update({
-  id: '/invoices/$id',
-  path: '/invoices/$id',
-  getParentRoute: () => ShellFinanceRoute,
-} as any)
-const ShellFinancePaymentRequestsIndexRoute =
-  ShellFinancePaymentRequestsIndexRouteImport.update({
-    id: '/payment-requests/',
-    path: '/payment-requests/',
-    getParentRoute: () => ShellFinanceRoute,
-  } as any)
-const ShellFinancePaymentRequestsIdRoute =
-  ShellFinancePaymentRequestsIdRouteImport.update({
-    id: '/payment-requests/$id',
-    path: '/payment-requests/$id',
-    getParentRoute: () => ShellFinanceRoute,
-  } as any)
-const ShellFinancePaymentRequestsNewRoute =
-  ShellFinancePaymentRequestsNewRouteImport.update({
-    id: '/payment-requests/new',
-    path: '/payment-requests/new',
     getParentRoute: () => ShellFinanceRoute,
   } as any)
 const ShellFinancePaymentsIndexRoute =
@@ -391,23 +262,12 @@ const ShellFinanceReconciliationIndexRoute =
     path: '/reconciliation/',
     getParentRoute: () => ShellFinanceRoute,
   } as any)
-const ShellFinanceReconciliationDateRoute =
-  ShellFinanceReconciliationDateRouteImport.update({
-    id: '/reconciliation/$date',
-    path: '/reconciliation/$date',
-    getParentRoute: () => ShellFinanceRoute,
-  } as any)
 const ShellFinanceRefundsIndexRoute =
   ShellFinanceRefundsIndexRouteImport.update({
     id: '/refunds/',
     path: '/refunds/',
     getParentRoute: () => ShellFinanceRoute,
   } as any)
-const ShellFinanceRefundsNewRoute = ShellFinanceRefundsNewRouteImport.update({
-  id: '/refunds/new',
-  path: '/refunds/new',
-  getParentRoute: () => ShellFinanceRoute,
-} as any)
 const ShellHousekeepingTasksIdRoute =
   ShellHousekeepingTasksIdRouteImport.update({
     id: '/housekeeping/tasks/$id',
@@ -424,7 +284,6 @@ export interface FileRoutesByFullPath {
   '/$section': typeof ShellSectionRoute
   '/access-denied': typeof ShellAccessDeniedRoute
   '/calendar': typeof ShellCalendarRoute
-  '/control-centre': typeof ShellControlCentreRoute
   '/design': typeof ShellDesignRoute
   '/finance': typeof ShellFinanceRouteWithChildren
   '/front-desk': typeof ShellFrontDeskRoute
@@ -432,8 +291,7 @@ export interface FileRoutesByFullPath {
   '/night-audit': typeof ShellNightAuditRoute
   '/reports': typeof ShellReportsRoute
   '/reservations': typeof ShellReservationsRouteWithChildren
-  '/settings': typeof ShellSettingsRouteWithChildren
-  '/audit/$id': typeof ShellAuditIdRoute
+  '/settings': typeof ShellSettingsRoute
   '/cash/shifts': typeof ShellCashShiftsRoute
   '/finance/exceptions': typeof ShellFinanceExceptionsRoute
   '/finance/outstanding': typeof ShellFinanceOutstandingRoute
@@ -442,18 +300,6 @@ export interface FileRoutesByFullPath {
   '/maintenance/$id': typeof ShellMaintenanceIdRoute
   '/maintenance/new': typeof ShellMaintenanceNewRoute
   '/reservations/$id': typeof ShellReservationsIdRoute
-  '/settings/approvals': typeof ShellSettingsApprovalsRoute
-  '/settings/business-day': typeof ShellSettingsBusinessDayRoute
-  '/settings/notifications': typeof ShellSettingsNotificationsRoute
-  '/settings/payment-methods': typeof ShellSettingsPaymentMethodsRoute
-  '/settings/policies': typeof ShellSettingsPoliciesRoute
-  '/settings/property': typeof ShellSettingsPropertyRoute
-  '/settings/rates': typeof ShellSettingsRatesRoute
-  '/settings/security': typeof ShellSettingsSecurityRoute
-  '/settings/sources': typeof ShellSettingsSourcesRoute
-  '/settings/taxes': typeof ShellSettingsTaxesRoute
-  '/settings/unit-types': typeof ShellSettingsUnitTypesRoute
-  '/settings/units': typeof ShellSettingsUnitsRoute
   '/staff/$id': typeof ShellStaffIdRoute
   '/staff/invite': typeof ShellStaffInviteRoute
   '/units/$id': typeof ShellUnitsIdRoute
@@ -463,20 +309,12 @@ export interface FileRoutesByFullPath {
   '/housekeeping/': typeof ShellHousekeepingIndexRoute
   '/maintenance/': typeof ShellMaintenanceIndexRoute
   '/reservations/': typeof ShellReservationsIndexRoute
-  '/settings/': typeof ShellSettingsIndexRoute
   '/staff/': typeof ShellStaffIndexRoute
   '/units/': typeof ShellUnitsIndexRoute
-  '/finance/credit-notes/$id': typeof ShellFinanceCreditNotesIdRoute
-  '/finance/invoices/$id': typeof ShellFinanceInvoicesIdRoute
-  '/finance/payment-requests/$id': typeof ShellFinancePaymentRequestsIdRoute
-  '/finance/payment-requests/new': typeof ShellFinancePaymentRequestsNewRoute
   '/finance/payments/$id': typeof ShellFinancePaymentsIdRoute
-  '/finance/reconciliation/$date': typeof ShellFinanceReconciliationDateRoute
-  '/finance/refunds/new': typeof ShellFinanceRefundsNewRoute
   '/housekeeping/tasks/$id': typeof ShellHousekeepingTasksIdRoute
   '/finance/credit-notes/': typeof ShellFinanceCreditNotesIndexRoute
   '/finance/invoices/': typeof ShellFinanceInvoicesIndexRoute
-  '/finance/payment-requests/': typeof ShellFinancePaymentRequestsIndexRoute
   '/finance/payments/': typeof ShellFinancePaymentsIndexRoute
   '/finance/reconciliation/': typeof ShellFinanceReconciliationIndexRoute
   '/finance/refunds/': typeof ShellFinanceRefundsIndexRoute
@@ -489,14 +327,13 @@ export interface FileRoutesByTo {
   '/$section': typeof ShellSectionRoute
   '/access-denied': typeof ShellAccessDeniedRoute
   '/calendar': typeof ShellCalendarRoute
-  '/control-centre': typeof ShellControlCentreRoute
   '/design': typeof ShellDesignRoute
   '/front-desk': typeof ShellFrontDeskRoute
   '/guests': typeof ShellGuestsRoute
   '/night-audit': typeof ShellNightAuditRoute
   '/reports': typeof ShellReportsRoute
+  '/settings': typeof ShellSettingsRoute
   '/': typeof ShellIndexRoute
-  '/audit/$id': typeof ShellAuditIdRoute
   '/cash/shifts': typeof ShellCashShiftsRoute
   '/finance/exceptions': typeof ShellFinanceExceptionsRoute
   '/finance/outstanding': typeof ShellFinanceOutstandingRoute
@@ -505,18 +342,6 @@ export interface FileRoutesByTo {
   '/maintenance/$id': typeof ShellMaintenanceIdRoute
   '/maintenance/new': typeof ShellMaintenanceNewRoute
   '/reservations/$id': typeof ShellReservationsIdRoute
-  '/settings/approvals': typeof ShellSettingsApprovalsRoute
-  '/settings/business-day': typeof ShellSettingsBusinessDayRoute
-  '/settings/notifications': typeof ShellSettingsNotificationsRoute
-  '/settings/payment-methods': typeof ShellSettingsPaymentMethodsRoute
-  '/settings/policies': typeof ShellSettingsPoliciesRoute
-  '/settings/property': typeof ShellSettingsPropertyRoute
-  '/settings/rates': typeof ShellSettingsRatesRoute
-  '/settings/security': typeof ShellSettingsSecurityRoute
-  '/settings/sources': typeof ShellSettingsSourcesRoute
-  '/settings/taxes': typeof ShellSettingsTaxesRoute
-  '/settings/unit-types': typeof ShellSettingsUnitTypesRoute
-  '/settings/units': typeof ShellSettingsUnitsRoute
   '/staff/$id': typeof ShellStaffIdRoute
   '/staff/invite': typeof ShellStaffInviteRoute
   '/units/$id': typeof ShellUnitsIdRoute
@@ -526,20 +351,12 @@ export interface FileRoutesByTo {
   '/housekeeping': typeof ShellHousekeepingIndexRoute
   '/maintenance': typeof ShellMaintenanceIndexRoute
   '/reservations': typeof ShellReservationsIndexRoute
-  '/settings': typeof ShellSettingsIndexRoute
   '/staff': typeof ShellStaffIndexRoute
   '/units': typeof ShellUnitsIndexRoute
-  '/finance/credit-notes/$id': typeof ShellFinanceCreditNotesIdRoute
-  '/finance/invoices/$id': typeof ShellFinanceInvoicesIdRoute
-  '/finance/payment-requests/$id': typeof ShellFinancePaymentRequestsIdRoute
-  '/finance/payment-requests/new': typeof ShellFinancePaymentRequestsNewRoute
   '/finance/payments/$id': typeof ShellFinancePaymentsIdRoute
-  '/finance/reconciliation/$date': typeof ShellFinanceReconciliationDateRoute
-  '/finance/refunds/new': typeof ShellFinanceRefundsNewRoute
   '/housekeeping/tasks/$id': typeof ShellHousekeepingTasksIdRoute
   '/finance/credit-notes': typeof ShellFinanceCreditNotesIndexRoute
   '/finance/invoices': typeof ShellFinanceInvoicesIndexRoute
-  '/finance/payment-requests': typeof ShellFinancePaymentRequestsIndexRoute
   '/finance/payments': typeof ShellFinancePaymentsIndexRoute
   '/finance/reconciliation': typeof ShellFinanceReconciliationIndexRoute
   '/finance/refunds': typeof ShellFinanceRefundsIndexRoute
@@ -554,7 +371,6 @@ export interface FileRoutesById {
   '/_shell/$section': typeof ShellSectionRoute
   '/_shell/access-denied': typeof ShellAccessDeniedRoute
   '/_shell/calendar': typeof ShellCalendarRoute
-  '/_shell/control-centre': typeof ShellControlCentreRoute
   '/_shell/design': typeof ShellDesignRoute
   '/_shell/finance': typeof ShellFinanceRouteWithChildren
   '/_shell/front-desk': typeof ShellFrontDeskRoute
@@ -562,9 +378,8 @@ export interface FileRoutesById {
   '/_shell/night-audit': typeof ShellNightAuditRoute
   '/_shell/reports': typeof ShellReportsRoute
   '/_shell/reservations': typeof ShellReservationsRouteWithChildren
-  '/_shell/settings': typeof ShellSettingsRouteWithChildren
+  '/_shell/settings': typeof ShellSettingsRoute
   '/_shell/': typeof ShellIndexRoute
-  '/_shell/audit/$id': typeof ShellAuditIdRoute
   '/_shell/cash/shifts': typeof ShellCashShiftsRoute
   '/_shell/finance/exceptions': typeof ShellFinanceExceptionsRoute
   '/_shell/finance/outstanding': typeof ShellFinanceOutstandingRoute
@@ -573,18 +388,6 @@ export interface FileRoutesById {
   '/_shell/maintenance/$id': typeof ShellMaintenanceIdRoute
   '/_shell/maintenance/new': typeof ShellMaintenanceNewRoute
   '/_shell/reservations/$id': typeof ShellReservationsIdRoute
-  '/_shell/settings/approvals': typeof ShellSettingsApprovalsRoute
-  '/_shell/settings/business-day': typeof ShellSettingsBusinessDayRoute
-  '/_shell/settings/notifications': typeof ShellSettingsNotificationsRoute
-  '/_shell/settings/payment-methods': typeof ShellSettingsPaymentMethodsRoute
-  '/_shell/settings/policies': typeof ShellSettingsPoliciesRoute
-  '/_shell/settings/property': typeof ShellSettingsPropertyRoute
-  '/_shell/settings/rates': typeof ShellSettingsRatesRoute
-  '/_shell/settings/security': typeof ShellSettingsSecurityRoute
-  '/_shell/settings/sources': typeof ShellSettingsSourcesRoute
-  '/_shell/settings/taxes': typeof ShellSettingsTaxesRoute
-  '/_shell/settings/unit-types': typeof ShellSettingsUnitTypesRoute
-  '/_shell/settings/units': typeof ShellSettingsUnitsRoute
   '/_shell/staff/$id': typeof ShellStaffIdRoute
   '/_shell/staff/invite': typeof ShellStaffInviteRoute
   '/_shell/units/$id': typeof ShellUnitsIdRoute
@@ -594,20 +397,12 @@ export interface FileRoutesById {
   '/_shell/housekeeping/': typeof ShellHousekeepingIndexRoute
   '/_shell/maintenance/': typeof ShellMaintenanceIndexRoute
   '/_shell/reservations/': typeof ShellReservationsIndexRoute
-  '/_shell/settings/': typeof ShellSettingsIndexRoute
   '/_shell/staff/': typeof ShellStaffIndexRoute
   '/_shell/units/': typeof ShellUnitsIndexRoute
-  '/_shell/finance/credit-notes/$id': typeof ShellFinanceCreditNotesIdRoute
-  '/_shell/finance/invoices/$id': typeof ShellFinanceInvoicesIdRoute
-  '/_shell/finance/payment-requests/$id': typeof ShellFinancePaymentRequestsIdRoute
-  '/_shell/finance/payment-requests/new': typeof ShellFinancePaymentRequestsNewRoute
   '/_shell/finance/payments/$id': typeof ShellFinancePaymentsIdRoute
-  '/_shell/finance/reconciliation/$date': typeof ShellFinanceReconciliationDateRoute
-  '/_shell/finance/refunds/new': typeof ShellFinanceRefundsNewRoute
   '/_shell/housekeeping/tasks/$id': typeof ShellHousekeepingTasksIdRoute
   '/_shell/finance/credit-notes/': typeof ShellFinanceCreditNotesIndexRoute
   '/_shell/finance/invoices/': typeof ShellFinanceInvoicesIndexRoute
-  '/_shell/finance/payment-requests/': typeof ShellFinancePaymentRequestsIndexRoute
   '/_shell/finance/payments/': typeof ShellFinancePaymentsIndexRoute
   '/_shell/finance/reconciliation/': typeof ShellFinanceReconciliationIndexRoute
   '/_shell/finance/refunds/': typeof ShellFinanceRefundsIndexRoute
@@ -623,7 +418,6 @@ export interface FileRouteTypes {
     | '/$section'
     | '/access-denied'
     | '/calendar'
-    | '/control-centre'
     | '/design'
     | '/finance'
     | '/front-desk'
@@ -632,7 +426,6 @@ export interface FileRouteTypes {
     | '/reports'
     | '/reservations'
     | '/settings'
-    | '/audit/$id'
     | '/cash/shifts'
     | '/finance/exceptions'
     | '/finance/outstanding'
@@ -641,18 +434,6 @@ export interface FileRouteTypes {
     | '/maintenance/$id'
     | '/maintenance/new'
     | '/reservations/$id'
-    | '/settings/approvals'
-    | '/settings/business-day'
-    | '/settings/notifications'
-    | '/settings/payment-methods'
-    | '/settings/policies'
-    | '/settings/property'
-    | '/settings/rates'
-    | '/settings/security'
-    | '/settings/sources'
-    | '/settings/taxes'
-    | '/settings/unit-types'
-    | '/settings/units'
     | '/staff/$id'
     | '/staff/invite'
     | '/units/$id'
@@ -662,20 +443,12 @@ export interface FileRouteTypes {
     | '/housekeeping/'
     | '/maintenance/'
     | '/reservations/'
-    | '/settings/'
     | '/staff/'
     | '/units/'
-    | '/finance/credit-notes/$id'
-    | '/finance/invoices/$id'
-    | '/finance/payment-requests/$id'
-    | '/finance/payment-requests/new'
     | '/finance/payments/$id'
-    | '/finance/reconciliation/$date'
-    | '/finance/refunds/new'
     | '/housekeeping/tasks/$id'
     | '/finance/credit-notes/'
     | '/finance/invoices/'
-    | '/finance/payment-requests/'
     | '/finance/payments/'
     | '/finance/reconciliation/'
     | '/finance/refunds/'
@@ -688,14 +461,13 @@ export interface FileRouteTypes {
     | '/$section'
     | '/access-denied'
     | '/calendar'
-    | '/control-centre'
     | '/design'
     | '/front-desk'
     | '/guests'
     | '/night-audit'
     | '/reports'
+    | '/settings'
     | '/'
-    | '/audit/$id'
     | '/cash/shifts'
     | '/finance/exceptions'
     | '/finance/outstanding'
@@ -704,18 +476,6 @@ export interface FileRouteTypes {
     | '/maintenance/$id'
     | '/maintenance/new'
     | '/reservations/$id'
-    | '/settings/approvals'
-    | '/settings/business-day'
-    | '/settings/notifications'
-    | '/settings/payment-methods'
-    | '/settings/policies'
-    | '/settings/property'
-    | '/settings/rates'
-    | '/settings/security'
-    | '/settings/sources'
-    | '/settings/taxes'
-    | '/settings/unit-types'
-    | '/settings/units'
     | '/staff/$id'
     | '/staff/invite'
     | '/units/$id'
@@ -725,20 +485,12 @@ export interface FileRouteTypes {
     | '/housekeeping'
     | '/maintenance'
     | '/reservations'
-    | '/settings'
     | '/staff'
     | '/units'
-    | '/finance/credit-notes/$id'
-    | '/finance/invoices/$id'
-    | '/finance/payment-requests/$id'
-    | '/finance/payment-requests/new'
     | '/finance/payments/$id'
-    | '/finance/reconciliation/$date'
-    | '/finance/refunds/new'
     | '/housekeeping/tasks/$id'
     | '/finance/credit-notes'
     | '/finance/invoices'
-    | '/finance/payment-requests'
     | '/finance/payments'
     | '/finance/reconciliation'
     | '/finance/refunds'
@@ -752,7 +504,6 @@ export interface FileRouteTypes {
     | '/_shell/$section'
     | '/_shell/access-denied'
     | '/_shell/calendar'
-    | '/_shell/control-centre'
     | '/_shell/design'
     | '/_shell/finance'
     | '/_shell/front-desk'
@@ -762,7 +513,6 @@ export interface FileRouteTypes {
     | '/_shell/reservations'
     | '/_shell/settings'
     | '/_shell/'
-    | '/_shell/audit/$id'
     | '/_shell/cash/shifts'
     | '/_shell/finance/exceptions'
     | '/_shell/finance/outstanding'
@@ -771,18 +521,6 @@ export interface FileRouteTypes {
     | '/_shell/maintenance/$id'
     | '/_shell/maintenance/new'
     | '/_shell/reservations/$id'
-    | '/_shell/settings/approvals'
-    | '/_shell/settings/business-day'
-    | '/_shell/settings/notifications'
-    | '/_shell/settings/payment-methods'
-    | '/_shell/settings/policies'
-    | '/_shell/settings/property'
-    | '/_shell/settings/rates'
-    | '/_shell/settings/security'
-    | '/_shell/settings/sources'
-    | '/_shell/settings/taxes'
-    | '/_shell/settings/unit-types'
-    | '/_shell/settings/units'
     | '/_shell/staff/$id'
     | '/_shell/staff/invite'
     | '/_shell/units/$id'
@@ -792,20 +530,12 @@ export interface FileRouteTypes {
     | '/_shell/housekeeping/'
     | '/_shell/maintenance/'
     | '/_shell/reservations/'
-    | '/_shell/settings/'
     | '/_shell/staff/'
     | '/_shell/units/'
-    | '/_shell/finance/credit-notes/$id'
-    | '/_shell/finance/invoices/$id'
-    | '/_shell/finance/payment-requests/$id'
-    | '/_shell/finance/payment-requests/new'
     | '/_shell/finance/payments/$id'
-    | '/_shell/finance/reconciliation/$date'
-    | '/_shell/finance/refunds/new'
     | '/_shell/housekeeping/tasks/$id'
     | '/_shell/finance/credit-notes/'
     | '/_shell/finance/invoices/'
-    | '/_shell/finance/payment-requests/'
     | '/_shell/finance/payments/'
     | '/_shell/finance/reconciliation/'
     | '/_shell/finance/refunds/'
@@ -884,13 +614,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellCalendarRouteImport
       parentRoute: typeof ShellRoute
     }
-    '/_shell/control-centre': {
-      id: '/_shell/control-centre'
-      path: '/control-centre'
-      fullPath: '/control-centre'
-      preLoaderRoute: typeof ShellControlCentreRouteImport
-      parentRoute: typeof ShellRoute
-    }
     '/_shell/design': {
       id: '/_shell/design'
       path: '/design'
@@ -952,13 +675,6 @@ declare module '@tanstack/react-router' {
       path: '/audit'
       fullPath: '/audit/'
       preLoaderRoute: typeof ShellAuditIndexRouteImport
-      parentRoute: typeof ShellRoute
-    }
-    '/_shell/audit/$id': {
-      id: '/_shell/audit/$id'
-      path: '/audit/$id'
-      fullPath: '/audit/$id'
-      preLoaderRoute: typeof ShellAuditIdRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/cash/': {
@@ -1052,97 +768,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellReservationsIdRouteImport
       parentRoute: typeof ShellReservationsRoute
     }
-    '/_shell/settings/': {
-      id: '/_shell/settings/'
-      path: '/'
-      fullPath: '/settings/'
-      preLoaderRoute: typeof ShellSettingsIndexRouteImport
-      parentRoute: typeof ShellSettingsRoute
-    }
-    '/_shell/settings/approvals': {
-      id: '/_shell/settings/approvals'
-      path: '/approvals'
-      fullPath: '/settings/approvals'
-      preLoaderRoute: typeof ShellSettingsApprovalsRouteImport
-      parentRoute: typeof ShellSettingsRoute
-    }
-    '/_shell/settings/business-day': {
-      id: '/_shell/settings/business-day'
-      path: '/business-day'
-      fullPath: '/settings/business-day'
-      preLoaderRoute: typeof ShellSettingsBusinessDayRouteImport
-      parentRoute: typeof ShellSettingsRoute
-    }
-    '/_shell/settings/notifications': {
-      id: '/_shell/settings/notifications'
-      path: '/notifications'
-      fullPath: '/settings/notifications'
-      preLoaderRoute: typeof ShellSettingsNotificationsRouteImport
-      parentRoute: typeof ShellSettingsRoute
-    }
-    '/_shell/settings/payment-methods': {
-      id: '/_shell/settings/payment-methods'
-      path: '/payment-methods'
-      fullPath: '/settings/payment-methods'
-      preLoaderRoute: typeof ShellSettingsPaymentMethodsRouteImport
-      parentRoute: typeof ShellSettingsRoute
-    }
-    '/_shell/settings/policies': {
-      id: '/_shell/settings/policies'
-      path: '/policies'
-      fullPath: '/settings/policies'
-      preLoaderRoute: typeof ShellSettingsPoliciesRouteImport
-      parentRoute: typeof ShellSettingsRoute
-    }
-    '/_shell/settings/property': {
-      id: '/_shell/settings/property'
-      path: '/property'
-      fullPath: '/settings/property'
-      preLoaderRoute: typeof ShellSettingsPropertyRouteImport
-      parentRoute: typeof ShellSettingsRoute
-    }
-    '/_shell/settings/rates': {
-      id: '/_shell/settings/rates'
-      path: '/rates'
-      fullPath: '/settings/rates'
-      preLoaderRoute: typeof ShellSettingsRatesRouteImport
-      parentRoute: typeof ShellSettingsRoute
-    }
-    '/_shell/settings/security': {
-      id: '/_shell/settings/security'
-      path: '/security'
-      fullPath: '/settings/security'
-      preLoaderRoute: typeof ShellSettingsSecurityRouteImport
-      parentRoute: typeof ShellSettingsRoute
-    }
-    '/_shell/settings/sources': {
-      id: '/_shell/settings/sources'
-      path: '/sources'
-      fullPath: '/settings/sources'
-      preLoaderRoute: typeof ShellSettingsSourcesRouteImport
-      parentRoute: typeof ShellSettingsRoute
-    }
-    '/_shell/settings/taxes': {
-      id: '/_shell/settings/taxes'
-      path: '/taxes'
-      fullPath: '/settings/taxes'
-      preLoaderRoute: typeof ShellSettingsTaxesRouteImport
-      parentRoute: typeof ShellSettingsRoute
-    }
-    '/_shell/settings/unit-types': {
-      id: '/_shell/settings/unit-types'
-      path: '/unit-types'
-      fullPath: '/settings/unit-types'
-      preLoaderRoute: typeof ShellSettingsUnitTypesRouteImport
-      parentRoute: typeof ShellSettingsRoute
-    }
-    '/_shell/settings/units': {
-      id: '/_shell/settings/units'
-      path: '/units'
-      fullPath: '/settings/units'
-      preLoaderRoute: typeof ShellSettingsUnitsRouteImport
-      parentRoute: typeof ShellSettingsRoute
-    }
     '/_shell/staff/': {
       id: '/_shell/staff/'
       path: '/staff'
@@ -1185,46 +810,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellFinanceCreditNotesIndexRouteImport
       parentRoute: typeof ShellFinanceRoute
     }
-    '/_shell/finance/credit-notes/$id': {
-      id: '/_shell/finance/credit-notes/$id'
-      path: '/credit-notes/$id'
-      fullPath: '/finance/credit-notes/$id'
-      preLoaderRoute: typeof ShellFinanceCreditNotesIdRouteImport
-      parentRoute: typeof ShellFinanceRoute
-    }
     '/_shell/finance/invoices/': {
       id: '/_shell/finance/invoices/'
       path: '/invoices'
       fullPath: '/finance/invoices/'
       preLoaderRoute: typeof ShellFinanceInvoicesIndexRouteImport
-      parentRoute: typeof ShellFinanceRoute
-    }
-    '/_shell/finance/invoices/$id': {
-      id: '/_shell/finance/invoices/$id'
-      path: '/invoices/$id'
-      fullPath: '/finance/invoices/$id'
-      preLoaderRoute: typeof ShellFinanceInvoicesIdRouteImport
-      parentRoute: typeof ShellFinanceRoute
-    }
-    '/_shell/finance/payment-requests/': {
-      id: '/_shell/finance/payment-requests/'
-      path: '/payment-requests'
-      fullPath: '/finance/payment-requests/'
-      preLoaderRoute: typeof ShellFinancePaymentRequestsIndexRouteImport
-      parentRoute: typeof ShellFinanceRoute
-    }
-    '/_shell/finance/payment-requests/$id': {
-      id: '/_shell/finance/payment-requests/$id'
-      path: '/payment-requests/$id'
-      fullPath: '/finance/payment-requests/$id'
-      preLoaderRoute: typeof ShellFinancePaymentRequestsIdRouteImport
-      parentRoute: typeof ShellFinanceRoute
-    }
-    '/_shell/finance/payment-requests/new': {
-      id: '/_shell/finance/payment-requests/new'
-      path: '/payment-requests/new'
-      fullPath: '/finance/payment-requests/new'
-      preLoaderRoute: typeof ShellFinancePaymentRequestsNewRouteImport
       parentRoute: typeof ShellFinanceRoute
     }
     '/_shell/finance/payments/': {
@@ -1248,25 +838,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellFinanceReconciliationIndexRouteImport
       parentRoute: typeof ShellFinanceRoute
     }
-    '/_shell/finance/reconciliation/$date': {
-      id: '/_shell/finance/reconciliation/$date'
-      path: '/reconciliation/$date'
-      fullPath: '/finance/reconciliation/$date'
-      preLoaderRoute: typeof ShellFinanceReconciliationDateRouteImport
-      parentRoute: typeof ShellFinanceRoute
-    }
     '/_shell/finance/refunds/': {
       id: '/_shell/finance/refunds/'
       path: '/refunds'
       fullPath: '/finance/refunds/'
       preLoaderRoute: typeof ShellFinanceRefundsIndexRouteImport
-      parentRoute: typeof ShellFinanceRoute
-    }
-    '/_shell/finance/refunds/new': {
-      id: '/_shell/finance/refunds/new'
-      path: '/refunds/new'
-      fullPath: '/finance/refunds/new'
-      preLoaderRoute: typeof ShellFinanceRefundsNewRouteImport
       parentRoute: typeof ShellFinanceRoute
     }
     '/_shell/housekeeping/tasks/$id': {
@@ -1283,16 +859,9 @@ interface ShellFinanceRouteChildren {
   ShellFinanceExceptionsRoute: typeof ShellFinanceExceptionsRoute
   ShellFinanceOutstandingRoute: typeof ShellFinanceOutstandingRoute
   ShellFinanceIndexRoute: typeof ShellFinanceIndexRoute
-  ShellFinanceCreditNotesIdRoute: typeof ShellFinanceCreditNotesIdRoute
-  ShellFinanceInvoicesIdRoute: typeof ShellFinanceInvoicesIdRoute
-  ShellFinancePaymentRequestsIdRoute: typeof ShellFinancePaymentRequestsIdRoute
-  ShellFinancePaymentRequestsNewRoute: typeof ShellFinancePaymentRequestsNewRoute
   ShellFinancePaymentsIdRoute: typeof ShellFinancePaymentsIdRoute
-  ShellFinanceReconciliationDateRoute: typeof ShellFinanceReconciliationDateRoute
-  ShellFinanceRefundsNewRoute: typeof ShellFinanceRefundsNewRoute
   ShellFinanceCreditNotesIndexRoute: typeof ShellFinanceCreditNotesIndexRoute
   ShellFinanceInvoicesIndexRoute: typeof ShellFinanceInvoicesIndexRoute
-  ShellFinancePaymentRequestsIndexRoute: typeof ShellFinancePaymentRequestsIndexRoute
   ShellFinancePaymentsIndexRoute: typeof ShellFinancePaymentsIndexRoute
   ShellFinanceReconciliationIndexRoute: typeof ShellFinanceReconciliationIndexRoute
   ShellFinanceRefundsIndexRoute: typeof ShellFinanceRefundsIndexRoute
@@ -1302,16 +871,9 @@ const ShellFinanceRouteChildren: ShellFinanceRouteChildren = {
   ShellFinanceExceptionsRoute: ShellFinanceExceptionsRoute,
   ShellFinanceOutstandingRoute: ShellFinanceOutstandingRoute,
   ShellFinanceIndexRoute: ShellFinanceIndexRoute,
-  ShellFinanceCreditNotesIdRoute: ShellFinanceCreditNotesIdRoute,
-  ShellFinanceInvoicesIdRoute: ShellFinanceInvoicesIdRoute,
-  ShellFinancePaymentRequestsIdRoute: ShellFinancePaymentRequestsIdRoute,
-  ShellFinancePaymentRequestsNewRoute: ShellFinancePaymentRequestsNewRoute,
   ShellFinancePaymentsIdRoute: ShellFinancePaymentsIdRoute,
-  ShellFinanceReconciliationDateRoute: ShellFinanceReconciliationDateRoute,
-  ShellFinanceRefundsNewRoute: ShellFinanceRefundsNewRoute,
   ShellFinanceCreditNotesIndexRoute: ShellFinanceCreditNotesIndexRoute,
   ShellFinanceInvoicesIndexRoute: ShellFinanceInvoicesIndexRoute,
-  ShellFinancePaymentRequestsIndexRoute: ShellFinancePaymentRequestsIndexRoute,
   ShellFinancePaymentsIndexRoute: ShellFinancePaymentsIndexRoute,
   ShellFinanceReconciliationIndexRoute: ShellFinanceReconciliationIndexRoute,
   ShellFinanceRefundsIndexRoute: ShellFinanceRefundsIndexRoute,
@@ -1334,47 +896,10 @@ const ShellReservationsRouteChildren: ShellReservationsRouteChildren = {
 const ShellReservationsRouteWithChildren =
   ShellReservationsRoute._addFileChildren(ShellReservationsRouteChildren)
 
-interface ShellSettingsRouteChildren {
-  ShellSettingsApprovalsRoute: typeof ShellSettingsApprovalsRoute
-  ShellSettingsBusinessDayRoute: typeof ShellSettingsBusinessDayRoute
-  ShellSettingsNotificationsRoute: typeof ShellSettingsNotificationsRoute
-  ShellSettingsPaymentMethodsRoute: typeof ShellSettingsPaymentMethodsRoute
-  ShellSettingsPoliciesRoute: typeof ShellSettingsPoliciesRoute
-  ShellSettingsPropertyRoute: typeof ShellSettingsPropertyRoute
-  ShellSettingsRatesRoute: typeof ShellSettingsRatesRoute
-  ShellSettingsSecurityRoute: typeof ShellSettingsSecurityRoute
-  ShellSettingsSourcesRoute: typeof ShellSettingsSourcesRoute
-  ShellSettingsTaxesRoute: typeof ShellSettingsTaxesRoute
-  ShellSettingsUnitTypesRoute: typeof ShellSettingsUnitTypesRoute
-  ShellSettingsUnitsRoute: typeof ShellSettingsUnitsRoute
-  ShellSettingsIndexRoute: typeof ShellSettingsIndexRoute
-}
-
-const ShellSettingsRouteChildren: ShellSettingsRouteChildren = {
-  ShellSettingsApprovalsRoute: ShellSettingsApprovalsRoute,
-  ShellSettingsBusinessDayRoute: ShellSettingsBusinessDayRoute,
-  ShellSettingsNotificationsRoute: ShellSettingsNotificationsRoute,
-  ShellSettingsPaymentMethodsRoute: ShellSettingsPaymentMethodsRoute,
-  ShellSettingsPoliciesRoute: ShellSettingsPoliciesRoute,
-  ShellSettingsPropertyRoute: ShellSettingsPropertyRoute,
-  ShellSettingsRatesRoute: ShellSettingsRatesRoute,
-  ShellSettingsSecurityRoute: ShellSettingsSecurityRoute,
-  ShellSettingsSourcesRoute: ShellSettingsSourcesRoute,
-  ShellSettingsTaxesRoute: ShellSettingsTaxesRoute,
-  ShellSettingsUnitTypesRoute: ShellSettingsUnitTypesRoute,
-  ShellSettingsUnitsRoute: ShellSettingsUnitsRoute,
-  ShellSettingsIndexRoute: ShellSettingsIndexRoute,
-}
-
-const ShellSettingsRouteWithChildren = ShellSettingsRoute._addFileChildren(
-  ShellSettingsRouteChildren,
-)
-
 interface ShellRouteChildren {
   ShellSectionRoute: typeof ShellSectionRoute
   ShellAccessDeniedRoute: typeof ShellAccessDeniedRoute
   ShellCalendarRoute: typeof ShellCalendarRoute
-  ShellControlCentreRoute: typeof ShellControlCentreRoute
   ShellDesignRoute: typeof ShellDesignRoute
   ShellFinanceRoute: typeof ShellFinanceRouteWithChildren
   ShellFrontDeskRoute: typeof ShellFrontDeskRoute
@@ -1382,9 +907,8 @@ interface ShellRouteChildren {
   ShellNightAuditRoute: typeof ShellNightAuditRoute
   ShellReportsRoute: typeof ShellReportsRoute
   ShellReservationsRoute: typeof ShellReservationsRouteWithChildren
-  ShellSettingsRoute: typeof ShellSettingsRouteWithChildren
+  ShellSettingsRoute: typeof ShellSettingsRoute
   ShellIndexRoute: typeof ShellIndexRoute
-  ShellAuditIdRoute: typeof ShellAuditIdRoute
   ShellCashShiftsRoute: typeof ShellCashShiftsRoute
   ShellGuestsIdRoute: typeof ShellGuestsIdRoute
   ShellHousekeepingMyTasksRoute: typeof ShellHousekeepingMyTasksRoute
@@ -1406,7 +930,6 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellSectionRoute: ShellSectionRoute,
   ShellAccessDeniedRoute: ShellAccessDeniedRoute,
   ShellCalendarRoute: ShellCalendarRoute,
-  ShellControlCentreRoute: ShellControlCentreRoute,
   ShellDesignRoute: ShellDesignRoute,
   ShellFinanceRoute: ShellFinanceRouteWithChildren,
   ShellFrontDeskRoute: ShellFrontDeskRoute,
@@ -1414,9 +937,8 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellNightAuditRoute: ShellNightAuditRoute,
   ShellReportsRoute: ShellReportsRoute,
   ShellReservationsRoute: ShellReservationsRouteWithChildren,
-  ShellSettingsRoute: ShellSettingsRouteWithChildren,
+  ShellSettingsRoute: ShellSettingsRoute,
   ShellIndexRoute: ShellIndexRoute,
-  ShellAuditIdRoute: ShellAuditIdRoute,
   ShellCashShiftsRoute: ShellCashShiftsRoute,
   ShellGuestsIdRoute: ShellGuestsIdRoute,
   ShellHousekeepingMyTasksRoute: ShellHousekeepingMyTasksRoute,

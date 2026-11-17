@@ -39,7 +39,7 @@ A system built for a small Ghanaian short-stay inn run by a small team: simple e
 
 ## Capabilities and Constraints
 
-- Stack: TanStack Start + React + Tailwind v4 + shadcn on Supabase (auth, Postgres with row-level security, Edge Functions), deployed on Vercel. Repo also syncs with Lovable.
+- Stack: TanStack Start + React + Tailwind v4 + shadcn on Supabase (auth, Postgres with row-level security, Edge Functions), deployed on Vercel.
 - Built: real sign-in, roles (several per person), two-step sign-in for owner/manager/finance, staff invites and removal, permanent audit log, check-in/checkout and payment confirmation as atomic server functions, checkout with a recorded reason for any balance owed, maintenance issues.
 - Rules enforced on the server, not just hidden in the UI: no deletes, money changes only through server functions, read-back before money moves.
 - English only at launch.
