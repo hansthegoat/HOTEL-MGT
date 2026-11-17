@@ -8,15 +8,11 @@ import {
   Sparkles,
   Wrench,
   Wallet,
-  BarChart3,
-  Settings,
-  ShieldCheck,
   type LucideIcon,
-  ShieldAlert,
   Moon,
 } from "lucide-react";
 import { getStaff } from "@/lib/auth";
-import type { Role } from "@/lib/operations";
+import { canVisitAny, type Role } from "@/lib/operations";
 
 export interface NavItem {
   title: string;
@@ -33,14 +29,10 @@ export const navItems: NavItem[] = [
   { title: "Housekeeping", to: "/housekeeping", icon: Sparkles, built: true },
   { title: "Maintenance", to: "/maintenance", icon: Wrench, built: true },
   { title: "Bookings", to: "/reservations", icon: BookOpen },
-  { title: "Finance", to: "/finance", icon: Wallet, built: true },
+  { title: "Finance", to: "/finance/payments", icon: Wallet, built: true },
   { title: "Guests", to: "/guests", icon: Users },
-  { title: "Reports", to: "/reports", icon: BarChart3 },
-  { title: "Settings", to: "/settings", icon: Settings },
   { title: "Staff & Access", to: "/staff", icon: Users, built: true },
-  { title: "Audit Log", to: "/audit", icon: ShieldCheck, built: true },
-  { title: "Night Audit", to: "/night-audit", icon: Moon }, // Import Moon from lucide-react
-  { title: "Control Centre", to: "/control-centre", icon: ShieldAlert }, // Import ShieldAlert from lucide-react
+  { title: "Night Audit", to: "/night-audit", icon: Moon },
 ];
 /** Navigation for front-line roles; a person with several of them sees the combined list. */
 function frontLineNav(role: Role): NavItem[] {
@@ -49,7 +41,6 @@ function frontLineNav(role: Role): NavItem[] {
       { title: "Today", to: "/front-desk", icon: ConciergeBell },
       { title: "Bookings", to: "/reservations", icon: BookOpen },
       { title: "Guests", to: "/guests", icon: Users, built: true },
-      { title: "Payment Requests", to: "/finance/payment-requests", icon: Wallet },
     ];
   if (role === "Housekeeping")
     return [
@@ -73,11 +64,7 @@ export function staffNav(): NavItem[] {
     for (const r of roles) for (const item of frontLineNav(r)) merged.set(item.to, item);
     return [...merged.values()];
   }
-  return navItems.filter(
-    (item) =>
-      (item.to !== "/settings" || role === "Owner") &&
-      (!["/guests", "/reports"].includes(item.to) || role !== "Finance/Admin"),
-  );
+  return navItems.filter((item) => canVisitAny(roles, item.to));
 }
 
 export function titleForPath(path: string) {
