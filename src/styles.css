@@ -21,11 +21,11 @@
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --radius-sm: 4px;
   --radius-md: 6px;   /* buttons */
-  --radius-lg: 8px;   /* cards */
-  --radius-xl: 10px;  /* modals */
-  --radius-2xl: 12px; /* large surfaces */
-  --shadow-sm: 0 1px 2px rgba(20, 15, 10, 0.04);
-  --shadow-md: 0 4px 16px rgba(20, 15, 10, 0.06), 0 1px 2px rgba(20, 15, 10, 0.04);
+  --radius-lg: 10px;  /* buttons, inputs */
+  --radius-xl: 16px;  /* cards */
+  --radius-2xl: 20px; /* banners, large surfaces */
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04), 0 4px 14px rgba(17, 24, 39, 0.04);
+  --shadow-md: 0 2px 4px rgba(17, 24, 39, 0.04), 0 12px 32px rgba(17, 24, 39, 0.08);
   --shadow: var(--shadow-sm);
   --shadow-lg: var(--shadow-md);
   --color-background: var(--background);
@@ -71,50 +71,50 @@
 }
 
 :root {
-  /* Breeze block (Accra tropical modernism). Maroon lives ONLY in the logo.
-     Roles: verdigris = shell + go; sun-ochre = "you are here" marks and "just changed" (fills only,
-     ochre-ink for text); guest blue; fault red; sand = waiting for a check. */
-  --limestone: #eceeed;
-  --shell: #0d3b39;
-  --shell-2: #124a47;
-  --verd: #0f6b60;           /* go: buttons, ready, paid. 6.4:1 with white */
-  --verd-hover: #0b5950;
-  --ochre: #d88518;          /* marks and highlights only, never text on white */
-  --ochre-ink: #94570a;      /* ochre words: 5.3:1 on white */
-  --ochre-tint: #fbf0dc;     /* "just changed" ground */
-  --guest: #2e5aa3;
-  --sand: #7d6a40;
+  /* Navy and gold (the owner's chosen reference). Maroon lives ONLY in the logo.
+     Roles: navy = shell; gold = "you are here" and "just changed" (fills only, gold-ink for words);
+     green = go / ready / paid; blue = a guest is in; purple = waiting for a check; red = problems. */
+  --limestone: #f4f5f9;
+  --shell: #131a2c;
+  --shell-2: #1c2540;
+  --verd: #1d8558;           /* go: buttons, ready, paid. 6.4:1 with white */
+  --verd-hover: #176c48;
+  --ochre: #d4a24c;          /* marks and highlights only, never text on white */
+  --ochre-ink: #85601a;      /* ochre words: 5.3:1 on white */
+  --ochre-tint: #fbf3e2;     /* "just changed" ground */
+  --guest: #3b5bdb;
+  --sand: #7653c1;
 
   --background: var(--limestone);
-  --foreground: #132220;
+  --foreground: #151a2a;
   --card: #ffffff;
   --primary: var(--verd);
   --primary-foreground: #ffffff;
   --primary-hover: var(--verd-hover);
-  --muted-foreground: #4e5c5a;
-  --subtle: #6b7876;
-  --border: #d8dfdc;
-  --input: #c9d3cf;
-  --hover: #e3e8e6;
+  --muted-foreground: #5a6072;
+  --subtle: #7a8093;
+  --border: #e5e8ef;
+  --input: #d6dbe5;
+  --hover: #eef0f5;
   --sidebar: var(--shell);
-  --skeleton: #dfe5e2;
-  --scrim: rgb(13 34 32 / 0.45);
-  --accent: #0f5e56;
+  --skeleton: #e8ebf2;
+  --scrim: rgb(15 20 35 / 0.45);
+  --accent: #2b3a67;
   --accent-foreground: #ffffff;
   --success: var(--verd);
   --warning: var(--ochre-ink);
-  --danger: #b4321f;
+  --danger: #c53030;
   --info: var(--guest);
   --print-paper: var(--card);
   --print-ink: var(--foreground);
 
   /* Legacy names kept so existing screens follow the new world until each is redesigned */
   --brand-maroon: var(--shell);
-  --brand-maroon-deep: #082a28;
-  --brand-green: #1e8a6e;
+  --brand-maroon-deep: #0b1020;
+  --brand-green: #2fa36b;
   --brand-green-ink: var(--verd);
   --brand-cream: #ffffff;
-  --brand-grey: #b5c1bd;
+  --brand-grey: #c5cad6;
   --comb: var(--brand-grey);
   color-scheme: light;
 }
@@ -124,18 +124,17 @@
   color-scheme: light;
 }
 
-/* The verdigris shell (top bar, phone header): light-on-dark tokens, faint louvre light */
+/* The navy shell (sidebar, phone header): light-on-dark tokens */
 .surface-brand {
   --foreground: #f1f6f5;
-  --muted-foreground: #b3cac6;
-  --subtle: #93aeaa;
+  --muted-foreground: #a9b1c7;
+  --subtle: #8a93ad;
   --hover: rgb(255 255 255 / 0.08);
   --border: rgb(255 255 255 / 0.14);
   --accent: #ffffff;
   --card: rgb(255 255 255 / 0.07);
-  --ring-on-brand: #f3c879;
+  --ring-on-brand: #e7c27e;
   background-color: var(--shell);
-  background-image: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.035) 0 2px, transparent 2px 22px);
   color: var(--foreground);
 }
 
@@ -238,7 +237,7 @@
     font-feature-settings: "kern" 1;
   }
   h1, h2, h3 { text-wrap: balance; }
-  .font-serif, .font-display { font-family: var(--font-display); font-stretch: 112%; letter-spacing: -0.01em; font-variant-numeric: lining-nums; }
+  .font-serif, .font-display { font-family: var(--font-display); font-stretch: 100%; letter-spacing: -0.015em; font-variant-numeric: lining-nums; }
   input, textarea { caret-color: var(--brand-maroon); }
   :focus { outline: none; }
   :focus-visible {

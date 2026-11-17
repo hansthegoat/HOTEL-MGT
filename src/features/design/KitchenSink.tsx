@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { ChevronDown, Inbox, LogIn, Search } from "lucide-react";
+import { BedDouble, CalendarPlus, ChevronDown, ConciergeBell, CreditCard, DoorOpen, Inbox, LogIn, Search, TriangleAlert, Wallet } from "lucide-react";
+import { Panel, QuickAction, RoomStatusRing, StatCard, WelcomeBanner } from "@/components/dashboard/Dashboard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -42,13 +43,13 @@ function Block({ title, note, children }: { title: string; note?: string; childr
 const swatches: [string, string, string][] = [
   ["Limestone", "var(--limestone)", "Page ground"],
   ["White", "#ffffff", "Work surfaces"],
-  ["Shell", "var(--shell)", "Top bar, phone header"],
-  ["Verdigris", "var(--verd)", "Go: buttons, ready, paid"],
-  ["Sun-ochre", "var(--ochre)", "You are here, just changed"],
-  ["Ochre ink", "var(--ochre-ink)", "Work-to-do words"],
+  ["Navy", "var(--shell)", "Sidebar, phone header"],
+  ["Green", "var(--verd)", "Go: buttons, ready, paid"],
+  ["Gold", "var(--ochre)", "You are here, just changed"],
+  ["Gold ink", "var(--ochre-ink)", "Work-to-do words"],
   ["Guest blue", "var(--guest)", "A guest is in"],
   ["Fault red", "var(--danger)", "Problems only"],
-  ["Sand", "var(--sand)", "Waiting for a check"],
+  ["Purple", "var(--sand)", "Waiting for a check"],
   ["Ink", "var(--foreground)", "Text"],
 ];
 
@@ -71,7 +72,7 @@ export function KitchenSink() {
         <div>
           <h1 className="font-display text-[38px] leading-none font-extrabold tracking-[-0.025em]">Design system</h1>
           <p className="mt-2 max-w-[60ch] text-[15px] text-muted-foreground">
-            Breeze block: every colour, type size, control and motion the staff app will use. Sample data only.
+            Navy and gold: every colour, type size, control and motion the staff app will use. Sample data only.
           </p>
         </div>
         <div className="flex items-center gap-3 rounded-xl bg-card p-3 pr-4 shadow-sm ring-1 ring-border">
@@ -82,6 +83,50 @@ export function KitchenSink() {
           </div>
         </div>
       </header>
+
+      <Block title="Overview, as owner and manager will see it" note="Laid out like the reference: welcome banner, the day's numbers, room status, quick actions and recent bookings. The photo is a stand-in until real photos of the inn arrive.">
+        <div className="grid gap-5">
+          <WelcomeBanner name="Esi" line="Here's what's happening at Megalos Charis Inn today." />
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard icon={BedDouble} tone="green" value="8 of 12" label="Rooms taken tonight" note="4 free to sell" noteTone="good" />
+            <StatCard icon={ConciergeBell} tone="blue" value="3 · 3" label="Arriving · leaving" note="1 guest is late leaving" noteTone="bad" />
+            <StatCard icon={Wallet} tone="gold" value="GH₵ 2,450" label="Taken today" note="MoMo 1,800 · cash 650" />
+            <StatCard icon={CreditCard} tone="red" value="GH₵ 950" label="Still owed" note="2 guests" noteTone="bad" />
+          </div>
+          <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
+            <Panel title="Recent bookings" icon={CalendarPlus} action={<Button variant="link">View all</Button>}>
+              <div className="overflow-hidden rounded-xl ring-1 ring-border">
+                <div className="grid grid-cols-[1.4fr_1fr_0.8fr_112px] gap-3 bg-hover px-4 py-2.5 text-[13px] font-semibold text-muted-foreground">
+                  <span>Guest</span><span>Room</span><span>Arrives</span><span className="text-right">Status</span>
+                </div>
+                {[
+                  ["Ama Serwaa", "Room 302", "18 Nov", "In", "guest"],
+                  ["Kofi Mensah", "Room 103", "19 Nov", "Booked", "ready"],
+                  ["Abena Owusu", "Apt A", "19 Nov", "Booked", "ready"],
+                ].map(([g, r, d, st, tone]) => (
+                  <div key={g} className="grid grid-cols-[1.4fr_1fr_0.8fr_112px] items-center gap-3 border-t border-border px-4 py-3 text-[15px]">
+                    <b className="font-semibold">{g}</b><span>{r}</span><span className="num">{d}</span>
+                    <span className={cn("justify-self-end rounded-full px-2.5 py-1 text-[12.5px] font-bold", tone === "guest" ? "bg-[#e7ecfc] text-[var(--guest)]" : "bg-[#e3f4ec] text-[var(--verd)]")}>{st === "In" ? "Checked in" : st}</span>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+            <div className="grid gap-5">
+              <Panel title="Room status" icon={BedDouble}>
+                <RoomStatusRing counts={{ guest: 8, ready: 2, dirty: 1, blocked: 1 }} />
+              </Panel>
+            </div>
+          </div>
+          <Panel title="Quick actions">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <QuickAction icon={CalendarPlus} tone="gold" label="New booking" to="/reservations" />
+              <QuickAction icon={DoorOpen} tone="purple" label="Walk-in" to="/reservations" />
+              <QuickAction icon={Wallet} tone="green" label="Take payment" to="/finance/payments" />
+              <QuickAction icon={TriangleAlert} tone="blue" label="Report a fault" to="/maintenance/new" />
+            </div>
+          </Panel>
+        </div>
+      </Block>
 
       <Block title="Colour" note="Each colour has one job. Problems are the only red; ochre marks where you are and what just changed.">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
