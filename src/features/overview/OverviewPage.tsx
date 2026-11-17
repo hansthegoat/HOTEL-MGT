@@ -6,6 +6,8 @@ import { format, isToday, parseISO } from "date-fns";
 import { motion } from "motion/react";
 import { ChevronRight, CircleDollarSign, AlertTriangle, UserX, Sparkles, Wrench, CalendarCheck2 } from "lucide-react";
 import { toast } from "sonner";
+import { friendlyError } from "@/lib/errors";
+import { useOnline, OFFLINE_REASON } from "@/hooks/use-online";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { StatusPill } from "@/components/shared/StatusPill";
@@ -195,6 +197,7 @@ type Reservation = Awaited<ReturnType<typeof getReservations>>[number];
 
 function ArrivalRow({ r }: { r: Reservation }) {
   const qc = useQueryClient();
+  const online = useOnline();
   const m = useMutation({
     mutationFn: () => checkInReservation(r.id),
     onSuccess: () => {
@@ -202,7 +205,7 @@ function ArrivalRow({ r }: { r: Reservation }) {
       qc.invalidateQueries({ queryKey: ["reservations"] });
       qc.invalidateQueries({ queryKey: ["units"] }); // Refresh occupancy
     },
-    onError: (err: Error) => toast.error("Check-in failed", { description: err.message }),
+    onError: (err: unknown) => toast.error("Check-in failed", { description: friendlyError(err) }),
   });
   const done = r.status === "Checked In";
   return (
@@ -217,11 +220,11 @@ function ArrivalRow({ r }: { r: Reservation }) {
         <StatusPill status={r.status} className={cn(!done && "transition-opacity group-hover:opacity-0 group-focus-within:opacity-0", m.isPending && "opacity-0")} />
         {!done && (
           <Button
-            size="sm" variant="outline" disabled={m.isPending} onClick={() => m.mutate()}
+            size="sm" variant="outline" disabled={m.isPending || !online} onClick={() => !m.isPending && m.mutate()}
             className="absolute right-0 top-1/2 min-w-[112px] -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[pending=true]:opacity-100 max-md:static max-md:hidden"
             data-pending={m.isPending}
           >
-            {m.isPending ? "Checking in..." : "Check in"}
+            {!online ? OFFLINE_REASON : m.isPending ? "Checking in..." : "Check in"}
           </Button>
         )}
       </div>

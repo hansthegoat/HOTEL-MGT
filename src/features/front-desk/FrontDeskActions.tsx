@@ -11,6 +11,8 @@ import {
   type BalanceReason,
   type getReservations,
 } from "@/lib/api/reservations";
+import { friendlyError } from "@/lib/errors";
+import { useOnline, OFFLINE_REASON } from "@/hooks/use-online";
 import { CheckoutBalanceDialog } from "./CheckoutBalanceDialog";
 
 export type Reservation = Awaited<ReturnType<typeof getReservations>>[number];
@@ -20,17 +22,18 @@ const firstName = (name: string) => name.split(" ")[0] ?? name;
 /** Green "Check in <name>" button; the server rejects anything not allowed and the reason is shown. */
 export function CheckInButton({ r, className, size = "default" }: { r: Reservation; className?: string; size?: "default" | "sm" | "lg" }) {
   const qc = useQueryClient();
+  const online = useOnline();
   const m = useMutation({
     mutationFn: () => checkInReservation(r.id),
     onSuccess: () => {
       toast.success(`${r.guest} checked in`, { description: r.unitName });
       qc.invalidateQueries();
     },
-    onError: (err: Error) => toast.error("Check-in failed", { description: err.message }),
+    onError: (err: unknown) => toast.error("Check-in failed", { description: friendlyError(err) }),
   });
   return (
-    <Button size={size} className={className} disabled={m.isPending} onClick={() => m.mutate()}>
-      <TextSwap>{m.isPending ? "Checking in…" : `Check in ${firstName(r.guest)}`}</TextSwap>
+    <Button size={size} className={className} disabled={m.isPending || !online} onClick={() => !m.isPending && m.mutate()}>
+      <TextSwap>{!online ? OFFLINE_REASON : m.isPending ? "Checking in…" : `Check in ${firstName(r.guest)}`}</TextSwap>
     </Button>
   );
 }
@@ -48,6 +51,7 @@ export function CheckOutButton({
   variant?: "default" | "outline";
 }) {
   const qc = useQueryClient();
+  const online = useOnline();
   // Amount owed while the reason dialog is open; null when closed
   const [owedPrompt, setOwedPrompt] = useState<number | null>(null);
   const m = useMutation({
@@ -65,10 +69,10 @@ export function CheckOutButton({
       });
       qc.invalidateQueries();
     },
-    onError: (err: Error) => {
+    onError: (err: unknown) => {
       // The balance changed since the screen loaded: ask for a reason with the server's amount
       if (err instanceof BalanceReasonRequiredError) return setOwedPrompt(err.owed);
-      toast.error("Check-out failed", { description: err.message });
+      toast.error("Check-out failed", { description: friendlyError(err) });
     },
   });
   return (
@@ -77,16 +81,21 @@ export function CheckOutButton({
         size={size}
         variant={variant}
         className={className}
-        disabled={m.isPending}
-        onClick={() => (r.balance > 0 ? setOwedPrompt(r.balance) : m.mutate(undefined))}
+        disabled={m.isPending || !online}
+        onClick={() => {
+          if (m.isPending) return;
+          if (r.balance > 0) setOwedPrompt(r.balance);
+          else m.mutate(undefined);
+        }}
       >
-        <TextSwap>{m.isPending ? "Checking out…" : "Check out"}</TextSwap>
+        <TextSwap>{!online ? OFFLINE_REASON : m.isPending ? "Checking out…" : "Check out"}</TextSwap>
       </Button>
       <CheckoutBalanceDialog
         open={owedPrompt !== null}
         guest={r.guest}
         owed={owedPrompt ?? 0}
         pending={m.isPending}
+        offline={!online}
         onCancel={() => setOwedPrompt(null)}
         onConfirm={(reason, note) => m.mutate({ reason, note })}
       />

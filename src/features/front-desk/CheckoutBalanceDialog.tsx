@@ -20,6 +20,7 @@ export function CheckoutBalanceDialog({
   guest,
   owed,
   pending,
+  offline = false,
   onCancel,
   onConfirm,
 }: {
@@ -27,6 +28,7 @@ export function CheckoutBalanceDialog({
   guest: string;
   owed: number;
   pending: boolean;
+  offline?: boolean;
   onCancel: () => void;
   onConfirm: (reason: BalanceReason, note: string) => void;
 }) {
@@ -66,7 +68,7 @@ export function CheckoutBalanceDialog({
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
-            if (reason && valid && !pending) onConfirm(reason, note.trim());
+            if (reason && valid && !pending && !offline) onConfirm(reason, note.trim());
           }}
         >
           <fieldset className="space-y-2">
@@ -117,8 +119,8 @@ export function CheckoutBalanceDialog({
             <Button type="button" variant="ghost" onClick={close} disabled={pending}>
               Cancel
             </Button>
-            <Button type="submit" disabled={!valid || pending}>
-              <TextSwap>{pending ? "Checking out…" : "Check out with balance"}</TextSwap>
+            <Button type="submit" disabled={!valid || pending || offline}>
+              <TextSwap>{offline ? "No internet" : pending ? "Checking out…" : "Check out with balance"}</TextSwap>
             </Button>
           </DialogFooter>
         </form>

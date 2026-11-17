@@ -13,6 +13,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { springs } from "@/lib/motion";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { Link } from '@tanstack/react-router';
+import { friendlyError } from "@/lib/errors";
+import { useOnline, OFFLINE_REASON } from "@/hooks/use-online";
 import { getReservations, checkInReservation } from "@/lib/api/reservations";
 import { getUnits } from "@/lib/api/operations";
 
@@ -130,6 +132,7 @@ export function CalendarPage() {
 
 function ReservationSheet({ r, onClose }: { r: any | null; onClose: () => void }) {
   const qc = useQueryClient();
+  const online = useOnline();
   const m = useMutation({
     mutationFn: () => checkInReservation(r.id),
     onSuccess: () => {
@@ -138,7 +141,7 @@ function ReservationSheet({ r, onClose }: { r: any | null; onClose: () => void }
       qc.invalidateQueries({ queryKey: ["units"] });
       onClose();
     },
-    onError: (err: Error) => toast.error("Check-in failed", { description: err.message }),
+    onError: (err: unknown) => toast.error("Check-in failed", { description: friendlyError(err) }),
   });
 
   const nights = r ? differenceInCalendarDays(parseISO(r.checkOut), parseISO(r.checkIn)) : 0;
@@ -173,8 +176,8 @@ function ReservationSheet({ r, onClose }: { r: any | null; onClose: () => void }
             </dl>
             <div className="mt-auto flex gap-2 border-t border-border pt-4">
               {r.status !== "Checked In" && r.status !== "Checked Out" && (
-                <Button className="flex-1" disabled={m.isPending} onClick={() => m.mutate()}>
-                  {m.isPending ? "Checking in..." : "Check in"}
+                <Button className="flex-1" disabled={m.isPending || !online} onClick={() => !m.isPending && m.mutate()}>
+                  {!online ? OFFLINE_REASON : m.isPending ? "Checking in..." : "Check in"}
                 </Button>
               )}
               {r.balance > 0 && (
