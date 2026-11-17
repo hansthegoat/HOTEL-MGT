@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import { MotionConfig } from "motion/react";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/hooks/use-theme";
+import { initMonitoring } from "@/lib/monitoring";
 import { OfflineBanner } from "@/components/layout/OfflineBanner";
 import { Splash } from "@/components/layout/Splash";
 
@@ -125,6 +126,9 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    initMonitoring();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
