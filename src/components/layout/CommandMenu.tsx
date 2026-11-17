@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import {
   CommandDialog,
   CommandEmpty,
@@ -9,11 +10,12 @@ import {
 } from "@/components/ui/command";
 import { staffNav } from "./nav";
 import { getStaff } from "@/lib/auth";
-import { isManager, visibleUnits } from "@/lib/operations";
-import { getOperations } from "@/lib/mock-data";
-import { getReservations, unitById } from "@/lib/mock-data";
+import { canVisitAny } from "@/lib/operations";
+import { getReservations } from "@/lib/api/reservations";
+import { getUnits } from "@/lib/api/operations";
 import { User, BedDouble } from "lucide-react";
 
+/** Searches live Supabase data and links only to screens the person may open. */
 export function CommandMenu({
   open,
   onOpenChange,
@@ -22,16 +24,22 @@ export function CommandMenu({
   onOpenChange: (o: boolean) => void;
 }) {
   const navigate = useNavigate();
-  const staff = getStaff();
-  const rs = isManager(staff.role) ? getReservations() : [];
-  const guests = Array.from(new Map(rs.map((r) => [r.guest, r])).values());
+  const { roles } = getStaff();
+  const canSeeBookings = canVisitAny(roles, "/reservations");
+  const canSeeUnits = canVisitAny(roles, "/units");
+  const reservations = useQuery({
+    queryKey: ["reservations"],
+    queryFn: getReservations,
+    enabled: open && canSeeBookings,
+  });
+  const units = useQuery({ queryKey: ["units"], queryFn: getUnits, enabled: open && canSeeUnits });
   const go = (to: string) => {
     onOpenChange(false);
     navigate({ to });
   };
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
-      <CommandInput placeholder="Search guests, reservations, units..." />
+      <CommandInput placeholder="Search reservations, guests, units..." />
       <CommandList>
         <CommandEmpty>No results.</CommandEmpty>
         <CommandGroup heading="Navigate">
@@ -41,35 +49,44 @@ export function CommandMenu({
             </CommandItem>
           ))}
         </CommandGroup>
-        <CommandGroup heading="Guests">
-          {guests.map((r) => (
-            <CommandItem
-              key={r.guest}
-              value={`${r.guest} ${r.code} ${r.phone}`}
-              onSelect={() => go("/front-desk")}
-            >
-              <User strokeWidth={1.5} />
-              <span className="flex-1">{r.guest}</span>
-              <span className="num text-[12px] text-muted-foreground">{r.code}</span>
-            </CommandItem>
-          ))}
-        </CommandGroup>
-        <CommandGroup heading="Units">
-          {visibleUnits(getOperations(), staff.role, staff.name).map(({ id }) => (
-            <CommandItem
-              key={id}
-              value={`unit ${unitById(id).name} ${unitById(id).type}`}
-              onSelect={() => {
-                onOpenChange(false);
-                navigate({ to: "/units/$id", params: { id } });
-              }}
-            >
-              <BedDouble strokeWidth={1.5} />
-              <span className="flex-1">{unitById(id).name}</span>
-              <span className="text-[12px] text-muted-foreground">{unitById(id).type}</span>
-            </CommandItem>
-          ))}
-        </CommandGroup>
+        {canSeeBookings && (
+          <CommandGroup heading="Reservations">
+            {(reservations.data ?? []).map((r) => (
+              <CommandItem
+                key={r.id}
+                value={`${r.guest} ${r.id} ${r.unitName} ${r.guestPhone}`}
+                onSelect={() => {
+                  onOpenChange(false);
+                  navigate({ to: "/reservations/$id", params: { id: r.id } });
+                }}
+              >
+                <User strokeWidth={1.5} />
+                <span className="flex-1">{r.guest}</span>
+                <span className="num text-[12px] text-muted-foreground">
+                  {r.id.substring(0, 8).toUpperCase()}
+                </span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+        {canSeeUnits && (
+          <CommandGroup heading="Units">
+            {(units.data ?? []).map((u) => (
+              <CommandItem
+                key={u.id}
+                value={`unit ${u.name} ${u.type}`}
+                onSelect={() => {
+                  onOpenChange(false);
+                  navigate({ to: "/units/$id", params: { id: u.id } });
+                }}
+              >
+                <BedDouble strokeWidth={1.5} />
+                <span className="flex-1">{u.name}</span>
+                <span className="text-[12px] text-muted-foreground">{u.type}</span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
       </CommandList>
     </CommandDialog>
   );
