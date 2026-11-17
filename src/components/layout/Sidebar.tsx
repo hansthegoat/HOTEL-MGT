@@ -44,20 +44,16 @@ export function Sidebar({
               <Link
                 to={item.to}
                 className={cn(
-                  "relative flex items-center rounded-md transition-colors",
+                  "relative flex items-center rounded-md transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.97]",
                   collapsed ? "min-h-14 flex-col justify-center gap-1 px-1 py-1.5 text-[11px]" : "h-10 gap-2.5 px-2.5 text-[14px]",
                   active
                     ? "font-semibold text-[var(--brand-maroon)]"
                     : "text-muted-foreground hover:bg-hover hover:text-foreground",
                 )}
               >
-                {active && (
-                  <motion.span
-                    layoutId="nav-active"
-                    transition={springs.snappy}
-                    className="absolute inset-0 rounded-md bg-[var(--brand-cream)]"
-                  />
-                )}
+                {/* No sliding pill: menu clicks happen dozens of times a day, and a layout animation
+                    stutters while the next page loads. The pill is simply there. */}
+                {active && <span aria-hidden className="absolute inset-0 rounded-md bg-[var(--brand-cream)]" />}
                 <item.icon className="relative size-[19px] shrink-0" strokeWidth={1.75} />
                 {/* Icons always come with words, even in the narrow rail */}
                 {/* Same name as everywhere else; in the narrow rail it wraps rather than being cut off */}

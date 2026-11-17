@@ -1,13 +1,10 @@
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import { pageVariants, staggerContainer, staggerItem } from "@/lib/motion";
+import { staggerContainer, staggerItem } from "@/lib/motion";
 
+/** A 6px settle on arrival. CSS, not JS, so it stays smooth while the route's data is loading. */
 export function PageTransition({ children }: { children: ReactNode }) {
-  return (
-    <motion.div variants={pageVariants} initial="initial" animate="animate">
-      {children}
-    </motion.div>
-  );
+  return <div className="page-enter">{children}</div>;
 }
 
 export function FadeIn({ children, className }: { children: ReactNode; className?: string }) {

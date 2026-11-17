@@ -54,7 +54,7 @@ export function RoomBoard({ units, reservations }: { units: OperationalUnit[]; r
   return (
     <div>
       {/* Left/top rule on the board + right/bottom rule on each square = one shared comb line */}
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(236px,100%),1fr))] border-t border-l border-comb">
+      <ul className="content-reveal grid grid-cols-[repeat(auto-fill,minmax(min(236px,100%),1fr))] border-t border-l border-comb">
         {units.map((u) => (
           <RoomSquare key={u.id} unit={u} reservations={reservations.filter((r) => r.unitId === u.id)} />
         ))}

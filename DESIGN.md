@@ -245,6 +245,25 @@ The official logo, redrawn as a vector: a round seal holding two buildings on a 
 ### Inputs
 40px, 6px radius, white, parchment border; hover darkens the border slightly; focus turns the border maroon with a 20% maroon ring; invalid is red-orange border.
 
+## Motion
+
+Crisp and quick, because the front desk works fast. The utilities and keyframes are defined in `src/styles.css` under "Motion"; reuse them, don't invent new curves.
+
+- **Curves.** `ease-out` is `cubic-bezier(0.23, 1, 0.32, 1)` and is used for everything that appears. `ease-drawer` is `cubic-bezier(0.32, 0.72, 0, 1)` and is used for sheets. Never use ease-in.
+- **Press.** Buttons, nav items and tappable rows scale to 0.97 on `:active` in 100–160ms. This is CSS, so it stays smooth while a page loads. Use `pressable` for non-button tiles.
+- **Menus, selects and popovers** (`motion-pop`): open at 200ms from scale 0.97 at the trigger's origin, close at 150ms. Never animate from scale(0).
+- **Tooltips** (`motion-tip`): appear 140ms after the 300ms delay. A neighbouring tooltip opens instantly with no motion.
+- **Dialogs** (`motion-modal`, `motion-scrim`): open at 240ms from scale 0.96, centred; close at 150ms. The scrim is warm ink at 45% (`--scrim`), never black.
+- **Sheets:** open at 400ms and close at 200ms on `ease-drawer`.
+- **Pages** (`page-enter`): a 6px, 220ms settle, in CSS.
+- **Loaded content** (`content-reveal`): a 400ms soft cross-blur over the skeleton.
+- **Label changes** (`TextSwap`): "Check in Ama" changes to "Checking in…" with a 4px blurred rise over 150ms.
+- **Wrong input** (`useShake`): a 360ms shake on a wrong password or code.
+- **State stamps** press in at 320ms.
+- **Toasts** keep Sonner's own motion. On phones they sit above the tab bar.
+- **No motion on what repeats all day:** no sliding active pill in the menu, and no animation on the command palette.
+- **Reduced motion:** every duration collapses and only the state change remains.
+
 ## Do's and Don'ts
 
 ### Do:

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils";
+import { TextSwap } from "@/components/motion/TextSwap";
 import {
   checkInReservation,
   checkoutReservation,
@@ -29,7 +30,7 @@ export function CheckInButton({ r, className, size = "default" }: { r: Reservati
   });
   return (
     <Button size={size} className={className} disabled={m.isPending} onClick={() => m.mutate()}>
-      {m.isPending ? "Checking in…" : `Check in ${firstName(r.guest)}`}
+      <TextSwap>{m.isPending ? "Checking in…" : `Check in ${firstName(r.guest)}`}</TextSwap>
     </Button>
   );
 }
@@ -79,7 +80,7 @@ export function CheckOutButton({
         disabled={m.isPending}
         onClick={() => (r.balance > 0 ? setOwedPrompt(r.balance) : m.mutate(undefined))}
       >
-        {m.isPending ? "Checking out…" : "Check out"}
+        <TextSwap>{m.isPending ? "Checking out…" : "Check out"}</TextSwap>
       </Button>
       <CheckoutBalanceDialog
         open={owedPrompt !== null}

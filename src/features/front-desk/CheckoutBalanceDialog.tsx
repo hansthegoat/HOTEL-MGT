@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn, formatCurrency } from "@/lib/utils";
+import { TextSwap } from "@/components/motion/TextSwap";
 import { balanceReasons, type BalanceReason } from "@/lib/api/reservations";
 
 /** Asks why a guest is leaving with an unpaid balance before checkout proceeds. */
@@ -74,7 +75,7 @@ export function CheckoutBalanceDialog({
               <label
                 key={r.value}
                 className={cn(
-                  "flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-border px-3 py-2",
+                  "flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-border px-3 py-2 transition-[border-color,background-color,transform] duration-150 ease-out active:scale-[0.99] hover:border-foreground/20",
                   reason === r.value && "border-accent bg-accent/[0.04]",
                 )}
               >
@@ -117,7 +118,7 @@ export function CheckoutBalanceDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={!valid || pending}>
-              {pending ? "Checking out…" : "Check out with balance"}
+              <TextSwap>{pending ? "Checking out…" : "Check out with balance"}</TextSwap>
             </Button>
           </DialogFooter>
         </form>

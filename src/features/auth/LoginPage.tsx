@@ -9,6 +9,8 @@ import { Wordmark } from "@/components/shared/Wordmark";
 import { signIn, loadStaff, signOut, needsTwoStep } from "@/lib/auth";
 import { landingFor } from '@/lib/operations';
 import { cn, PROPERTY_NAME } from "@/lib/utils";
+import { useShake } from "@/components/motion/useShake";
+import { TextSwap } from "@/components/motion/TextSwap";
 
 const schema = z.object({
   email: z.string().trim().min(1, "Enter your email address").email("Enter a valid email address").max(255),
@@ -22,6 +24,7 @@ const inputCls =
 export function LoginPage() {
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
+  const [formRef, shake] = useShake<HTMLFormElement>();
   const { register, handleSubmit, formState: { errors } } = useForm<Values>({ resolver: zodResolver(schema) });
 
   const onSubmit = async (values: Values) => {
@@ -48,6 +51,7 @@ export function LoginPage() {
       navigate({ to: landingFor(staff.role) });
       
     } catch (error) {
+      shake();
       toast.error("Sign in failed", { 
         description: error instanceof Error ? error.message : "Invalid email or password." 
       });
@@ -68,7 +72,7 @@ export function LoginPage() {
           <Wordmark className="mb-10 flex text-[22px] md:hidden" />
           <h1 className="font-serif text-[28px] tracking-[-0.02em]">Sign in</h1>
           <p className="mt-1 text-[14px] text-muted-foreground">Use your staff account to continue.</p>
-          <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 flex flex-col gap-5">
+          <form ref={formRef} onSubmit={handleSubmit(onSubmit, shake)} noValidate className="mt-8 flex flex-col gap-5">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="email" className="text-[13px] font-medium">Email</label>
               <input id="email" type="email" autoComplete="email" autoFocus aria-invalid={!!errors.email}
@@ -82,7 +86,7 @@ export function LoginPage() {
               {errors.password && <p className="text-[12px] text-danger">{errors.password.message}</p>}
             </div>
             <Button type="submit" size="lg" disabled={submitting} className={cn("mt-1 w-full")}>
-              {submitting ? "Signing in..." : "Sign in"}
+              <TextSwap>{submitting ? "Signing in…" : "Sign in"}</TextSwap>
             </Button>
             <Link to="/forgot-password" className="self-center text-[13px] text-accent underline-offset-4 hover:underline">
               Forgot password?

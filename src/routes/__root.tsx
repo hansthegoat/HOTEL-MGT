@@ -132,13 +132,22 @@ function RootComponent() {
         <MotionConfig reducedMotion="user">
           <Splash />
           <Outlet />
+          {/* Sonner's own motion (rise from below, 400ms ease, swipe to dismiss) is kept as is.
+              On phones it sits above the bottom tab bar. */}
           <Toaster
             position="bottom-right"
             duration={4000}
+            mobileOffset={{ bottom: "calc(env(safe-area-inset-bottom) + 72px)" }}
             toastOptions={{
               classNames: {
-                toast: "!rounded-lg !border !border-border !bg-card !text-foreground !shadow-md !font-sans !text-[13px]",
-                description: "!text-muted-foreground",
+                toast:
+                  "!items-start !gap-3 !rounded-lg !border !border-border !bg-card !px-4 !py-3.5 !text-foreground !shadow-md !font-sans",
+                title: "!text-[14px] !font-semibold !leading-snug",
+                description: "!mt-0.5 !text-[13px] !text-muted-foreground",
+                icon: "!mt-0.5",
+                success: "[&_[data-icon]]:!text-[var(--brand-green-ink)]",
+                error: "[&_[data-icon]]:!text-danger",
+                warning: "[&_[data-icon]]:!text-warning",
               },
             }}
           />

@@ -3,6 +3,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useShake } from "@/components/motion/useShake";
+import { TextSwap } from "@/components/motion/TextSwap";
 import {
   getTwoStepState,
   loadStaff,
@@ -25,6 +27,7 @@ export function TwoStepPage() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [formRef, shake] = useShake<HTMLFormElement>();
 
   const finish = async () => {
     const staff = await loadStaff();
@@ -67,6 +70,7 @@ export function TwoStepPage() {
       await finish();
     } catch (err) {
       setError(err instanceof Error ? err.message : "That code didn't work.");
+      shake();
       setCode("");
     } finally {
       setBusy(false);
@@ -87,7 +91,7 @@ export function TwoStepPage() {
   }
 
   const codeForm = (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form ref={formRef} onSubmit={submit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="code" className="text-[13px] font-medium">
           6-digit code
@@ -110,7 +114,7 @@ export function TwoStepPage() {
         )}
       </div>
       <Button type="submit" size="lg" disabled={code.length !== 6 || busy} className="w-full">
-        {busy ? "Checking…" : state === "enroll" ? "Turn on two-step sign-in" : "Continue"}
+        <TextSwap>{busy ? "Checking…" : state === "enroll" ? "Turn on two-step sign-in" : "Continue"}</TextSwap>
       </Button>
       <button
         type="button"
