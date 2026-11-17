@@ -59,7 +59,7 @@ describe("TodayView", () => {
     expect(within(leaving).getByText("Esi Leaving")).toBeInTheDocument();
     expect(within(leaving).getByText(/Owes/)).toHaveTextContent("350");
     expect(within(leaving).getByText("Yaw Late")).toBeInTheDocument();
-    expect(within(leaving).getByText(/late, due/)).toBeInTheDocument();
+    expect(within(leaving).getByText(/late, due/i)).toBeInTheDocument();
   });
 });
 

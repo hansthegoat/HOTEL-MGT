@@ -96,6 +96,7 @@ export function CheckOutButton({
       <CheckoutBalanceDialog
         open={owedPrompt !== null}
         guest={r.guest}
+        room={r.unitName}
         owed={owedPrompt ?? 0}
         pending={m.isPending}
         offline={!online}
