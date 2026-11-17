@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { CalendarCheck2, LogOut, BedDouble } from "lucide-react";
 import { toast } from "sonner";
-import { api, selectArrivals, selectDepartures, selectInHouse, unitById, type Reservation } from "@/lib/mock-data";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Skeleton } from "@/components/shared/Skeleton";
@@ -15,6 +14,8 @@ import { Avatar } from "@/components/layout/UserMenu";
 import { Button } from "@/components/ui/button";
 import { springs } from "@/lib/motion";
 import { cn, formatCurrency, formatShortDate } from "@/lib/utils";
+import { getReservations, checkInReservation, checkoutReservation } from "@/lib/api/reservations";
+import { isToday, parseISO } from "date-fns";
 
 type Tab = "arrivals" | "departures" | "inhouse";
 type Filter = "all" | "pending" | "overdue";
@@ -25,13 +26,20 @@ const tabMeta: Record<Tab, { label: string; empty: string; icon: typeof BedDoubl
 };
 
 export function FrontDeskPage() {
-  const q = useQuery({ queryKey: ["reservations"], queryFn: api.reservations });
+  const q = useQuery({ queryKey: ["reservations"], queryFn: getReservations });
   const [tab, setTab] = useState<Tab>("arrivals");
   const [filter, setFilter] = useState<Filter>("all");
+  
+  // Real data filtering based on today's date
   const lists = useMemo(() => {
     const rs = q.data ?? [];
-    return { arrivals: selectArrivals(rs), departures: selectDepartures(rs), inhouse: selectInHouse(rs) };
+    return { 
+      arrivals: rs.filter(r => isToday(parseISO(r.checkIn)) && r.status === "Confirmed"), 
+      departures: rs.filter(r => isToday(parseISO(r.checkOut)) && r.status === "Checked In"), 
+      inhouse: rs.filter(r => r.status === "Checked In") 
+    };
   }, [q.data]);
+  
   const base = lists[tab];
   const counts = {
     all: base.length,
@@ -105,14 +113,23 @@ export function FrontDeskPage() {
   );
 }
 
-function Row({ r, tab }: { r: Reservation; tab: Tab }) {
+function Row({ r, tab }: { r: any; tab: Tab }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const m = useMutation({
-    mutationFn: () => api.checkIn(r.id),
-    onSuccess: () => { toast.success(`${r.guest} checked in`, { description: unitById(r.unitId).name }); qc.invalidateQueries(); },
+    mutationFn: () => checkInReservation(r.id),
+    onSuccess: () => { 
+      toast.success(`${r.guest} checked in`, { description: r.unitName }); 
+      qc.invalidateQueries(); 
+    },
   });
-  const unit = unitById(r.unitId);
+  const checkoutMutation = useMutation({
+    mutationFn: () => checkoutReservation(r.id, r.unitId),
+    onSuccess: () => {
+      toast.success(`${r.guest} checked out`, { description: "Housekeeping task generated." });
+      qc.invalidateQueries();
+    },
+  });
   const canCheckIn = tab === "arrivals" && r.status !== "Checked In";
   const td = "border-b border-border px-4 transition-colors group-hover:bg-hover/60";
   return (
@@ -120,11 +137,11 @@ function Row({ r, tab }: { r: Reservation; tab: Tab }) {
       <td className={cn(td, "h-[60px]")}>
         <div className="flex items-center gap-3">
           <Avatar name={r.guest} />
-          <div><div className="font-medium text-[14px]">{r.guest}</div><div className="num text-[12px] text-muted-foreground">{r.phone}</div></div>
+          <div><div className="font-medium text-[14px]">{r.guest}</div><div className="num text-[12px] text-muted-foreground">{r.guestPhone}</div></div>
         </div>
       </td>
-      <td className={td}><div>{unit.name}</div><div className="text-[12px] text-muted-foreground">{unit.type}</div></td>
-      <td className={cn(td, "num whitespace-nowrap")}>{formatShortDate(r.checkIn)} <span className="text-muted-foreground">→</span> {formatShortDate(r.checkOut)}</td>
+      <td className={td}><div>{r.unitName}</div><div className="text-[12px] text-muted-foreground">{r.unitType}</div></td>
+      <td className={cn(td, "num whitespace-nowrap")}>{formatShortDate(parseISO(r.checkIn))} <span className="text-muted-foreground">→</span> {formatShortDate(parseISO(r.checkOut))}</td>
       <td className={td}><StatusPill status={r.status} /></td>
       <td className={cn(td, "num text-right whitespace-nowrap", r.balance > 0 ? "text-danger" : "text-muted-foreground")}>{formatCurrency(r.balance)}</td>
       <td className={cn(td, "text-right")}>
@@ -132,6 +149,11 @@ function Row({ r, tab }: { r: Reservation; tab: Tab }) {
           <Button size="sm" variant="ghost" disabled={m.isPending} onClick={() => m.mutate()}
             className="min-w-[112px] opacity-70 transition-opacity group-hover:opacity-100 group-hover:bg-card focus-visible:opacity-100 border border-transparent group-hover:border-border">
             {m.isPending ? "Checking in..." : "Check in"}
+          </Button>
+        ) : tab === "inhouse" ? (
+          <Button size="sm" variant="default" disabled={checkoutMutation.isPending} onClick={() => checkoutMutation.mutate()}
+            className="min-w-[112px] opacity-70 transition-opacity group-hover:opacity-100 focus-visible:opacity-100">
+            {checkoutMutation.isPending ? "Checking out..." : "Check out"}
           </Button>
         ) : (
           <Button size="sm" variant="ghost" className="min-w-[72px] opacity-70 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"

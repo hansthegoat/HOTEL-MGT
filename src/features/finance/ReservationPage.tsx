@@ -2,11 +2,11 @@ import { SendMessageDialog } from "@/features/communications/SendMessageDialog";
 import { crmAccess, portalToken } from "@/lib/hospitality";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { getReservations, unitById, updateReservation } from "@/lib/mock-data";
+import { getReservation, getReservations, updateReservation } from "@/lib/api/reservations";
 import { getStaff } from "@/lib/auth";
-import { termsLocked, ownsReservation, ownerFinance } from "@/lib/finance";
+import { termsLocked, ownerFinance } from "@/lib/finance";
 import { formatDate } from "@/lib/utils";
-import { useFinance } from "./use-finance";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { Button } from "@/components/ui/button";
@@ -27,22 +27,43 @@ import {
   FinanceEmpty,
 } from "@/components/finance/Primitives";
 import { toast } from "sonner";
+import { parseISO } from "date-fns";
+
 export function ReservationPage({ id }: { id: string }) {
-  const q = useFinance();
+  const qc = useQueryClient();
   const role = getStaff().role;
-  const r = getReservations().find((r) => r.id === id && ownsReservation(r, role));
   const [edit, setEdit] = useState(false);
   const [adjust, setAdjust] = useState(false);
-  if (q.isPending) return <FinanceSkeleton detail />;
-  if (q.isError)
-    return <ErrorAlert message="Folio could not be loaded." onRetry={() => q.refetch()} />;
+
+  // FETCH REAL DATA
+  const { data: r, isLoading, isError, refetch } = useQuery({
+    queryKey: ["reservation", id],
+    queryFn: () => getReservation(id),
+  });
+
+  if (isLoading) return <FinanceSkeleton detail />;
+  if (isError) return <ErrorAlert message="Reservation could not be loaded." onRetry={() => refetch()} />;
   if (!r) return <FinanceEmpty title="Reservation not found" />;
+
   const locked = termsLocked(id);
+
+  const handleUpdate = async (newTotal: number) => {
+    try {
+      await updateReservation(id, { balance: newTotal });
+      toast.success("Unpaid reservation terms updated");
+      setEdit(false);
+      qc.invalidateQueries({ queryKey: ["reservation", id] });
+      qc.invalidateQueries({ queryKey: ["reservations"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Terms locked");
+    }
+  };
+
   return (
     <>
       <PageHeader
         title={r.guest}
-        subtitle={r.code}
+        subtitle={r.id.substring(0, 8).toUpperCase()}
         actions={
           locked ? (
             <DisabledAction tip="Financial terms are locked after payment. Cancel and rebook, or open an owner adjustment.">
@@ -68,24 +89,24 @@ export function ReservationPage({ id }: { id: string }) {
       <Section title="Reservation">
         <Facts
           items={[
-            ["Unit", unitById(r.unitId).name],
+            ["Unit", r.unitName],
             [
               "Dates",
               <span className="num">
-                {formatDate(r.checkIn)} → {formatDate(r.checkOut)}
+                {formatDate(parseISO(r.checkIn))} → {formatDate(parseISO(r.checkOut))}
               </span>,
             ],
-            ["Total", <AmountDisplay amount={r.total} />],
-            ["Status", r.status],
+            ["Total", <AmountDisplay amount={r.balance} />],
+            ["Status", <span className="capitalize">{r.status}</span>],
           ]}
         />
       </Section>
       <Section title="Folio">
         <p className="label-caps">Current balance</p>
         <div className="my-4">
-          <AmountDisplay amount={q.data?.folios[id]?.balance ?? r.balance} large />
+          <AmountDisplay amount={r.balance} large />
         </div>
-        {(q.data?.folios[id]?.balance ?? r.balance) > 0 && (
+        {r.balance > 0 && (
           <Button asChild>
             <Link to="/finance/payment-requests/new" search={{ reservation: id }}>
               Create Payment Request
@@ -110,17 +131,11 @@ export function ReservationPage({ id }: { id: string }) {
             onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
-              try {
-                updateReservation(id, { total: Number(fd.get("total")) });
-                toast.success("Unpaid reservation terms updated");
-                setEdit(false);
-              } catch (e) {
-                toast.error(e instanceof Error ? e.message : "Terms locked");
-              }
+              handleUpdate(Number(fd.get("total")));
             }}
           >
             <Field label="Booking total (GHS)">
-              <Input name="total" type="number" min="1" step="0.01" defaultValue={r.total} />
+              <Input name="total" type="number" min="1" step="0.01" defaultValue={r.balance} />
             </Field>
             <Button className="mt-4" type="submit">
               Save unpaid terms
@@ -140,28 +155,33 @@ export function ReservationPage({ id }: { id: string }) {
     </>
   );
 }
+
 export function ReservationsListPage() {
-  const role = getStaff().role;
+  const { data: reservations, isLoading } = useQuery({
+    queryKey: ["reservations"],
+    queryFn: getReservations,
+  });
+
+  if (isLoading) return <FinanceSkeleton />;
+
   return (
     <>
       <PageHeader title="Reservations" />
-      {getReservations()
-        .filter((r) => ownsReservation(r, role))
-        .map((r) => (
-          <Link
-            key={r.id}
-            to="/reservations/$id"
-            params={{ id: r.id }}
-            className="flex items-center justify-between border-b border-border py-3 hover:bg-hover"
-          >
-            <span>
-              {r.guest} · <span className="num text-xs text-muted-foreground">{r.code}</span>
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {termsLocked(r.id) ? "Financial terms locked" : r.status}
-            </span>
-          </Link>
-        ))}
+      {reservations?.map((r) => (
+        <Link
+          key={r.id}
+          to="/reservations/$id"
+          params={{ id: r.id }}
+          className="flex items-center justify-between border-b border-border py-3 hover:bg-hover"
+        >
+          <span>
+            {r.guest} · <span className="num text-xs text-muted-foreground">{r.id.substring(0,8).toUpperCase()}</span>
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {r.status}
+          </span>
+        </Link>
+      ))}
     </>
   );
 }

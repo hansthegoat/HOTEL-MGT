@@ -1,32 +1,25 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { format, subDays } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
 import { Download, SlidersHorizontal, Search, ArrowUpDown } from "lucide-react";
-import { getReservations } from "@/lib/mock-data";
-import { useFinance } from "./use-finance";
+import { getPayments } from "@/lib/api/finance";
 import { exportRows } from "./export";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Segments, DataTable, Field } from "@/components/operations/Primitives";
-import {
-  AmountDisplay,
-  CopyReference,
-  PaymentStatusPill,
-  FinanceSkeleton,
-  FinanceEmpty,
-} from "@/components/finance/Primitives";
+import { AmountDisplay, CopyReference, PaymentStatusPill, FinanceSkeleton, FinanceEmpty } from "@/components/finance/Primitives";
 import { Avatar } from "@/components/layout/UserMenu";
+
 export function PaymentsPage() {
-  const q = useFinance();
+  const { data: payments, isLoading, isError, refetch } = useQuery({
+    queryKey: ["payments"],
+    queryFn: getPayments,
+  });
+
   const [status, setStatus] = useState("All");
   const [search, setSearch] = useState("");
   const [method, setMethod] = useState("All");
@@ -39,20 +32,21 @@ export function PaymentsPage() {
   const [asc, setAsc] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [page, setPage] = useState(0);
-  const base = q.data?.payments ?? [];
+  
+  const base = payments ?? [];
+  
   const rows = base
     .filter((p) => {
-      const r = getReservations().find((r) => r.id === p.reservationId);
       return (
         (status === "All" ||
-          (status === "Pending" ? p.status === "Pending Verification" : p.status === status)) &&
-        (method === "All" || p.method === method) &&
+          (status === "Pending" ? p.status === "pending" : p.status === status.toLowerCase())) &&
+        (method === "All" || p.method === method.toLowerCase()) &&
         p.businessDate >= from &&
         p.businessDate <= to &&
         (!day || p.businessDate === day) &&
         (!min || p.amount >= Number(min)) &&
         (!max || p.amount <= Number(max)) &&
-        `${p.guest} ${p.reference} ${r?.phone ?? ""} ${p.amount}`
+        `${p.guest} ${p.reference} ${p.guestPhone} ${p.amount}`
           .toLowerCase()
           .includes(search.toLowerCase())
       );
@@ -65,6 +59,7 @@ export function PaymentsPage() {
             ? a.status.localeCompare(b.status)
             : a.at.localeCompare(b.at)) * (asc ? 1 : -1),
     );
+
   const filtered = status !== "All" || !!search || method !== "All" || !!min || !!max || !!day;
   const clear = () => {
     setStatus("All");
@@ -95,8 +90,7 @@ export function PaymentsPage() {
         subtitle="All payment transactions"
         actions={
           <Button variant="ghost" onClick={() => exportRows("payments", rows)}>
-            <Download />
-            Export
+            <Download /> Export
           </Button>
         }
       />
@@ -105,10 +99,7 @@ export function PaymentsPage() {
           <Segments
             label="Payment status"
             value={status}
-            onChange={(v) => {
-              setStatus(v);
-              setPage(0);
-            }}
+            onChange={(v) => { setStatus(v); setPage(0); }}
             values={["All", "Confirmed", "Pending", "Failed", "Refunded", "Reversed"]}
           />
         </div>
@@ -120,37 +111,24 @@ export function PaymentsPage() {
               placeholder="Search by guest, reference, phone, amount"
               className="h-11 pl-9"
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(0);
-              }}
+              onChange={(e) => { setSearch(e.target.value); setPage(0); }}
             />
           </div>
           <Field label="From">
-            <Input
-              type="date"
-              aria-label="From date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-            />
+            <Input type="date" aria-label="From date" value={from} onChange={(e) => setFrom(e.target.value)} />
           </Field>
           <Field label="To">
-            <Input
-              type="date"
-              aria-label="To date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-            />
+            <Input type="date" aria-label="To date" value={to} onChange={(e) => setTo(e.target.value)} />
           </Field>
           <Button variant="outline" onClick={() => setSheet(true)}>
-            <SlidersHorizontal />
-            Filters
+            <SlidersHorizontal /> Filters
           </Button>
         </div>
       </div>
-      {q.isError ? (
-        <ErrorAlert message="Payments could not be loaded." onRetry={() => q.refetch()} />
-      ) : q.isPending ? (
+      
+      {isError ? (
+        <ErrorAlert message="Payments could not be loaded." onRetry={() => refetch()} />
+      ) : isLoading ? (
         <FinanceSkeleton />
       ) : rows.length === 0 ? (
         <FinanceEmpty filtered={filtered} clear={clear} />
@@ -172,17 +150,11 @@ export function PaymentsPage() {
               <tr key={p.id}>
                 <td className="num">{format(new Date(p.at), "d MMM · HH:mm")}</td>
                 <td>
-                  <Link
-                    to="/finance/payments/$id"
-                    params={{ id: p.id }}
-                    className="flex items-center gap-3"
-                  >
+                  <Link to="/finance/payments/$id" params={{ id: p.id }} className="flex items-center gap-3">
                     <Avatar name={p.guest} />
                     <span>
                       <span className="block font-medium">{p.guest}</span>
-                      <span className="num text-xs text-muted-foreground">
-                        {getReservations().find((r) => r.id === p.reservationId)?.code}
-                      </span>
+                      <span className="num text-xs text-muted-foreground">{p.reservationId?.substring(0,8).toUpperCase()}</span>
                     </span>
                   </Link>
                 </td>
@@ -205,9 +177,7 @@ export function PaymentsPage() {
                 )}
                 <td>
                   <Button asChild variant="ghost" size="sm">
-                    <Link to="/finance/payments/$id" params={{ id: p.id }}>
-                      View
-                    </Link>
+                    <Link to="/finance/payments/$id" params={{ id: p.id }}>View</Link>
                   </Button>
                 </td>
               </tr>
@@ -215,20 +185,11 @@ export function PaymentsPage() {
           </DataTable>
           <div className="mt-4 flex items-center justify-between">
             <span className="num text-xs text-muted-foreground">
-              {Math.min(page * 50 + 1, rows.length)}–{Math.min((page + 1) * 50, rows.length)} of{" "}
-              {rows.length}
+              {Math.min(page * 50 + 1, rows.length)}–{Math.min((page + 1) * 50, rows.length)} of {rows.length}
             </span>
             <div>
-              <Button variant="ghost" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-                Previous
-              </Button>
-              <Button
-                variant="ghost"
-                disabled={(page + 1) * 50 >= rows.length}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Next
-              </Button>
+              <Button variant="ghost" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</Button>
+              <Button variant="ghost" disabled={(page + 1) * 50 >= rows.length} onClick={() => setPage((p) => p + 1)}>Next</Button>
             </div>
           </div>
         </>
@@ -241,12 +202,8 @@ export function PaymentsPage() {
           </SheetHeader>
           <div className="mt-6 space-y-5">
             <Field label="Method">
-              <select
-                className="h-11 rounded-md border border-border bg-card px-3"
-                value={method}
-                onChange={(e) => setMethod(e.target.value)}
-              >
-                {["All", "MoMo", "Card", "Bank Transfer"].map((v) => (
+              <select className="h-11 rounded-md border border-border bg-card px-3" value={method} onChange={(e) => setMethod(e.target.value)}>
+                {["All", "Momo", "Card", "Bank Transfer"].map((v) => (
                   <option key={v}>{v}</option>
                 ))}
               </select>
@@ -260,18 +217,8 @@ export function PaymentsPage() {
             <Field label="Business day">
               <Input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
             </Field>
-            <Button
-              className="w-full"
-              onClick={() => {
-                setPage(0);
-                setSheet(false);
-              }}
-            >
-              Apply filters
-            </Button>
-            <Button variant="ghost" onClick={clear}>
-              Clear filters
-            </Button>
+            <Button className="w-full" onClick={() => { setPage(0); setSheet(false); }}>Apply filters</Button>
+            <Button variant="ghost" onClick={clear}>Clear filters</Button>
           </div>
         </SheetContent>
       </Sheet>

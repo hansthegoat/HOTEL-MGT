@@ -132,6 +132,10 @@ export function landingFor(role: Role) {
       : "/";
 }
 export function canVisit(role: Role, path: string) {
+  // NEW: Night Audit and Control Centre Rules
+  if (path.startsWith("/night-audit")) return isManager(role);
+  if (path.startsWith("/control-centre")) return role === "Owner";
+
   if (path === "/reports" || path.startsWith("/reports/")) return isManager(role);
   if (path === "/guests" || path.startsWith("/guests/"))
     return ["Owner", "Manager", "Reception"].includes(role);

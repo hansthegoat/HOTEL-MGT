@@ -12,6 +12,8 @@ import {
   Settings,
   ShieldCheck,
   type LucideIcon,
+  ShieldAlert,
+  Moon,
 } from "lucide-react";
 import { getStaff } from "@/lib/auth";
 
@@ -36,6 +38,8 @@ export const navItems: NavItem[] = [
   { title: "Settings", to: "/settings", icon: Settings },
   { title: "Staff & Access", to: "/staff", icon: Users, built: true },
   { title: "Audit Log", to: "/audit", icon: ShieldCheck, built: true },
+  { title: "Night Audit", to: "/night-audit", icon: Moon }, // Import Moon from lucide-react
+  { title: "Control Centre", to: "/control-centre", icon: ShieldAlert }, // Import ShieldAlert from lucide-react
 ];
 export function staffNav(): NavItem[] {
   const role = getStaff().role;

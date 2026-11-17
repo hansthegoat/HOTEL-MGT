@@ -111,7 +111,7 @@ export const guestTags = ["VIP", "Corporate", "Repeat Guest", "Caution", "Blackl
 let guests: Guest[] | undefined;
 let templates: MessageTemplate[] | undefined;
 let rules: Automation[] | undefined;
-let outbox: Outbound[] = [];
+const outbox: Outbound[] = [];
 const fired = new Set<string>();
 const registrations = new Map<string, Registration>();
 // Explicit demo capabilities, not actual bearer credentials. Never enable production public access with these.

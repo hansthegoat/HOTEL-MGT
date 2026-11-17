@@ -6,7 +6,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Wordmark } from "@/components/shared/Wordmark";
-import { signIn, getStaff } from "@/lib/auth";
+import { signIn, loadStaff, signOut } from "@/lib/auth";
 import { landingFor } from '@/lib/operations';
 import { cn, PROPERTY_NAME } from "@/lib/utils";
 
@@ -26,9 +26,28 @@ export function LoginPage() {
 
   const onSubmit = async (values: Values) => {
     setSubmitting(true);
-    await new Promise((r) => setTimeout(r, 600));
-    signIn(values.password);
-    navigate({ to: landingFor(getStaff().role) });
+    try {
+      // 1. Real Supabase authentication
+      await signIn(values.email, values.password);
+      
+      // 2. Fetch the user's real profile from the database
+      const staff = await loadStaff();
+      
+      if (!staff) {
+        await signOut();
+        throw new Error("No staff profile found for this account.");
+      }
+
+      // 3. Navigate based on their actual database role
+      navigate({ to: landingFor(staff.role) });
+      
+    } catch (error) {
+      toast.error("Sign in failed", { 
+        description: error instanceof Error ? error.message : "Invalid email or password." 
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const magic = () => {

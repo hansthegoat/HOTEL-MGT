@@ -1,0 +1,8 @@
+{
+  "name": "Serene Court HMS",
+  "short_name": "Serene Court",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBFAF7",
+  "theme_color": "#000000"
+}

@@ -75,9 +75,9 @@ export function UserMenu({
           {theme === "dark" ? "Light mode" : "Dark mode"}
         </DropdownMenuItem>
         <DropdownMenuItem
-          onSelect={() => {
-            signOut();
-            navigate({ to: "/login" });
+          onSelect={async () => {
+            await signOut();
+            navigate({ to: "/login", replace: true });
           }}
         >
           <LogOut strokeWidth={1.5} /> Sign out
