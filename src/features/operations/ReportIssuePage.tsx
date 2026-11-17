@@ -1,34 +1,71 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Snowflake, Droplets, Zap, Armchair, Sparkles, Wrench, AlertTriangle } from "lucide-react";
+import {
+  Snowflake,
+  Droplets,
+  Zap,
+  Armchair,
+  Sparkles,
+  Wrench,
+  AlertTriangle,
+  Check,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorAlert } from "@/components/shared/ErrorAlert";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Panel } from "@/components/dashboard/Dashboard";
+import { RoomOpening, OPENING, type OpeningState } from "@/components/shared/RoomOpening";
 import { toast } from "sonner";
 import { getStaff } from "@/lib/auth";
 import {
   categories,
-  priorities,
   visibleUnits,
   validateIssue,
   type Priority,
   type Photo,
+  type UnitStatus,
 } from "@/lib/operations";
 import { reportIssue } from "@/lib/api/maintenance";
 import { useQueryClient } from "@tanstack/react-query";
 import { useOperations, operationsKey } from "./use-operations";
-import { QueryState, Section, Field } from "@/components/operations/Primitives";
 import { PhotoUploader } from "@/components/operations/PhotoUploader";
-const icons = [Snowflake, Droplets, Zap, Armchair, Sparkles, Wrench];
-const categoryCopy = [
-  "Cooling and ventilation",
-  "Taps, pipes and drainage",
-  "Power, lights and wiring",
-  "Beds, chairs and fittings",
-  "Hygiene and presentation",
-  "Another fault",
+import { BIG_BUTTON, TAP } from "./phone-parts";
+import { cn } from "@/lib/utils";
+
+/** Plain words and a pastel tone for each kind of fault. Order matches `categories`. */
+const KINDS: { icon: LucideIcon; word: string; tile: string; ink: string }[] = [
+  { icon: Snowflake, word: "Air conditioner", tile: "bg-[#e7ecfc]", ink: "text-[var(--guest)]" },
+  { icon: Droplets, word: "Water or toilet", tile: "bg-[#e3f4ec]", ink: "text-[var(--verd)]" },
+  { icon: Zap, word: "Light or power", tile: "bg-[#fbf0dc]", ink: "text-[var(--ochre-ink)]" },
+  { icon: Armchair, word: "Bed or furniture", tile: "bg-[#efe9fa]", ink: "text-[var(--sand)]" },
+  { icon: Sparkles, word: "Not clean", tile: "bg-[#e7ecfc]", ink: "text-[var(--guest)]" },
+  { icon: Wrench, word: "Something else", tile: "bg-[#fbe6e6]", ink: "text-[var(--danger)]" },
 ];
+
+const HOW_BAD: { priority: Priority; word: string; line: string }[] = [
+  { priority: "Normal", word: "Can wait", line: "Fix it when you can" },
+  { priority: "High", word: "Fix today", line: "A guest will notice" },
+  { priority: "Critical", word: "Danger", line: "Tell the manager too" },
+];
+
+const stateOf = (s: UnitStatus): OpeningState =>
+  s === "Ready"
+    ? "ready"
+    : s === "Dirty"
+      ? "dirty"
+      : s === "Cleaning"
+        ? "cleaning"
+        : s === "Cleaned"
+          ? "inspect"
+          : s === "Maintenance" || s === "Out of Service"
+            ? "blocked"
+            : "guest";
+
+const press =
+  "transition-[transform,box-shadow,background-color] duration-150 ease-out active:scale-[0.97] " + TAP;
+
 export function ReportIssuePage({ initialUnit }: { initialUnit?: string | undefined }) {
   const q = useOperations();
   const data = q.data;
@@ -36,190 +73,260 @@ export function ReportIssuePage({ initialUnit }: { initialUnit?: string | undefi
   const navigate = useNavigate();
   const client = useQueryClient();
   const [unitId, setUnit] = useState(initialUnit ?? "");
-  const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
-  const [priority, setPriority] = useState<Priority>();
+  const [priority, setPriority] = useState<Priority>("Normal");
   const [blocking, setBlocking] = useState(false);
-  const [description, setDescription] = useState("");
+  const [note, setNote] = useState("");
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [saving, setSaving] = useState(false);
+
   const allowed = data ? visibleUnits(data, staff.role, staff.name) : [];
   const unit = allowed.find((u) => u.id === unitId);
+  // The note is optional on screen. The saved description always says what and where, so it is never empty.
+  const trimmed = note.trim();
+  const description = unit && category ? (trimmed ? `${category}: ${trimmed}` : `${category} fault in ${unit.name}`) : "";
   const input = {
     unitId: unit?.id ?? "",
     category,
-    priority: priority ?? "Normal",
+    priority,
     blocking,
     description,
     photos,
   };
-  const valid = Boolean(priority && validateIssue(input));
+  const valid = Boolean(validateIssue(input));
+  const missing = !unit ? "Pick a room first." : !category ? "Now pick what is wrong." : null;
+
+  const send = async () => {
+    if (!data || !unit || !valid || saving) return;
+    setSaving(true);
+    try {
+      // Server creates the issue and blocks the unit (if requested) in one transaction
+      const issue = await reportIssue(input);
+      const nextId = issue.id;
+      await client.invalidateQueries({ queryKey: operationsKey });
+      toast.success(`Sent to maintenance · ${unit.name}`);
+      navigate({
+        to: staff.role === "Housekeeping" ? "/housekeeping/tasks/$id" : "/maintenance/$id",
+        params: {
+          id:
+            staff.role === "Housekeeping"
+              ? (data.tasks.find((t) => t.unitId === unit.id && t.assignee === staff.name)?.id ?? "")
+              : nextId,
+        },
+      });
+    } catch (error) {
+      console.error("reportIssue failed", error);
+      toast.error("Could not send. Please try again.", {
+        description: error instanceof Error ? error.message : undefined,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
-    <div className="mx-auto max-w-[640px]">
-      <PageHeader title="Report issue" />
-      <QueryState loading={q.isPending} error={q.isError} retry={() => q.refetch()} view="detail">
+    <div className="mx-auto max-w-[640px] md:max-w-3xl">
+      <header className="mb-5">
+        <h1 className="font-display text-[28px] leading-tight font-extrabold">Report a fault</h1>
+        <p className="mt-1 text-[15px] text-muted-foreground">
+          Tell maintenance what is broken. It takes three taps.
+        </p>
+      </header>
+
+      {q.isError ? (
+        <ErrorAlert
+          message="Rooms could not be loaded. Check the signal and try again."
+          onRetry={() => q.refetch()}
+        />
+      ) : q.isPending ? (
+        <div role="status" aria-label="Loading rooms" className="space-y-4">
+          <Skeleton className="h-44 rounded-2xl" />
+          <Skeleton className="h-60 rounded-2xl" />
+        </div>
+      ) : (
         <form
-          onSubmit={async (e) => {
+          className="space-y-4"
+          onSubmit={(e) => {
             e.preventDefault();
-            if (!data || !unit || !valid || saving) return;
-            setSaving(true);
-            try {
-              // Server creates the issue and blocks the unit (if requested) in one transaction
-              const issue = await reportIssue(input);
-              const nextId = issue.id;
-              await client.invalidateQueries({ queryKey: operationsKey });
-              toast.success(`Issue #${nextId.replace("M-", "")} reported · ${unit.name}`);
-              navigate({
-                to: staff.role === "Housekeeping" ? "/housekeeping/tasks/$id" : "/maintenance/$id",
-                params: {
-                  id:
-                    staff.role === "Housekeeping"
-                      ? (data.tasks.find((t) => t.unitId === unit.id && t.assignee === staff.name)
-                          ?.id ?? "")
-                      : nextId,
-                },
-              });
-            } catch (error) {
-              console.error("reportIssue failed", error);
-              toast.error("Issue could not be reported. Please retry.", {
-                description: error instanceof Error ? error.message : undefined,
-              });
-            } finally {
-              setSaving(false);
-            }
+            void send();
           }}
         >
-          <Section title="1 · Unit">
-            <Input
-              aria-label="Search active units"
-              placeholder="Search units"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <select
-              aria-label="Unit"
-              className="mt-3 h-11 w-full rounded-md border border-border bg-card px-3"
-              value={unitId}
-              required
-              onChange={(e) => setUnit(e.target.value)}
-            >
-              <option value="">Select unit</option>
-              {allowed
-                .filter(
-                  (u) => u.id === unitId || u.name.toLowerCase().includes(search.toLowerCase()),
-                )
-                .map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name} · {u.status}
-                  </option>
-                ))}
-            </select>
-            {unit?.guest && (
-              <div className="mt-3 flex gap-2 rounded-md border border-warning/20 bg-warning/10 p-3 text-[13px] text-warning">
-                <AlertTriangle className="size-4 shrink-0" />
-                This unit is currently occupied by {unit.guest}. Reporting an issue may require
-                coordination with the guest.
+          <Panel title="Which room?">
+            {allowed.length === 0 ? (
+              <p className="text-[15px] text-muted-foreground">
+                You have no rooms to report on right now.
+              </p>
+            ) : (
+              <div
+                role="radiogroup"
+                aria-label="Room"
+                className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5"
+              >
+                {allowed.map((u) => {
+                  const on = u.id === unitId;
+                  const st = stateOf(u.status);
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setUnit(u.id)}
+                      className={cn(
+                        "relative flex min-h-[104px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-card p-2 text-center ring-1 ring-border",
+                        press,
+                        on && "bg-[#131a2c] text-white ring-2 ring-[#131a2c]",
+                      )}
+                    >
+                      <RoomOpening state={st} size={40} />
+                      <span className="text-[17px] leading-none font-extrabold">
+                        {u.name.replace(/^Room /, "")}
+                      </span>
+                      <span className={cn("text-[12px]", on ? "text-white/80" : "text-muted-foreground")}>
+                        {OPENING[st].word}
+                      </span>
+                      {on && (
+                        <Check
+                          className="absolute top-1.5 right-1.5 size-4 text-[var(--ochre)]"
+                          strokeWidth={3}
+                          aria-hidden
+                        />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             )}
-          </Section>
-          <Section title="2 · Category">
-            <div role="radiogroup" aria-label="Issue category" className="grid grid-cols-2 gap-3">
+            {unit?.guest && (
+              <div className="mt-3 flex gap-2 rounded-2xl bg-[var(--ochre-tint)] p-3 text-[14px] font-medium text-[var(--ochre-ink)]">
+                <AlertTriangle className="size-5 shrink-0" aria-hidden />A guest is in this room (
+                {unit.guest}). Knock before you go in.
+              </div>
+            )}
+          </Panel>
+
+          <Panel title="What is wrong?">
+            <div
+              role="radiogroup"
+              aria-label="What is wrong"
+              className="grid grid-cols-2 gap-2.5 sm:grid-cols-3"
+            >
               {categories.map((c, i) => {
-                const Icon = icons[i] ?? Wrench;
+                const k = KINDS[i] ?? KINDS[5]!;
+                const on = category === c;
+                const Icon = k.icon;
                 return (
-                  <Button
+                  <button
                     key={c}
                     type="button"
                     role="radio"
-                    aria-checked={category === c}
-                    variant="outline"
-                    className={`h-auto min-h-28 flex-col items-start whitespace-normal p-4 text-left ${category === c ? "border-accent bg-accent/[0.04]" : ""}`}
+                    aria-checked={on}
                     onClick={() => setCategory(c)}
+                    className={cn(
+                      "relative flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl p-3 text-center text-[16px] leading-tight font-bold",
+                      k.tile,
+                      press,
+                      on && "ring-[3px] ring-[#131a2c]",
+                    )}
                   >
-                    <Icon className="size-6" />
-                    <span>{c}</span>
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {categoryCopy[i]}
-                    </span>
-                  </Button>
+                    <Icon className={cn("size-9", k.ink)} strokeWidth={1.8} aria-hidden />
+                    {k.word}
+                    {on && (
+                      <span className="absolute top-2 right-2 flex size-6 items-center justify-center rounded-full bg-[#131a2c] text-white">
+                        <Check className="size-3.5" strokeWidth={3.5} aria-hidden />
+                      </span>
+                    )}
+                  </button>
                 );
               })}
             </div>
-          </Section>
-          <Section title="3 · Severity">
-            <fieldset className="space-y-2">
-              <legend className="sr-only">Severity</legend>
-              {priorities.map((p, i) => (
-                <label
-                  key={p}
-                  className="flex min-h-11 items-center gap-3 rounded-md border border-border px-3 py-2"
-                >
-                  <input
-                    type="radio"
-                    name="severity"
-                    checked={priority === p}
-                    onChange={() => setPriority(p)}
-                  />
-                  <span>
-                    {p}
-                    <span className="ml-2 text-xs text-muted-foreground">
-                      {
-                        [
-                          "Aesthetic, no guest impact",
-                          "Affects comfort",
-                          "Affects safety or availability",
-                          "Immediate safety risk",
-                        ][i]
-                      }
+          </Panel>
+
+          <Panel title="How bad is it?">
+            <div role="radiogroup" aria-label="How bad is it" className="grid grid-cols-3 gap-2.5">
+              {HOW_BAD.map((h) => {
+                const on = priority === h.priority;
+                return (
+                  <button
+                    key={h.priority}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setPriority(h.priority)}
+                    className={cn(
+                      "flex min-h-[88px] flex-col items-center justify-center gap-1 rounded-2xl bg-card p-2 text-center ring-1 ring-border",
+                      press,
+                      on &&
+                        (h.priority === "Critical"
+                          ? "bg-[var(--danger)] text-white ring-2 ring-[var(--danger)]"
+                          : "bg-[#131a2c] text-white ring-2 ring-[#131a2c]"),
+                    )}
+                  >
+                    <span className="text-[16px] leading-tight font-extrabold">{h.word}</span>
+                    <span className={cn("text-[12px] leading-tight", on ? "text-white/80" : "text-muted-foreground")}>
+                      {h.line}
                     </span>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-            <label className="mt-4 flex min-h-11 items-center gap-3">
-              <input
-                type="checkbox"
-                checked={blocking}
-                onChange={(e) => setBlocking(e.target.checked)}
-              />
-              Block this unit from sale
-            </label>
-            <p className="text-xs text-muted-foreground">
-              Prevents new bookings until resolved. Existing bookings must be transferred.
-            </p>
-          </Section>
-          <Section title="4 · Description">
-            <Field label="Issue description">
-              <Textarea
-                aria-label="Issue description"
-                minLength={10}
-                maxLength={500}
-                className="min-h-[120px]"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe the issue and any steps to reproduce. Be specific about location."
-              />
-            </Field>
-            <div className="mt-2 flex justify-between gap-2">
-              <span className="text-xs text-muted-foreground">At least 10 characters</span>
-              <span className="num text-xs text-muted-foreground">{description.length} / 500</span>
+                  </button>
+                );
+              })}
             </div>
-          </Section>
-          <Section title="5 · Photo (optional)">
-            <PhotoUploader photos={photos} onChange={setPhotos} />
-          </Section>
-          <footer className="sticky bottom-14 flex justify-end gap-3 border-t border-border bg-background py-4 md:bottom-0">
-            <Button asChild variant="ghost">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={blocking}
+              onClick={() => setBlocking((b) => !b)}
+              className={cn(
+                "mt-3 flex min-h-[64px] w-full items-center gap-3 rounded-2xl bg-card p-3 text-left ring-1 ring-border",
+                press,
+                blocking && "bg-[#fbe6e6] ring-2 ring-[var(--danger)]",
+              )}
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "flex size-8 shrink-0 items-center justify-center rounded-full border-2",
+                  blocking ? "border-[var(--danger)] bg-[var(--danger)] text-white" : "border-foreground/25",
+                )}
+              >
+                {blocking && <Check className="size-4" strokeWidth={3.5} />}
+              </span>
+              <span>
+                <span className="block text-[16px] font-bold">Do not sell this room</span>
+                <span className="block text-[13px] text-muted-foreground">
+                  Nobody can book it until it is fixed.
+                </span>
+              </span>
+            </button>
+          </Panel>
+
+          <Panel title="Anything to add?">
+            <Textarea
+              aria-label="Note for maintenance (optional)"
+              maxLength={450}
+              className="min-h-[96px] text-[16px]"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Optional. For example: the cold air does not come out."
+            />
+            <div className="mt-4">
+              <p className="mb-2 text-[14px] font-semibold text-muted-foreground">Photo (optional)</p>
+              <PhotoUploader photos={photos} onChange={setPhotos} />
+            </div>
+          </Panel>
+
+          <div className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-20 -mx-4 border-t border-border bg-background px-4 pt-3 pb-3 md:bottom-4 md:mx-0 md:rounded-2xl md:border">
+            {missing && <p className="mb-2 text-center text-[14px] text-muted-foreground">{missing}</p>}
+            <Button type="submit" className={BIG_BUTTON} disabled={!valid || saving}>
+              {saving ? "Sending…" : "Send to maintenance"}
+            </Button>
+            <Button asChild variant="ghost" className={cn("mt-1 h-11 w-full", TAP)}>
               <Link to={staff.role === "Housekeeping" ? "/housekeeping/my-tasks" : "/maintenance"}>
                 Cancel
               </Link>
             </Button>
-            <Button type="submit" disabled={!valid || saving}>
-              {saving ? "Reporting…" : "Report issue"}
-            </Button>
-          </footer>
+          </div>
         </form>
-      </QueryState>
+      )}
     </div>
   );
 }
