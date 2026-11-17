@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -24,6 +24,7 @@ export function CheckoutBalanceDialog({
   offline = false,
   onCancel,
   onConfirm,
+  onTakePayment,
 }: {
   open: boolean;
   guest: string;
@@ -33,6 +34,8 @@ export function CheckoutBalanceDialog({
   offline?: boolean;
   onCancel: () => void;
   onConfirm: (reason: BalanceReason, note: string) => void;
+  /** Opens the Take payment dialog; when given, paying now is offered before the reason rows. */
+  onTakePayment?: () => void;
 }) {
   const [reason, setReason] = useState<BalanceReason>();
   const [note, setNote] = useState("");
@@ -78,8 +81,17 @@ export function CheckoutBalanceDialog({
           )}
         </dl>
 
+        {onTakePayment && (
+          <div className="mx-6 mt-4">
+            <Button type="button" size="lg" className="w-full" onClick={onTakePayment} disabled={pending}>
+              <Banknote aria-hidden /> Take payment now
+            </Button>
+            <p className="mt-2 text-center text-[13.5px] text-muted-foreground">Or leave it open and say why:</p>
+          </div>
+        )}
+
         <form
-          className="space-y-4 px-6 pt-4"
+          className={cn("space-y-4 px-6", onTakePayment ? "pt-2" : "pt-4")}
           onSubmit={(e) => {
             e.preventDefault();
             if (reason && valid && !pending && !offline) onConfirm(reason, note.trim());

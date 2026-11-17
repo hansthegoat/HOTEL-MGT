@@ -143,7 +143,7 @@ export function OverviewView({
   const actions = [
     { icon: CalendarPlus, tone: "gold", label: "New booking", to: "/reservations" },
     { icon: DoorOpen, tone: "purple", label: "Walk-in", to: "/reservations" },
-    { icon: Wallet, tone: "green", label: "Take payment", to: "/finance/payments" },
+    { icon: Wallet, tone: "green", label: "Take payment", to: "/reservations" },
     { icon: TriangleAlert, tone: "blue", label: "Report a fault", to: "/maintenance/new" },
   ] as const;
   const allowed = actions.filter((a) => canVisitAny(roles, a.to));
