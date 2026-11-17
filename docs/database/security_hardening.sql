@@ -1,4 +1,4 @@
--- Security hardening for Serene Court HMS (project splpjwumqtfwsvdlgauo)
+-- Security hardening for Megalos Charis Inn HMS (project splpjwumqtfwsvdlgauo)
 -- Findings (2026-11-17):
 --   * Every "view" policy is `USING (true)` for role `public`, so ANYONE with the anon key
 --     (it ships in the browser bundle) can read guests, reservations, payments, folios, charges...

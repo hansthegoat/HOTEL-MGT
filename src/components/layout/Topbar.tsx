@@ -33,7 +33,7 @@ export function Topbar({ onSearch, mobile, onMenu }: { onSearch: () => void; mob
   return (
     <header className="sticky top-0 z-20 grid h-14 grid-cols-[1fr_minmax(0,420px)_1fr] items-center gap-4 border-b border-border bg-background px-6">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-        <Link to="/" className="hover:text-foreground">Serene Court</Link>
+        <Link to="/" className="hover:text-foreground">Megalos Charis Inn</Link>
         {path !== "/" && (
           <>
             <span aria-hidden>/</span>

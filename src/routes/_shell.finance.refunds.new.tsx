@@ -6,12 +6,12 @@ export const Route = createFileRoute("/_shell/finance/refunds/new")({
   }),
   head: () => ({
     meta: [
-      { title: "Request refund — Serene Court" },
+      { title: "Request refund — Megalos Charis Inn" },
       {
         name: "description",
-        content: "Request refund and secure financial controls for Serene Court.",
+        content: "Request refund and secure financial controls for Megalos Charis Inn.",
       },
-      { property: "og:title", content: "Request refund — Serene Court" },
+      { property: "og:title", content: "Request refund — Megalos Charis Inn" },
       { property: "og:description", content: "Request refund and audited hospitality payments." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

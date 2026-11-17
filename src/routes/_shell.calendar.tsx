@@ -4,12 +4,12 @@ import { CalendarPage } from "@/features/calendar/CalendarPage";
 export const Route = createFileRoute("/_shell/calendar")({
   head: () => ({
     meta: [
-      { title: "Calendar — Serene Court" },
+      { title: "Calendar — Megalos Charis Inn" },
       {
         name: "description",
         content: "Unit availability and reservations across the coming weeks.",
       },
-      { property: "og:title", content: "Calendar — Serene Court" },
+      { property: "og:title", content: "Calendar — Megalos Charis Inn" },
       {
         property: "og:description",
         content: "Unit availability and reservations across the coming weeks.",

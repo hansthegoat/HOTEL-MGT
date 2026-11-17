@@ -1,7 +1,7 @@
-# Serene Court — Hotel & Serviced Apartment Management
+# Megalos Charis Inn — Hotel & Serviced Apartment Management
 
 Phase 1: design system, mock sign-in, app frame, Overview, Front Desk, Calendar.
-Property name is configurable with `VITE_PROPERTY_NAME` (default "Serene Court").
+Property name is configurable with `VITE_PROPERTY_NAME` (default "Megalos Charis Inn").
 
 ## Design system
 - **Color** (`src/styles.css`): warm off-white/ink, one accent (deep brass). Semantic success (forest), warning (amber), danger (brick), info (slate). Dark mode has its own designed values. No purple/indigo, no gradients.

@@ -1,4 +1,4 @@
--- Maintenance issues for Serene Court HMS
+-- Maintenance issues for Megalos Charis Inn HMS
 -- Run once in the Supabase SQL editor (or ask Lovable to apply it if Lovable manages this database).
 -- Safe to re-run: every statement is idempotent.
 --

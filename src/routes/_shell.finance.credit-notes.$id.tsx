@@ -3,12 +3,12 @@ import { InvoiceDetailPage } from "@/features/finance/InvoicesPage";
 export const Route = createFileRoute("/_shell/finance/credit-notes/$id")({
   head: () => ({
     meta: [
-      { title: "Credit note detail — Serene Court" },
+      { title: "Credit note detail — Megalos Charis Inn" },
       {
         name: "description",
-        content: "Credit note detail and secure financial controls for Serene Court.",
+        content: "Credit note detail and secure financial controls for Megalos Charis Inn.",
       },
-      { property: "og:title", content: "Credit note detail — Serene Court" },
+      { property: "og:title", content: "Credit note detail — Megalos Charis Inn" },
       {
         property: "og:description",
         content: "Credit note detail and audited hospitality payments.",

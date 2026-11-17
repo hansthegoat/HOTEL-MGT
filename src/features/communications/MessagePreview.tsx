@@ -39,7 +39,7 @@ export function MessagePreview({
       ) : (
         <article className="overflow-hidden rounded-md border border-border bg-card">
           <header className="border-b border-border p-6">
-            <p className="font-serif text-3xl">Serene Court</p>
+            <p className="font-serif text-3xl">Megalos Charis Inn</p>
             <p className="mt-2 text-xs text-muted-foreground">
               {renderTemplate(template.preview, values)}
             </p>
@@ -49,7 +49,7 @@ export function MessagePreview({
             <RenderedCopy body={body} />
           </div>
           <footer className="border-t border-border p-6 text-xs text-muted-foreground">
-            Serene Court · Accra, Ghana
+            Megalos Charis Inn · Accra, Ghana
             <br />
             {values["property_phone"]}
           </footer>

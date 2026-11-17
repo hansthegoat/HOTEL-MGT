@@ -1,4 +1,4 @@
--- Atomic front-desk and payment commands for Serene Court HMS
+-- Atomic front-desk and payment commands for Megalos Charis Inn HMS
 -- Replaces multi-step browser writes with one transaction each. Requires security_hardening.sql
 -- (uses public.has_staff_role). Safe to re-run.
 --

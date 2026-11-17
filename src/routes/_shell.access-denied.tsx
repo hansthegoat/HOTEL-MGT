@@ -7,10 +7,10 @@ import { landingFor } from "@/lib/operations";
 export const Route = createFileRoute("/_shell/access-denied")({
   head: () => ({
     meta: [
-      { title: "Access denied — Serene Court" },
-      { name: "description", content: "Staff access permissions for Serene Court." },
-      { property: "og:title", content: "Access denied — Serene Court" },
-      { property: "og:description", content: "Staff access permissions for Serene Court." },
+      { title: "Access denied — Megalos Charis Inn" },
+      { name: "description", content: "Staff access permissions for Megalos Charis Inn." },
+      { property: "og:title", content: "Access denied — Megalos Charis Inn" },
+      { property: "og:description", content: "Staff access permissions for Megalos Charis Inn." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

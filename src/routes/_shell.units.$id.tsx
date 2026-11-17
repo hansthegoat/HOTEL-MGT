@@ -3,9 +3,9 @@ import { UnitDetailPage } from "@/features/operations/UnitDetailPage";
 export const Route = createFileRoute("/_shell/units/$id")({
   head: () => ({
     meta: [
-      { title: "Unit detail — Serene Court" },
+      { title: "Unit detail — Megalos Charis Inn" },
       { name: "description", content: "Unit status, cleaning history and maintenance history." },
-      { property: "og:title", content: "Unit detail — Serene Court" },
+      { property: "og:title", content: "Unit detail — Megalos Charis Inn" },
       {
         property: "og:description",
         content: "Unit status, cleaning history and maintenance history.",

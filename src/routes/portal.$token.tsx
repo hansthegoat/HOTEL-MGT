@@ -3,15 +3,15 @@ import { PortalPage } from "@/features/portal/PortalPage";
 export const Route = createFileRoute("/portal/$token")({
   head: () => ({
     meta: [
-      { title: "Guest portal — Serene Court" },
+      { title: "Guest portal — Megalos Charis Inn" },
       {
         name: "description",
-        content: "Private guest stay details and registration for Serene Court.",
+        content: "Private guest stay details and registration for Megalos Charis Inn.",
       },
-      { property: "og:title", content: "Guest portal — Serene Court" },
+      { property: "og:title", content: "Guest portal — Megalos Charis Inn" },
       {
         property: "og:description",
-        content: "Private guest stay details and registration for Serene Court.",
+        content: "Private guest stay details and registration for Megalos Charis Inn.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -124,7 +124,7 @@ export function TwoStepPage() {
 
   if (state === "verify") {
     return (
-      <AuthFrame title="Enter your code" subtitle="Open your authenticator app and type the 6-digit number for Serene Court.">
+      <AuthFrame title="Enter your code" subtitle="Open your authenticator app and type the 6-digit number for Megalos Charis Inn.">
         <div className="mb-6 flex gap-3 rounded-md border border-border bg-card p-3 text-[13px] text-muted-foreground">
           <Smartphone className="size-5 shrink-0 text-accent" />
           Lost your phone? Ask the owner to reset your two-step sign-in.
@@ -151,7 +151,7 @@ export function TwoStepPage() {
           {setup && (
             <img
               src={setup.qrCode}
-              alt="QR code to add Serene Court to your authenticator app"
+              alt="QR code to add Megalos Charis Inn to your authenticator app"
               className="mt-3 size-44 rounded-md border border-border bg-white p-2"
             />
           )}

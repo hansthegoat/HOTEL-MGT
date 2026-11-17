@@ -40,7 +40,7 @@ export function PortalPage({ token }: { token: string }) {
     <main className="min-h-dvh bg-background">
       <div className="mx-auto max-w-[760px] px-5 py-8 sm:px-8">
         <header className="mb-8 flex items-center justify-between border-b border-border pb-6">
-          <p className="font-serif text-3xl">Serene Court</p>
+          <p className="font-serif text-3xl">Megalos Charis Inn</p>
           <span className="text-xs text-muted-foreground">Guest portal · Demo</span>
         </header>
         {q.isPending ? (

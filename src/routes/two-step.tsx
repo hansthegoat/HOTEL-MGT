@@ -4,7 +4,7 @@ import { TwoStepPage } from "@/features/auth/TwoStepPage";
 export const Route = createFileRoute("/two-step")({
   head: () => ({
     meta: [
-      { title: "Two-step sign-in — Serene Court" },
+      { title: "Two-step sign-in — Megalos Charis Inn" },
       { name: "description", content: "Enter the code from your authenticator app." },
     ],
   }),

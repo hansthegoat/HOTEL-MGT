@@ -27,4 +27,4 @@ export function initials(name: string) {
   return name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 }
 
-export const PROPERTY_NAME: string = import.meta.env['VITE_PROPERTY_NAME'] || "Serene Court";
+export const PROPERTY_NAME: string = import.meta.env['VITE_PROPERTY_NAME'] || "Megalos Charis Inn";
