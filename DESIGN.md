@@ -240,7 +240,7 @@ Rounded 10px dialog. The amount is the first thing seen: a centred panel with an
 Maroon rail, cream text tiers, 14px labels with 19px outline icons at 1.75 stroke; the active item is a cream pill with maroon bold text; counts for Housekeeping (amber) and Maintenance (red-orange) sit in small cream pills. Collapsed rail shows icon over a 11px wrapped label with a tooltip. Mobile bottom bar: 11px labels, active in maroon.
 
 ### Wordmark
-Round "MCI" seal in serif plus the inn name in serif. It is a stand-in until the official logo files arrive; replace the SVG body, keep the props.
+The official logo, redrawn as a vector: a round seal holding two buildings on a ground line, with "MCI" in serif beneath, plus the inn name in serif. `tone="maroon"` (maroon seal, cream drawing) sits on cream or white; `tone="cream"` (cream seal, maroon drawing) sits on maroon. `public/favicon.svg` is the same drawing with fixed colours, used as the browser tab icon.
 
 ### Inputs
 40px, 6px radius, white, parchment border; hover darkens the border slightly; focus turns the border maroon with a 20% maroon ring; invalid is red-orange border.
