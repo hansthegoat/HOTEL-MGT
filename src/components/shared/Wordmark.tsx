@@ -1,22 +1,39 @@
 import { cn, PROPERTY_NAME } from "@/lib/utils";
 
+/** Window grid of the logo's buildings: [x, y, w, h] in the 100-unit seal. */
+const WINDOWS: [number, number, number, number][] = [
+  // tall block, 3 × 3
+  ...[35.4, 43, 50.2].flatMap((y) => [38.3, 44.1, 50].map((x) => [x, y, 4, 4.2] as [number, number, number, number])),
+  // short block, 2 × 3
+  ...[39.7, 46.2, 53].flatMap((y) => [58.2, 63.6].map((x) => [x, y, 3.3, 3.8] as [number, number, number, number])),
+];
+
 /**
- * Round MCI seal. Stand-in until the official logo SVG is supplied: replace the <svg> body with
- * the real mark and keep the props. `tone="cream"` is for maroon surfaces.
+ * The official MCI logo: two buildings on a ground line with "MCI" beneath, in a round seal.
+ * `tone="maroon"` is a maroon seal (for cream/white grounds); `tone="cream"` is for maroon surfaces.
+ * public/favicon.svg is the same drawing with fixed colours.
  */
 export function BrandMark({ className, tone = "maroon" }: { className?: string; tone?: "maroon" | "cream" }) {
-  const ring = tone === "maroon" ? "var(--brand-maroon)" : "var(--brand-cream)";
+  const seal = tone === "maroon" ? "var(--brand-maroon)" : "var(--brand-cream)";
   const ink = tone === "maroon" ? "var(--brand-cream)" : "var(--brand-maroon)";
   return (
-    <svg viewBox="0 0 48 48" role="img" aria-label="MCI" className={cn("size-9 shrink-0", className)}>
-      <circle cx="24" cy="24" r="24" fill={ring} />
-      <circle cx="24" cy="24" r="20.5" fill="none" stroke={ink} strokeOpacity="0.45" strokeWidth="0.75" />
+    <svg viewBox="0 0 100 100" role="img" aria-label="Megalos Charis Inn" className={cn("size-9 shrink-0", className)}>
+      <circle cx="50" cy="50" r="50" fill={seal} />
+      {/* tall block with the sloped roof, and the shorter block beside it */}
+      <path d="M35.2 31 L55.4 23.2 V65 H35.2 Z" fill={ink} />
+      <rect x="55.4" y="35.2" width="13.6" height="29.8" fill={ink} />
+      <line x1="55.4" y1="35.2" x2="55.4" y2="65" stroke={seal} strokeWidth="0.4" />
+      {WINDOWS.map(([x, y, w, h]) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width={w} height={h} fill={seal} />
+      ))}
+      <rect x="42.2" y="57.5" width="7.5" height="7.5" fill={seal} />
+      <rect x="28.4" y="65.1" width="45.8" height="1.9" rx="0.95" fill={ink} />
       <text
-        x="24"
-        y="29"
+        x="50.6"
+        y="86"
         textAnchor="middle"
         fill={ink}
-        style={{ font: "700 13px var(--font-serif)", letterSpacing: "0.04em" }}
+        style={{ font: "700 12.2px var(--font-serif)", letterSpacing: "0.14em" }}
       >
         MCI
       </text>
