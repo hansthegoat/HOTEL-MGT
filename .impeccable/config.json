@@ -26,6 +26,11 @@
         ],
         "createdAt": "2026-11-17T14:14:08.658Z",
         "reason": "Claude: emails mirror the app's existing warm-neutral + brass brand palette (README design system), not a new reflexive choice"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "arial",
+        "createdAt": "2026-11-17T16:51:15.418Z"
       }
     ]
   }
