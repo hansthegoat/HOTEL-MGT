@@ -12,9 +12,14 @@ import { Avatar } from "@/components/layout/UserMenu";
 import { Section, DataTable } from "@/components/operations/Primitives";
 import { AmountDisplay, CopyReference, PaymentStatusPill, PaymentTimeline, FinanceSkeleton, FinanceEmpty, Facts } from "@/components/finance/Primitives";
 import { toast } from "sonner";
+import { useSingleFlight } from "@/hooks/use-single-flight";
+import { friendlyError } from "@/lib/errors";
+import { useOnline, OFFLINE_REASON } from "@/hooks/use-online";
 
 export function PaymentDetailPage({ id }: { id: string }) {
   const qc = useQueryClient();
+  const online = useOnline();
+  const once = useSingleFlight();
   const { data: payments, isLoading, isError, refetch } = useQuery({
     queryKey: ["payments"],
     queryFn: getPayments,
@@ -37,7 +42,7 @@ export function PaymentDetailPage({ id }: { id: string }) {
       qc.invalidateQueries({ queryKey: ["reservations"] });
       qc.invalidateQueries({ queryKey: ["overview"] });
     },
-    onError: (err: Error) => toast.error("Failed to confirm", { description: err.message })
+    onError: (err: unknown) => toast.error("Failed to confirm", { description: friendlyError(err) })
   });
 
   if (isError) return <ErrorAlert message="Payment could not be loaded." onRetry={() => refetch()} />;
@@ -59,11 +64,11 @@ export function PaymentDetailPage({ id }: { id: string }) {
             {!limited && p.status === "Pending Verification" && (
               <Button
                 variant="outline"
-                disabled={confirmMutation.isPending}
-                onClick={() => confirmMutation.mutate()}
+                disabled={confirmMutation.isPending || !online}
+                onClick={() => once((done) => confirmMutation.mutate(undefined, { onSettled: done }))}
               >
                 <RefreshCw className={confirmMutation.isPending ? "animate-spin" : ""} />
-                Recheck provider
+                {online ? "Recheck provider" : OFFLINE_REASON}
               </Button>
             )}
             {!limited && (

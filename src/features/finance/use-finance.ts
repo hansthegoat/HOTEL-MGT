@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { friendlyError } from "@/lib/errors";
 import { getStaff } from "@/lib/auth";
 import { api } from "@/lib/mock-data";
 import type { Finance } from "@/lib/finance";
@@ -21,7 +22,7 @@ export function useFinanceAction() {
       qc.invalidateQueries({ queryKey: financeKey });
       qc.invalidateQueries({ queryKey: ["reservations"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: unknown) => toast.error(friendlyError(e)),
   });
   return {
     busy: m.isPending,

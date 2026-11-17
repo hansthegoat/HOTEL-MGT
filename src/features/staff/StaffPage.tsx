@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { Plus, Users } from "lucide-react";
 import { toast } from "sonner";
+import { friendlyError } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -145,7 +146,7 @@ function ManageDialog({ member, isSelf, onClose }: { member: TeamMember; isSelf:
     qc.invalidateQueries({ queryKey: ["staff-team"] });
     onClose();
   };
-  const onError = (e: Error) => toast.error("That didn't work", { description: e.message });
+  const onError = (e: unknown) => toast.error("That didn't work", { description: friendlyError(e) });
 
   const saveRoles = useMutation({
     mutationFn: () => setStaffRoles(member.id, roles),
