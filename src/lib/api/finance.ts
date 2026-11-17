@@ -65,32 +65,20 @@ export async function getPayments() {
   });
 }
 
-export async function confirmPayment(paymentId: string, folioId: string, amount: number) {
-  // 1. Update payment status
-  const { error: payError } = await supabase
-    .from("payments")
-    .update({ status: "confirmed" })
-    .eq("id", paymentId);
+export interface ConfirmPaymentResult {
+  payment_id: string;
+  status: string;
+  /** false when the payment had already been confirmed (nothing applied twice). */
+  changed: boolean;
+  folio_balance: number | null;
+}
 
-  if (payError) throw payError;
-
-  // 2. Reduce folio balance
-  const { data: folio } = await supabase.from("folios").select("balance").eq("id", folioId).single();
-  const newBalance = Math.max(0, (folio?.balance || 0) - amount);
-
-  const { error: folioError } = await supabase
-    .from("folios")
-    .update({ 
-      balance: newBalance,
-      status: newBalance === 0 ? "settled" : "open"
-    })
-    .eq("id", folioId);
-
-  if (folioError) throw folioError;
-
-  // 3. Update the reservation's balance to match the folio
-  const { data: folioData } = await supabase.from("folios").select("reservation_id").eq("id", folioId).single();
-  if (folioData) {
-    await supabase.from("reservations").update({ balance: newBalance }).eq("id", folioData.reservation_id);
-  }
+/**
+ * Atomic server-side confirmation: marks the payment confirmed and updates the folio and
+ * reservation balances exactly once. Owner, Manager and Finance/Admin only.
+ */
+export async function confirmPayment(paymentId: string): Promise<ConfirmPaymentResult> {
+  const { data, error } = await supabase.rpc("confirm_payment", { p_payment_id: paymentId });
+  if (error) throw error;
+  return data as ConfirmPaymentResult;
 }

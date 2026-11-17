@@ -138,6 +138,7 @@ function ReservationSheet({ r, onClose }: { r: any | null; onClose: () => void }
       qc.invalidateQueries({ queryKey: ["units"] });
       onClose();
     },
+    onError: (err: Error) => toast.error("Check-in failed", { description: err.message }),
   });
 
   const nights = r ? differenceInCalendarDays(parseISO(r.checkOut), parseISO(r.checkIn)) : 0;

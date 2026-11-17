@@ -29,14 +29,15 @@ export function PaymentDetailPage({ id }: { id: string }) {
 
   // Simulate the Paystack Webhook confirming the payment
   const confirmMutation = useMutation({
-    mutationFn: () => confirmPayment(p!.id, p!.folioId!, p!.amount),
-    onSuccess: () => {
-      toast.success("Payment confirmed successfully", { description: "Folio balance has been updated." });
+    mutationFn: () => confirmPayment(p!.id),
+    onSuccess: (result) => {
+      if (!result.changed) toast.info("Payment was already confirmed", { description: "Nothing was applied twice." });
+      else toast.success("Payment confirmed successfully", { description: "Folio balance has been updated." });
       qc.invalidateQueries({ queryKey: ["payments"] });
       qc.invalidateQueries({ queryKey: ["reservations"] });
       qc.invalidateQueries({ queryKey: ["overview"] });
     },
-    onError: (err: any) => toast.error("Failed to confirm", { description: err.message })
+    onError: (err: Error) => toast.error("Failed to confirm", { description: err.message })
   });
 
   if (isError) return <ErrorAlert message="Payment could not be loaded." onRetry={() => refetch()} />;

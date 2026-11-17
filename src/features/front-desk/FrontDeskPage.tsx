@@ -122,13 +122,23 @@ function Row({ r, tab }: { r: any; tab: Tab }) {
       toast.success(`${r.guest} checked in`, { description: r.unitName }); 
       qc.invalidateQueries(); 
     },
+    onError: (err: Error) => toast.error("Check-in failed", { description: err.message }),
   });
   const checkoutMutation = useMutation({
-    mutationFn: () => checkoutReservation(r.id, r.unitId),
-    onSuccess: () => {
-      toast.success(`${r.guest} checked out`, { description: "Housekeeping task generated." });
+    mutationFn: () => checkoutReservation(r.id),
+    onSuccess: (result) => {
+      const owed = result.outstanding_balance ?? 0;
+      toast.success(`${r.guest} checked out`, {
+        description:
+          owed > 0
+            ? `Outstanding balance ${formatCurrency(owed)}. Follow up in Finance.`
+            : result.task_created
+              ? "Housekeeping task generated."
+              : "A checkout clean was already scheduled for this unit.",
+      });
       qc.invalidateQueries();
     },
+    onError: (err: Error) => toast.error("Checkout failed", { description: err.message }),
   });
   const canCheckIn = tab === "arrivals" && r.status !== "Checked In";
   const td = "border-b border-border px-4 transition-colors group-hover:bg-hover/60";

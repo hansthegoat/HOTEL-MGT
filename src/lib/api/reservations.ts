@@ -36,46 +36,29 @@ export async function getReservations() {
   });
 }
 
-export async function checkInReservation(id: string) {
-  const { data, error } = await supabase
-    .from("reservations")
-    .update({ status: "checked_in" })
-    .eq("id", id)
-    .select()
-    .single();
-
-  if (error) throw error;
-  return data;
+export interface FrontDeskResult {
+  reservation_id: string;
+  status: string;
+  /** false when the reservation was already in the target state (safe repeat). */
+  changed: boolean;
+  task_created?: boolean;
+  outstanding_balance?: number;
 }
 
-export async function checkoutReservation(reservationId: string, unitId: string) {
-  const { data: property } = await supabase.from("properties").select("id").limit(1).single();
+/** Atomic server-side check-in: validates status, marks the unit occupied, ensures a folio. */
+export async function checkInReservation(id: string): Promise<FrontDeskResult> {
+  const { data, error } = await supabase.rpc("check_in_reservation", { p_reservation_id: id });
+  if (error) throw error;
+  return data as FrontDeskResult;
+}
 
-  // 1. Update reservation to Checked Out
-  const { error: resError } = await supabase
-    .from("reservations")
-    .update({ status: "checked_out" })
-    .eq("id", reservationId);
-  if (resError) throw resError;
-
-  // 2. Update unit to Dirty
-  const { error: unitError } = await supabase
-    .from("units")
-    .update({ status: "dirty" })
-    .eq("id", unitId);
-  if (unitError) throw unitError;
-
-  // 3. Create Housekeeping Task (Automated Magic!)
-  const { error: taskError } = await supabase
-    .from("housekeeping_tasks")
-    .insert({
-      property_id: property?.id,
-      unit_id: unitId,
-      type: "checkout",
-      status: "unassigned",
-      priority: true
-    });
-  if (taskError) throw taskError;
+/** Atomic server-side checkout: marks the unit dirty and creates one checkout cleaning task. */
+export async function checkoutReservation(reservationId: string): Promise<FrontDeskResult> {
+  const { data, error } = await supabase.rpc("checkout_reservation", {
+    p_reservation_id: reservationId,
+  });
+  if (error) throw error;
+  return data as FrontDeskResult;
 }
 
 export async function getReservation(id: string) {

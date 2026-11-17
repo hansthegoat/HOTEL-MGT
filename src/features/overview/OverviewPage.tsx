@@ -202,6 +202,7 @@ function ArrivalRow({ r }: { r: Reservation }) {
       qc.invalidateQueries({ queryKey: ["reservations"] });
       qc.invalidateQueries({ queryKey: ["units"] }); // Refresh occupancy
     },
+    onError: (err: Error) => toast.error("Check-in failed", { description: err.message }),
   });
   const done = r.status === "Checked In";
   return (
