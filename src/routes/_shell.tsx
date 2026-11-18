@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { getTwoStepState, isAuthed, loadStaff, needsTwoStep, type Staff } from "@/lib/auth";
-import { canVisitAny, landingFor } from "@/lib/operations";
+import { accessDecision } from "@/components/system/access";
 
 export const Route = createFileRoute("/_shell")({ component: ShellLayout });
 
@@ -39,15 +39,14 @@ function ShellLayout() {
     };
   }, [navigate]);
 
-  const allowed = staff ? canVisitAny(staff.roles, path) || path === "/access-denied" : false;
+  const decision = staff ? accessDecision(staff.roles, path) : "allow";
+  // Planned screens show their own "not built yet" placeholder; only real blocks go to access-denied.
+  const allowed = staff ? decision !== "denied" : false;
 
   // 2. Redirect when the role can't visit this path
   useEffect(() => {
     if (staff && !allowed) {
-      navigate({
-        to: path.startsWith("/finance") ? "/access-denied" : landingFor(staff.role),
-        replace: true,
-      });
+      navigate({ to: "/access-denied", search: { from: path }, replace: true });
     }
   }, [staff, allowed, path, navigate]);
 
