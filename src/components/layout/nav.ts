@@ -8,6 +8,7 @@ import {
   Sparkles,
   Wrench,
   Wallet,
+  BarChart3,
   type LucideIcon,
   Moon,
 } from "lucide-react";
@@ -34,6 +35,7 @@ export const navItems: NavItem[] = [
   { title: "Guests", to: "/guests", icon: Users },
   { title: "Staff", to: "/staff", icon: Users, built: true },
   { title: "Night audit", to: "/night-audit", icon: Moon },
+  { title: "Reports", to: "/reports", icon: BarChart3, built: true },
 ];
 /** Navigation for front-line roles; a person with several of them sees the combined list. */
 function frontLineNav(role: Role): NavItem[] {

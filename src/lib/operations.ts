@@ -146,7 +146,6 @@ export const NOT_YET_BUILT = [
   "/finance/credit-notes",
   "/settings",
   "/staff/",
-  "/reports",
 ] as const;
 /** Real screens that sit under a NOT_YET_BUILT prefix. */
 const REAL_PATHS = ["/finance/payments", "/staff/invite"] as const;

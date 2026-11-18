@@ -1,12 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { NotBuiltYet } from "@/components/shared/NotBuiltYet";
+import { ReportsPage } from "@/features/reports/ReportsPage";
 
 export const Route = createFileRoute("/_shell/reports")({
-  head: () => ({ meta: [{ title: "Reports â€” Megalos Charis Inn" }] }),
-  component: () => (
-    <NotBuiltYet
-      title="Reports"
-      what="Reports will show occupancy, income and tax figures for any period."
-    />
-  ),
+  head: () => ({ meta: [{ title: "Reports — Megalos Charis Inn" }] }),
+  component: ReportsPage,
 });
