@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { FrontDeskPage } from "@/features/front-desk/FrontDeskPage";
 
 export const Route = createFileRoute("/_shell/front-desk")({
+  validateSearch: (s: Record<string, unknown>): { walkin?: "1" } => (s["walkin"] === "1" || s["walkin"] === 1 ? { walkin: "1" } : {}),
   head: () => ({
     meta: [
       { title: "Today — Megalos Charis Inn" },

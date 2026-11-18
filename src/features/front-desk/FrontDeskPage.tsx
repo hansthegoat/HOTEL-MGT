@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { differenceInCalendarDays, format, isBefore, isToday, parseISO, startOfDay } from "date-fns";
@@ -13,6 +13,9 @@ import { useOperations } from "@/features/operations/use-operations";
 import { getReservations } from "@/lib/api/reservations";
 import type { OperationalUnit } from "@/lib/operations";
 import { cn, formatCurrency } from "@/lib/utils";
+import { getStaff } from "@/lib/auth";
+import { FRONT_OFFICE } from "@/features/bookings/status";
+import { WalkInButton } from "@/features/walkin/WalkInDialog";
 import { CheckInButton, CheckOutButton, type Reservation } from "./FrontDeskActions";
 import { OpeningKey, RoomBoard } from "./RoomBoard";
 
@@ -20,8 +23,17 @@ import { OpeningKey, RoomBoard } from "./RoomBoard";
 export function FrontDeskPage() {
   const q = useQuery({ queryKey: ["reservations"], queryFn: getReservations });
   const ops = useOperations();
+  const nav = useNavigate();
+  const walkin = (useSearch({ strict: false }) as { walkin?: string }).walkin === "1";
+  const canWalkIn = getStaff().roles.some((x) => (FRONT_OFFICE as readonly string[]).includes(x));
   return (
     <TodayView
+      canWalkIn={canWalkIn}
+      walkInOpen={walkin ? true : undefined}
+      onWalkInOpenChange={(o) => {
+        // Closing a dialog that was opened by the link clears ?walkin=1 so a refresh does not reopen it
+        if (!o && walkin) void nav({ to: "/front-desk", search: {}, replace: true });
+      }}
       reservations={q.data}
       units={ops.data?.units}
       reservationsLoading={q.isPending}
@@ -45,7 +57,13 @@ export function TodayView({
   loading,
   error,
   onRetry,
+  canWalkIn = false,
+  walkInOpen,
+  onWalkInOpenChange,
 }: {
+  canWalkIn?: boolean;
+  walkInOpen?: boolean | undefined;
+  onWalkInOpenChange?: (open: boolean) => void;
   reservations: Reservation[] | undefined;
   units: OperationalUnit[] | undefined;
   reservationsLoading: boolean;
@@ -103,11 +121,14 @@ export function TodayView({
           <h1 className="font-display text-[34px] leading-none font-bold">Today</h1>
           <p className="mt-2 text-[15px] text-muted-foreground">{format(now, "EEEE d MMMM yyyy")}</p>
         </div>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        {canWalkIn && <WalkInButton open={walkInOpen} onOpenChange={onWalkInOpenChange} />}
         <ul aria-label="Today in numbers" className="flex flex-wrap gap-2.5">
           <CountChip icon={LogIn} tone="bg-[#e3f4ec] text-[var(--verd)]" value={reservations ? arriving.length : undefined} label="arriving" />
           <CountChip icon={LogOut} tone="bg-[#fbf0dc] text-[var(--ochre-ink)]" value={reservations ? leaving.length : undefined} label="leaving" />
           <CountChip icon={Users} tone="bg-[#e7ecfc] text-[var(--guest)]" value={reservations ? inHouse.length : undefined} label="staying" />
         </ul>
+        </div>
       </header>
 
       {error && (
