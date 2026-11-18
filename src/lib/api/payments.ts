@@ -1,9 +1,23 @@
+import { FunctionsFetchError } from "@supabase/supabase-js";
 import { friendlyError } from "../errors";
+import { supabase } from "../supabase";
 import { callRpc, NeedsDatabaseUpdateError } from "./rpc";
+import {
+  PAYSTACK_NOT_SWITCHED_ON_MESSAGE,
+  isNotSwitchedOn,
+  mapRowStatus,
+  mapStartStatus,
+  normalizeGhanaPhone,
+  startErrorMessage,
+  type Network,
+  type RowState,
+  type StartState,
+} from "./paystack-map";
 
 /**
  * Taking money at the front desk. The inn is cashless:
- *  - MoMo and card go through Paystack. Nothing is connected yet, so startPaystackPayment throws.
+ *  - MoMo and card go through Paystack (Edge Functions paystack-init and paystack-webhook). If they are not deployed or the
+ *    key is not set, startPaystackPayment throws PaystackNotConnectedError and the app says so calmly.
  *  - Bank transfer is for companies: Finance, a manager or the owner records it from the bank statement,
  *    a second person confirms it, and only then does the bill go down.
  * The server decides everything that matters; the browser sends ids, amounts and a request id so a double tap records once.
@@ -14,34 +28,132 @@ export type OnlineMethod = "momo" | "card";
 
 export class PaystackNotConnectedError extends Error {
   constructor() {
-    super("Paystack is not connected yet.");
+    super(PAYSTACK_NOT_SWITCHED_ON_MESSAGE);
     this.name = "PaystackNotConnectedError";
   }
 }
 
+export interface PaystackStart {
+  paymentId: string;
+  /** Paystack reference, e.g. MCI-PS-3F9A1C2B4D5E. */
+  reference: string;
+  receiptNo: string;
+  amount: number;
+  state: StartState;
+  /** Paystack's own words for the guest's prompt, when it sent some. */
+  displayText?: string | undefined;
+  /** Card and deposit links: the page the guest opens to pay. */
+  link?: string | undefined;
+  /** true when this was a repeat of an earlier tap and nothing new was started. */
+  repeat: boolean;
+}
+
+interface InitBody {
+  paymentId?: string;
+  reference?: string;
+  receiptNo?: string;
+  amount?: number;
+  status?: string;
+  displayText?: string | null;
+  authorizationUrl?: string;
+  repeat?: boolean;
+  error?: string;
+  code?: string;
+}
+
+/** Calls the paystack-init Edge Function. A failed call becomes an Error carrying one plain sentence. */
+async function callInit(body: Record<string, unknown>): Promise<InitBody> {
+  const { data, error } = await supabase.functions.invoke("paystack-init", { body });
+  if (error) {
+    let status: number | undefined;
+    let parsed: InitBody = {};
+    const ctx = (error as { context?: unknown }).context;
+    if (ctx instanceof Response) {
+      status = ctx.status;
+      try {
+        parsed = (await ctx.clone().json()) as InitBody;
+      } catch {
+        /* not JSON */
+      }
+    } else if (error instanceof FunctionsFetchError) {
+      // The function could not be reached at all: not deployed yet, or no connection. Offline is handled by the caller.
+      if (typeof navigator !== "undefined" && navigator.onLine === false) throw error;
+      throw new PaystackNotConnectedError();
+    }
+    if (isNotSwitchedOn(status, parsed.code)) throw new PaystackNotConnectedError();
+    throw new Error(startErrorMessage(parsed.code, parsed.error, status));
+  }
+  return (data ?? {}) as InitBody;
+}
+
 /**
- * The one place MoMo and card payments will start. Today it always throws PaystackNotConnectedError, and the
- * dialog shows a calm "not connected yet" state: nothing is recorded and nothing is marked paid.
- *
- * Planned flow, once the owner's Paystack account exists:
- *  1. This function calls a Supabase Edge Function (`paystack-charge`) with the booking id, the amount, the method
- *     and the request id. The Edge Function checks the caller's role, reads what the booking owes, and creates the
- *     Paystack charge using the SECRET key, which lives only in the function's secrets and never in the browser.
- *     MoMo: Paystack sends a prompt to the guest's phone. Card: it returns a payment link for the guest.
- *     The function records a PENDING payment row carrying Paystack's reference.
- *  2. The guest pays on their own phone or card page.
- *  3. Paystack calls our webhook (a second Edge Function). It verifies the signature, checks the reference and
- *     amount against the pending row, and only then marks the payment confirmed and lowers the folio and booking
- *     balance (the same effect as confirm_payment, with no staff member involved).
- *  4. The app only listens: the bill updates by itself. The browser NEVER marks a MoMo or card payment as paid.
+ * Starts a MoMo or card payment (or a deposit link) through the paystack-init Edge Function.
+ *  - The function checks who you are and what is owed, records a PENDING payment, then asks Paystack.
+ *  - MoMo: Paystack sends the guest an approval prompt; state is "waiting" (or "needs_code").
+ *  - Card / deposit link: state is "link" and `link` is the page the guest pays on.
+ *  - The app then only WATCHES the payment (getPaymentState). It NEVER marks a payment paid itself: only
+ *    Paystack's verified word, through the webhook function, can do that.
+ * Throws PaystackNotConnectedError when the function is not deployed, the key is not set, or the database script is missing.
  */
-export async function startPaystackPayment(_input: {
+export async function startPaystackPayment(input: {
   reservationId: string;
   amount: number;
   method: OnlineMethod;
+  purpose?: "bill" | "deposit";
   requestId: string;
-}): Promise<never> {
-  throw new PaystackNotConnectedError();
+  phone?: string;
+  network?: Network;
+}): Promise<PaystackStart> {
+  const phone = input.phone ? normalizeGhanaPhone(input.phone) : null;
+  const r = await callInit({
+    action: "start",
+    reservationId: input.reservationId,
+    amount: input.amount,
+    method: input.method,
+    purpose: input.purpose ?? "bill",
+    requestId: input.requestId,
+    phone,
+    network: input.network,
+  });
+  return {
+    paymentId: String(r.paymentId ?? ""),
+    reference: String(r.reference ?? ""),
+    receiptNo: String(r.receiptNo ?? ""),
+    amount: Number(r.amount ?? input.amount),
+    state: r.authorizationUrl ? "link" : mapStartStatus(r.status),
+    displayText: r.displayText ?? undefined,
+    link: r.authorizationUrl,
+    repeat: r.repeat === true,
+  };
+}
+
+/** Sends the code a guest was asked for (some networks do this). Returns where the payment stands now. */
+export async function submitPaystackOtp(reference: string, otp: string): Promise<StartState> {
+  const r = await callInit({ action: "otp", reference, otp });
+  return mapStartStatus(r.status);
+}
+
+export interface PaymentState {
+  status: RowState;
+  receiptNo: string;
+  failureReason?: string | undefined;
+}
+
+/** Reads the payment row (read-only). The webhook is the only thing that changes it. */
+export async function getPaymentState(paymentId: string): Promise<PaymentState> {
+  const { data, error } = await supabase
+    .from("payments")
+    .select("status, receipt_no, failure_reason")
+    .eq("id", paymentId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("That payment could not be found.");
+  const row = data as { status?: unknown; receipt_no?: unknown; failure_reason?: unknown };
+  return {
+    status: mapRowStatus(row.status),
+    receiptNo: String(row.receipt_no ?? ""),
+    failureReason: typeof row.failure_reason === "string" ? row.failure_reason : undefined,
+  };
 }
 
 export const isPaystackNotConnected = (err: unknown): boolean => err instanceof PaystackNotConnectedError;
@@ -102,6 +214,6 @@ export const bankTransfersNotSwitchedOn = (err: unknown): boolean => err instanc
 /** One plain sentence for any payment error. */
 export function paymentError(err: unknown): string {
   if (bankTransfersNotSwitchedOn(err)) return BANK_TRANSFERS_NOT_SWITCHED_ON_MESSAGE;
-  if (isPaystackNotConnected(err)) return "Paystack is not connected yet, so nothing was started.";
+  if (isPaystackNotConnected(err)) return "Paystack is not switched on yet, so nothing was started.";
   return friendlyError(err);
 }

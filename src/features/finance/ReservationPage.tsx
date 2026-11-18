@@ -90,7 +90,7 @@ export function ReservationPage({ id }: { id: string }) {
           front && k === "booked" && parseISO(r.checkIn) <= startOfDay(new Date()) ? <CheckInButton r={r} size="lg" /> : undefined
         }
         paymentAction={
-          canTakePayment ? <TakePaymentButton reservationId={id} guest={r.guest} room={r.unitName} owed={owedNow} /> : undefined
+          canTakePayment ? <TakePaymentButton reservationId={id} guest={r.guest} phone={r.guestPhone} room={r.unitName} owed={owedNow} /> : undefined
         }
         onCancel={() => setAction("cancel")}
         onNoShow={() => setAction("no_show")}

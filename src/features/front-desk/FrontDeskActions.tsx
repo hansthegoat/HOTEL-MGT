@@ -110,6 +110,7 @@ export function CheckOutButton({
         open={paying}
         reservationId={r.id}
         guest={r.guest}
+        phone={r.guestPhone}
         room={r.unitName}
         owed={owedPrompt ?? r.balance}
         onClose={() => setPaying(false)}

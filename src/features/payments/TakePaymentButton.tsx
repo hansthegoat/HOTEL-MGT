@@ -9,10 +9,12 @@ export function TakePaymentButton({
   guest,
   room,
   owed,
+  phone,
   size = "lg",
 }: {
   reservationId: string;
   guest: string;
+  phone?: string | undefined;
   room?: string;
   owed: number;
   size?: "default" | "sm" | "lg";
@@ -23,7 +25,7 @@ export function TakePaymentButton({
       <Button size={size} onClick={() => setOpen(true)}>
         <CreditCard aria-hidden /> Take payment
       </Button>
-      <TakePaymentDialog open={open} reservationId={reservationId} guest={guest} room={room} owed={owed} onClose={() => setOpen(false)} />
+      <TakePaymentDialog open={open} reservationId={reservationId} guest={guest} phone={phone} room={room} owed={owed} onClose={() => setOpen(false)} />
     </>
   );
 }

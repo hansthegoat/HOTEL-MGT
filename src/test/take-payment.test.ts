@@ -6,10 +6,8 @@ vi.mock("@/lib/supabase", () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...
 import { checkAmount, checkBankReference, checkCompanyName, checkPaidOn, cleanAmountInput } from "@/features/payments/amount";
 import {
   BANK_TRANSFERS_NOT_SWITCHED_ON_MESSAGE,
-  PaystackNotConnectedError,
   paymentError,
   recordBankTransfer,
-  startPaystackPayment,
 } from "@/lib/api/payments";
 import { NeedsDatabaseUpdateError } from "@/lib/api/rpc";
 
@@ -58,14 +56,6 @@ describe("bank transfer fields", () => {
     expect(checkPaidOn("2026-11-19", "2026-11-18")).toMatchObject({ ok: false, message: "The date paid cannot be in the future." });
     expect(checkPaidOn("2026-02-31", "2026-11-18")).toMatchObject({ ok: false });
     expect(checkPaidOn("", "2026-11-18")).toMatchObject({ ok: false });
-  });
-});
-
-describe("Paystack (not connected yet)", () => {
-  it("startPaystackPayment throws PaystackNotConnectedError and never touches the database", async () => {
-    await expect(startPaystackPayment({ reservationId: "r", amount: 100, method: "momo", requestId: "q" })).rejects.toBeInstanceOf(PaystackNotConnectedError);
-    await expect(startPaystackPayment({ reservationId: "r", amount: 100, method: "card", requestId: "q" })).rejects.toBeInstanceOf(PaystackNotConnectedError);
-    expect(rpc).not.toHaveBeenCalled();
   });
 });
 

@@ -292,6 +292,7 @@ export function WalkInDialog({ open, onClose }: { open: boolean; onClose: () => 
           open={open && paying}
           reservationId={bookingId}
           guest={guestName}
+          phone={phone}
           room={unit.name}
           owed={owed ?? 0}
           onRecorded={() => void reservation.refetch()}

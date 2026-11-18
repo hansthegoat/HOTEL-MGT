@@ -17,10 +17,13 @@ import {
   recordBankTransfer,
   startPaystackPayment,
   type BankTransferResult,
+  type PaystackStart,
 } from "@/lib/api/payments";
+import { NETWORKS, formatGhanaPhone, guessNetwork, networkLabel, normalizeGhanaPhone, type Network } from "@/lib/api/paystack-map";
+import { PaystackPayment } from "./PaystackPayment";
 import { checkAmount, checkBankReference, checkCompanyName, checkPaidOn, cleanAmountInput } from "./amount";
 
-type Step = "amount" | "confirm" | "paystack" | "done";
+type Step = "amount" | "confirm" | "paystack" | "watch" | "done";
 type Method = "momo" | "card" | "bank";
 
 /** Bank transfers are recorded by the people who check the bank statement, never by reception. */
@@ -99,6 +102,7 @@ export function TakePaymentDialog({
   onClose,
   onRecorded,
   allowBankTransfer,
+  phone: guestPhone,
 }: {
   open: boolean;
   reservationId: string;
@@ -111,6 +115,8 @@ export function TakePaymentDialog({
   onRecorded?: (result: BankTransferResult) => void;
   /** Overrides the role check; for previews and tests. */
   allowBankTransfer?: boolean;
+  /** The guest's phone number, to prefill the MoMo number. */
+  phone?: string | undefined;
 }) {
   const qc = useQueryClient();
   const online = useOnline();
@@ -125,6 +131,9 @@ export function TakePaymentDialog({
   const [company, setCompany] = useState("");
   const [reference, setReference] = useState("");
   const [paidOn, setPaidOn] = useState(todayIso);
+  const [momoPhone, setMomoPhone] = useState(guestPhone ?? "");
+  const [network, setNetwork] = useState<Network | undefined>(guestPhone ? guessNetwork(guestPhone) : undefined);
+  const [started, setStarted] = useState<PaystackStart>();
   const [touched, setTouched] = useState(false);
   const requestId = useRef(crypto.randomUUID());
   const [result, setResult] = useState<BankTransferResult>();
@@ -135,7 +144,9 @@ export function TakePaymentDialog({
   const companyCheck = checkCompanyName(company);
   const refCheck = checkBankReference(reference);
   const dateCheck = checkPaidOn(paidOn, todayIso);
-  const allOk = check.ok && (!isBank || (companyCheck.ok && refCheck.ok && dateCheck.ok));
+  const phoneOk = normalizeGhanaPhone(momoPhone) !== null;
+  const isMomo = method === "momo";
+  const allOk = check.ok && (!isBank || (companyCheck.ok && refCheck.ok && dateCheck.ok)) && (!isMomo || (phoneOk && !!network));
 
   const pay = useMutation({
     mutationFn: async () => {
@@ -149,11 +160,23 @@ export function TakePaymentDialog({
           payerName: company,
         });
       }
-      return startPaystackPayment({ reservationId, amount, method: method as "momo" | "card", requestId: requestId.current });
+      return startPaystackPayment({
+        reservationId,
+        amount,
+        method: method as "momo" | "card",
+        purpose: "bill",
+        requestId: requestId.current,
+        ...(isMomo ? { phone: momoPhone, ...(network ? { network } : {}) } : {}),
+      });
     },
     retry: 0,
     onSuccess: (r) => {
-      // Only a bank transfer can succeed here; MoMo and card throw until Paystack is connected.
+      if ("reference" in r) {
+        // MoMo prompt sent or card link made. The bill only changes when Paystack confirms; we just watch for it.
+        setStarted(r);
+        setStep("watch");
+        return;
+      }
       setResult(r);
       setStep("done");
       for (const key of [["reservation", reservationId], ["reservations"], ["guests"], ["operations"], ["payments"]]) {
@@ -178,6 +201,9 @@ export function TakePaymentDialog({
       setCompany("");
       setReference("");
       setPaidOn(format(new Date(), "yyyy-MM-dd"));
+      setMomoPhone(guestPhone ?? "");
+      setNetwork(guestPhone ? guessNetwork(guestPhone) : undefined);
+      setStarted(undefined);
       setTouched(false);
       setResult(undefined);
       reset();
@@ -225,15 +251,42 @@ export function TakePaymentDialog({
               Done
             </Button>
           </div>
+        ) : step === "watch" && started ? (
+          <div className="min-w-0 px-6 pt-8 pb-6">
+            <DialogHeader className="items-center text-center">
+              <DialogTitle className="font-display text-[22px] font-bold">
+                {started.link ? "Payment link" : "Waiting for MoMo"}
+              </DialogTitle>
+              <DialogDescription>
+                {formatCedis(started.amount)} from {guest}
+                {room ? `, ${roomWords(room)}` : ""}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="mt-5">
+              <PaystackPayment
+                start={started}
+                guest={guest}
+                phone={momoPhone}
+                networkLabel={network ? networkLabel(network) : undefined}
+                onGiveUp={onClose}
+                onTryAgain={() => {
+                  requestId.current = crypto.randomUUID();
+                  pay.reset();
+                  setStarted(undefined);
+                  setStep("amount");
+                }}
+              />
+            </div>
+          </div>
         ) : step === "paystack" ? (
           <div className="content-reveal min-w-0 px-6 pt-8 pb-6 text-center" aria-live="polite">
             <DialogHeader className="items-center">
               <div className="mb-2 grid size-16 place-items-center rounded-full bg-hover text-muted-foreground">
                 {method === "card" ? <CreditCard className="size-8" strokeWidth={1.7} aria-hidden /> : <Smartphone className="size-8" strokeWidth={1.7} aria-hidden />}
               </div>
-              <DialogTitle className="font-display text-[22px] font-bold">Paystack is not connected yet</DialogTitle>
+              <DialogTitle className="font-display text-[22px] font-bold">Paystack is not switched on yet</DialogTitle>
               <DialogDescription className="max-w-[36ch] text-[15px] leading-relaxed">
-                When it is, the guest gets a MoMo prompt on their phone (or a card payment link) and the bill updates by itself.
+                The owner needs to finish setting it up. Then the guest gets a MoMo prompt on their phone (or a card payment link) and the bill updates by itself.
               </DialogDescription>
             </DialogHeader>
             <p className="mt-4 text-[14.5px] font-semibold text-muted-foreground">Nothing was recorded. The bill has not changed.</p>
@@ -386,6 +439,58 @@ export function TakePaymentDialog({
                     </div>
                   )}
 
+                  {isMomo && (
+                    <div className="content-reveal space-y-3.5">
+                      <div>
+                        <label htmlFor="pay-phone" className="mb-1.5 block text-[14px] font-bold">Guest's MoMo number</label>
+                        <input
+                          id="pay-phone"
+                          type="tel"
+                          inputMode="tel"
+                          autoComplete="off"
+                          value={momoPhone}
+                          onChange={(e) => {
+                            setMomoPhone(e.target.value);
+                            const g = guessNetwork(e.target.value);
+                            if (g) setNetwork(g);
+                          }}
+                          placeholder="024 123 4567"
+                          aria-invalid={show(phoneOk)}
+                          aria-describedby={show(phoneOk) ? "pay-phone-err" : undefined}
+                          className={cn(FIELD, "num")}
+                        />
+                        {!phoneOk && touched && (
+                          <p id="pay-phone-err" role="alert" className="mt-1.5 text-[14px] font-semibold text-[var(--danger)]">
+                            Enter the 10 digits of the guest's number, for example 024 123 4567.
+                          </p>
+                        )}
+                      </div>
+                      <div>
+                        <p id="pay-network" className="mb-2 text-[14px] font-bold">Which network?</p>
+                        <div role="radiogroup" aria-labelledby="pay-network" className="grid grid-cols-3 gap-2">
+                          {NETWORKS.map((n) => (
+                            <button
+                              key={n.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={network === n.id}
+                              onClick={() => setNetwork(n.id)}
+                              className={cn(
+                                "min-h-12 rounded-xl border px-2 text-[14.5px] font-bold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97]",
+                                network === n.id ? "border-[var(--verd)] bg-[#e3f4ec] text-[var(--verd)]" : "border-border bg-card hover:bg-hover",
+                              )}
+                            >
+                              {n.label}
+                            </button>
+                          ))}
+                        </div>
+                        {!network && touched && (
+                          <p role="alert" className="mt-1.5 text-[14px] font-semibold text-[var(--danger)]">Choose the guest's network.</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   <div ref={shakeRef} className="grid grid-cols-[1fr_1.6fr] gap-2.5">
                     <Button type="button" size="lg" variant="outline" onClick={close}>
                       Cancel
@@ -412,6 +517,11 @@ export function TakePaymentDialog({
                       <>
                         {METHOD_WORDS[method]} from {guest}
                         {room ? `, ${roomWords(room)}` : ""}
+                        {isMomo && network && (
+                          <>
+                            , {networkLabel(network)} <span className="num">{formatGhanaPhone(momoPhone)}</span>
+                          </>
+                        )}
                       </>
                     )}
                   </p>
