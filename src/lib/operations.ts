@@ -137,10 +137,6 @@ export function landingFor(role: Role) {
  * /staff/:id but not /staff itself); otherwise the path itself and everything under it.
  */
 export const NOT_YET_BUILT = [
-  "/finance", // dashboard only; real children are listed in REAL_PATHS
-  "/finance/outstanding",
-  "/finance/reconciliation",
-  "/finance/exceptions",
   "/finance/invoices",
   "/finance/credit-notes",
   "/settings",

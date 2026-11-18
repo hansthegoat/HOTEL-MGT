@@ -2,12 +2,28 @@ import { differenceInCalendarDays, parseISO, subDays, format } from "date-fns";
 import type { AttentionInputs, StayDates } from "@/lib/api/attention";
 import { formatCedis } from "@/lib/utils";
 import type { Role } from "@/lib/operations";
+import { reconcile, type ProblemKind } from "@/features/reconciliation/match";
 
 /** A room blocked or out of order for this many days is no longer "just a repair". */
 export const BLOCKED_LONG_DAYS = 3;
+/** This many failed payments on one booking (in the history window) is worth a look. */
+export const FAILED_REPEAT = 2;
+/** A person confirming money outside these hours (Ghana time, which is UTC) is worth a look. */
+export const NORMAL_HOURS = { from: 6, to: 22 } as const;
 
 export type AttentionGroup = "money" | "bookings" | "rooms" | "audit" | "staff";
-export type AttentionIcon = "owing" | "cancelled" | "changed" | "late" | "fault" | "blocked" | "audit" | "staff";
+export type AttentionIcon =
+  | "owing"
+  | "cancelled"
+  | "changed"
+  | "late"
+  | "fault"
+  | "blocked"
+  | "audit"
+  | "staff"
+  | "payout"
+  | "failed"
+  | "night";
 
 export type AttentionLink =
   | { to: "/reservations/$id"; params: { id: string } }
@@ -15,7 +31,8 @@ export type AttentionLink =
   | { to: "/units/$id"; params: { id: string } }
   | { to: "/night-audit" }
   | { to: "/staff" }
-  | { to: "/finance/refunds" };
+  | { to: "/finance/refunds" }
+  | { to: "/finance/reconciliation" };
 
 export interface AttentionItem {
   /** Stable: the same situation always has the same id, so "Seen" sticks. */
@@ -40,7 +57,7 @@ export const GROUP_WORD: Record<AttentionGroup, string> = {
   staff: "Staff",
 };
 
-const REASONS: Record<string, string> = {
+export const CHECKOUT_REASONS: Record<string, string> = {
   pay_later: "will pay later",
   transfer_pending: "transfer not cleared yet",
   disputed: "guest disputes a charge",
@@ -66,7 +83,7 @@ export function buildAttentionItems(input: AttentionInputs, now: Date = new Date
 
   // 1. Guests who left owing money
   for (const c of input.checkouts) {
-    const why = c.reason === "other" ? (c.note ?? "other reason") : (REASONS[c.reason ?? ""] ?? null);
+    const why = c.reason === "other" ? (c.note ?? "other reason") : (CHECKOUT_REASONS[c.reason ?? ""] ?? null);
     const by = first(input.names[c.byId ?? ""]);
     out.push({
       id: `checkout:${c.id}`,
@@ -223,6 +240,109 @@ export function buildAttentionItems(input: AttentionInputs, now: Date = new Date
     });
   }
 
+  // 5c. Refunds that could not be sent, and refunds declined this week
+  for (const r of input.refunds ?? []) {
+    if (r.status === "failed") {
+      out.push({
+        id: `refund-failed:${r.id}`,
+        group: "money",
+        icon: "failed",
+        urgent: true,
+        sentence: `A refund of ${formatCedis(r.amount)} to ${r.guest} could not be sent. Try again, or pay it back by bank.`,
+        who: first(r.by),
+        at: r.decidedAt ?? r.at,
+        linkLabel: "Open refunds",
+        link: { to: "/finance/refunds" },
+      });
+    } else if (r.status === "rejected" && (r.decidedAt ?? r.at) >= subDays(now, 7).toISOString()) {
+      out.push({
+        id: `refund-declined:${r.id}`,
+        group: "money",
+        icon: "cancelled",
+        urgent: false,
+        sentence: `A refund of ${formatCedis(r.amount)} to ${r.guest} was declined.`,
+        who: first(r.by),
+        at: r.decidedAt ?? r.at,
+        linkLabel: "Open refunds",
+        link: { to: "/finance/refunds" },
+      });
+    }
+  }
+
+  // 5d. Payments: repeated failures on one booking, and money confirmed by a person at night
+  const failedBy = new Map<string, { guest: string; n: number; last: string }>();
+  for (const p of input.payments ?? []) {
+    if (p.status !== "failed" || !p.reservationId) continue;
+    const c = failedBy.get(p.reservationId) ?? { guest: p.guest, n: 0, last: p.createdAt };
+    c.n += 1;
+    if (p.createdAt > c.last) c.last = p.createdAt;
+    failedBy.set(p.reservationId, c);
+  }
+  for (const [reservationId, c] of failedBy) {
+    if (c.n < FAILED_REPEAT) continue;
+    out.push({
+      id: `failed-repeat:${reservationId}:${c.n}`,
+      group: "money",
+      icon: "failed",
+      urgent: false,
+      sentence: `${c.n} payments failed on ${c.guest}'s booking. Check the guest has really paid.`,
+      who: null,
+      at: c.last,
+      linkLabel: "Open booking",
+      link: { to: "/reservations/$id", params: { id: reservationId } },
+    });
+  }
+  for (const p of input.payments ?? []) {
+    if (p.status !== "confirmed" || !p.confirmedById || !p.confirmedAt) continue;
+    const hour = new Date(p.confirmedAt).getUTCHours();
+    if (hour >= NORMAL_HOURS.from && hour < NORMAL_HOURS.to) continue;
+    const by = first(input.names[p.confirmedById]);
+    const what = p.method === "bank_transfer" ? "bank transfer" : "payment";
+    out.push({
+      id: `offhours:${p.id}`,
+      group: "money",
+      icon: "night",
+      urgent: false,
+      sentence: `${by ?? "Someone"} confirmed a ${formatCedis(p.amount)} ${what} for ${p.guest} at ${new Date(p.confirmedAt).toISOString().slice(11, 16)}, outside normal hours.`,
+      who: by,
+      at: p.confirmedAt,
+      linkLabel: p.reservationId ? "Open booking" : "Open payouts",
+      link: p.reservationId ? { to: "/reservations/$id", params: { id: p.reservationId } } : { to: "/finance/reconciliation" },
+    });
+  }
+
+  // 5e. Room charges the night audit could not post
+  for (const c of input.skippedCharges ?? []) {
+    out.push({
+      id: `charge-skipped:${c.businessDate}:${c.reservationId ?? c.message}`,
+      group: "money",
+      icon: "audit",
+      urgent: true,
+      sentence: `Night of ${dayWord(c.businessDate)}: ${c.message}.`,
+      who: null,
+      at: parseISO(c.businessDate).toISOString(),
+      linkLabel: c.reservationId ? "Open booking" : "Open night audit",
+      link: c.reservationId ? { to: "/reservations/$id", params: { id: c.reservationId } } : { to: "/night-audit" },
+    });
+  }
+
+  // 5f. Paystack payouts that do not match the app
+  if (input.reconciliation) {
+    for (const p of reconcile(input.reconciliation, now).problems) {
+      out.push({
+        id: p.id,
+        group: "money",
+        icon: "payout",
+        urgent: !CALM_PROBLEMS.includes(p.kind),
+        sentence: p.sentence,
+        who: null,
+        at: p.at,
+        linkLabel: "Open payouts",
+        link: { to: "/finance/reconciliation" },
+      });
+    }
+  }
+
   // 6. Deposits: money owed back, and holds that were released
   for (const d of input.deposits ?? []) {
     const link: AttentionLink = { to: "/reservations/$id", params: { id: d.id } };
@@ -282,6 +402,9 @@ export function buildAttentionItems(input: AttentionInputs, now: Date = new Date
 
   return out.sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.at.localeCompare(a.at));
 }
+
+/** Payout problems that are worth a look but are not a sign of missing money. */
+const CALM_PROBLEMS: readonly ProblemKind[] = ["other_system", "payout_deductions", "payout_incomplete"];
 
 /** Items one person is allowed to see. */
 export function itemsFor(items: AttentionItem[], roles: readonly Role[]): AttentionItem[] {

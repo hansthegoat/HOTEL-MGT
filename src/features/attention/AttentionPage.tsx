@@ -13,14 +13,27 @@ import { useAttention } from "./use-attention";
 
 type Show = "new" | "seen" | "all";
 const SOURCE_WORD: Partial<Record<SourceId, string>> = {
+  reconciliation: "Paystack payout checks are not switched on yet, so payouts are not in this list.",
 };
 
-export function AttentionPage() {
+export function AttentionPage({
+  title = "Needs your attention",
+  intro = "Everything unusual, in one list. Tap Seen when you know about it or have dealt with it.",
+  only,
+}: {
+  title?: string;
+  intro?: string;
+  /** Show only these groups (the finance exceptions list shows only Money). */
+  only?: readonly AttentionGroup[];
+} = {}) {
   const a = useAttention();
+  const items = only && a.items ? a.items.filter((i) => only.includes(i.group)) : a.items;
   const { seenIds, markSeen, markAllSeen } = useSeenItems(a.userId);
   return (
     <AttentionView
-      items={a.items}
+      title={title}
+      intro={intro}
+      items={items}
       loading={a.loading}
       error={a.error}
       retry={a.retry}
@@ -33,6 +46,8 @@ export function AttentionPage() {
 }
 
 export function AttentionView({
+  title = "Needs your attention",
+  intro = "Everything unusual, in one list. Tap Seen when you know about it or have dealt with it.",
   items,
   loading,
   error,
@@ -42,6 +57,8 @@ export function AttentionView({
   onSeen,
   onAllSeen,
 }: {
+  title?: string;
+  intro?: string;
   items: AttentionItem[] | undefined;
   loading: boolean;
   error: boolean;
@@ -71,11 +88,9 @@ export function AttentionView({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="flex items-center gap-3 font-display text-[30px] leading-tight font-bold sm:text-[36px]">
-              Needs your attention {newCount > 0 && <CountBadge n={newCount} />}
+              {title} {newCount > 0 && <CountBadge n={newCount} />}
             </h1>
-            <p className="mt-1 text-[16px] text-muted-foreground">
-              Everything unusual, in one list. Tap Seen when you know about it or have dealt with it.
-            </p>
+            <p className="mt-1 text-[16px] text-muted-foreground">{intro}</p>
           </div>
           {newCount > 1 && (
             <Button variant="outline" size="lg" onClick={() => onAllSeen(all.map((i) => i.id))}>

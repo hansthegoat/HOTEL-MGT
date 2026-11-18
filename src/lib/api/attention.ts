@@ -1,5 +1,7 @@
 import { format, subDays } from "date-fns";
 import { supabase } from "../supabase";
+import { getReconciliation } from "./reconciliation";
+import type { ReconInputs } from "@/features/reconciliation/match";
 
 /**
  * Raw rows for the owner's "Needs your attention" list. Each source is read on its own: if one
@@ -16,7 +18,10 @@ export type SourceId =
   | "night_audit"
   | "staff_changes"
   | "deposits"
-  | "refunds";
+  | "refunds"
+  | "payments"
+  | "skipped_charges"
+  | "reconciliation";
 
 export interface CheckoutRow {
   id: string;
@@ -105,11 +110,35 @@ export interface RefundAttentionRow {
   id: string;
   reservationId: string;
   kind: string;
-  status: "requested" | "approved" | "sent" | "failed";
+  status: "requested" | "approved" | "sent" | "failed" | "rejected";
   amount: number;
   guest: string;
   by: string | null;
   at: string;
+  /** When it was approved or declined, if it was. */
+  decidedAt?: string | null;
+}
+
+/** A payment that failed, or one a person confirmed (bank transfer, older manual confirmations). */
+export interface PaymentAttentionRow {
+  id: string;
+  reservationId: string | null;
+  guest: string;
+  method: string;
+  status: "failed" | "confirmed";
+  amount: number;
+  createdAt: string;
+  confirmedAt: string | null;
+  /** The person who confirmed it (null when Paystack confirmed it by itself). */
+  confirmedById: string | null;
+}
+
+/** A room the night audit could not charge (no rate, or no bill open). */
+export interface SkippedChargeRow {
+  businessDate: string;
+  reservationId: string | null;
+  kind: string;
+  message: string;
 }
 
 export interface AttentionInputs {
@@ -125,6 +154,12 @@ export interface AttentionInputs {
   deposits?: DepositAttentionRow[];
   /** Open refunds. Optional: absent before phase3_refunds.sql. */
   refunds?: RefundAttentionRow[];
+  /** Failed and person-confirmed payments of the last 30 days. Optional. */
+  payments?: PaymentAttentionRow[];
+  /** Room charges the night audit skipped in the last 7 days. Optional. */
+  skippedCharges?: SkippedChargeRow[];
+  /** Paystack payouts and the app's payments, for the payout check. Optional: absent before phase4_reconciliation.sql. */
+  reconciliation?: ReconInputs;
   /** Sources that could not be read (table missing, no access). Left out quietly, never a failure. */
   skipped: SourceId[];
   /** Staff names by id, when this person may read them. */
@@ -158,7 +193,7 @@ export async function getAttentionInputs(): Promise<AttentionInputs> {
   const today = format(new Date(), "yyyy-MM-dd");
   const from = subDays(new Date(), HISTORY_DAYS).toISOString();
 
-  const [staffRows, checkouts, bookingEvents, stays, faults, units, nightAudits, staffChanges, deposits, refunds] = await Promise.all([
+  const [staffRows, checkouts, bookingEvents, stays, faults, units, nightAudits, staffChanges, deposits, refunds, payments, skippedCharges, reconciliation] = await Promise.all([
     supabase
       .from("staff")
       .select("id, full_name")
@@ -320,8 +355,8 @@ export async function getAttentionInputs(): Promise<AttentionInputs> {
       const rows = must(
         await supabase
           .from("refunds")
-          .select("id, reservation_id, kind, status, amount, requested_by_name, created_at, reservation:reservations(guest:guests(full_name))")
-          .in("status", ["requested", "approved", "sent", "failed"])
+          .select("id, reservation_id, kind, status, amount, requested_by_name, created_at, decided_at, reservation:reservations(guest:guests(full_name))")
+          .in("status", ["requested", "approved", "sent", "failed", "rejected"])
           .order("created_at", { ascending: false })
           .limit(100),
       );
@@ -335,15 +370,78 @@ export async function getAttentionInputs(): Promise<AttentionInputs> {
           guest: str(one(one(r["reservation"])["guest"])["full_name"]) ?? "A guest",
           by: str(r["requested_by_name"]),
           at: String(r["created_at"]),
+          decidedAt: str(r["decided_at"]),
         }),
       );
     }),
+    guarded("payments", skipped, [] as PaymentAttentionRow[], async () => {
+      const rows = must(
+        await supabase
+          .from("payments")
+          .select("id, method, status, amount, created_at, confirmed_at, confirmed_by, folio:folios(reservation:reservations(id, guest:guests(full_name)))")
+          .or("status.eq.failed,and(status.eq.confirmed,confirmed_by.not.is.null)")
+          .gte("created_at", from)
+          .order("created_at", { ascending: false })
+          .limit(300),
+      );
+      return rows.map((p): PaymentAttentionRow => {
+        const res = one(one(p["folio"])["reservation"]);
+        return {
+          id: String(p["id"]),
+          reservationId: str(res["id"]),
+          guest: str(one(res["guest"])["full_name"]) ?? "A guest",
+          method: String(p["method"] ?? ""),
+          status: p["status"] === "failed" ? "failed" : "confirmed",
+          amount: num(p["amount"]),
+          createdAt: String(p["created_at"]),
+          confirmedAt: str(p["confirmed_at"]),
+          confirmedById: str(p["confirmed_by"]),
+        };
+      });
+    }),
+    guarded("skipped_charges", skipped, [] as SkippedChargeRow[], async () => {
+      const rows = must(
+        await supabase
+          .from("night_audits")
+          .select("business_date, results")
+          .gte("business_date", format(subDays(new Date(), 7), "yyyy-MM-dd")),
+      );
+      return rows.flatMap((a) => {
+        const ex = ((a["results"] ?? {}) as Rec)["exceptions"];
+        return (Array.isArray(ex) ? (ex as Rec[]) : [])
+          .filter((e) => e["kind"] === "no_rate" || e["kind"] === "no_folio")
+          .map((e) => ({
+            businessDate: String(a["business_date"]),
+            reservationId: str(e["reservation_id"]),
+            kind: String(e["kind"]),
+            message: str(e["message"]) ?? "A room charge was not posted",
+          }));
+      });
+    }),
+    // Skipped quietly when the payout tables do not exist yet (phase4_reconciliation.sql not applied) or this role may not read them.
+    guarded("reconciliation", skipped, undefined as ReconInputs | undefined, async () => getReconciliation()),
   ]);
 
   const names: Record<string, string> = {};
   for (const s of staffRows) names[String(s["id"])] = String(s["full_name"] ?? "");
 
-  return { today, checkouts, bookingEvents, stays, faults, units, nightAudits, staffChanges, deposits, refunds, skipped, names };
+  return {
+    today,
+    checkouts,
+    bookingEvents,
+    stays,
+    faults,
+    units,
+    nightAudits,
+    staffChanges,
+    deposits,
+    refunds,
+    payments,
+    skippedCharges,
+    ...(reconciliation ? { reconciliation } : {}),
+    skipped,
+    names,
+  };
 }
 
 const rolesOf = (d: Rec | null | undefined): string[] => (Array.isArray(d?.["roles"]) ? (d["roles"] as unknown[]).map(String) : []);

@@ -1,12 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { NotBuiltYet } from "@/components/shared/NotBuiltYet";
+import { ReconciliationPage } from "@/features/reconciliation/ReconciliationPage";
 
 export const Route = createFileRoute("/_shell/finance/reconciliation/")({
-  head: () => ({ meta: [{ title: "Reconciliation — Megalos Charis Inn" }] }),
-  component: () => (
-    <NotBuiltYet
-      title="Reconciliation"
-      what="Reconciliation will match each day's recorded payments against what actually arrived, so the books can be closed."
-    />
-  ),
+  head: () => ({ meta: [{ title: "Paystack payouts — Megalos Charis Inn" }] }),
+  component: ReconciliationPage,
 });

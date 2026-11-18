@@ -7,8 +7,11 @@ import {
   CalendarClock,
   Check,
   ChevronRight,
+  CircleX,
   Eye,
+  Landmark,
   Moon,
+  MoonStar,
   PencilLine,
   TriangleAlert,
   UserCog,
@@ -27,6 +30,9 @@ const ICONS: Record<AttentionIcon, LucideIcon> = {
   blocked: BedDouble,
   audit: Moon,
   staff: UserCog,
+  payout: Landmark,
+  failed: CircleX,
+  night: MoonStar,
 };
 
 const TILE_URGENT = "bg-[#fbe6e6] text-[var(--danger)]";
@@ -106,6 +112,8 @@ function ActLink({ link, children }: { link: AttentionLink; children: ReactNode 
       return <Link to="/staff" className={cls}>{inner}</Link>;
     case "/finance/refunds":
       return <Link to="/finance/refunds" className={cls}>{inner}</Link>;
+    case "/finance/reconciliation":
+      return <Link to="/finance/reconciliation" className={cls}>{inner}</Link>;
   }
 }
 
