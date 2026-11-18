@@ -47,12 +47,13 @@ export const nightsBetween = (checkIn: string, checkOut: string) =>
 
 export const nightsWord = (n: number) => `${n} ${n === 1 ? "night" : "nights"}`;
 
-export type BookingFilter = "all" | "today" | "upcoming" | "staying" | "past" | "cancelled";
+export type BookingFilter = "all" | "today" | "upcoming" | "deposit" | "staying" | "past" | "cancelled";
 
 export const FILTERS: { id: BookingFilter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "today", label: "Today" },
   { id: "upcoming", label: "Upcoming" },
+  { id: "deposit", label: "Waiting for deposit" },
   { id: "staying", label: "Staying" },
   { id: "past", label: "Past" },
   { id: "cancelled", label: "Cancelled" },
@@ -62,6 +63,8 @@ interface Dated {
   status: string;
   checkIn: string;
   checkOut: string;
+  /** From the deposit columns; missing before the database script is applied. */
+  depositStatus?: string | undefined;
 }
 
 /** A booked guest whose arrival date has gone by without a check-in. */
@@ -83,15 +86,17 @@ export function matchesFilter(r: Dated, f: BookingFilter, today: Date) {
     return false;
   }
   if (f === "upcoming") return (k === "booked" || k === "pending") && parseISO(r.checkIn) > startOfDay(today);
+  if (f === "deposit") return k === "pending" && r.depositStatus === "waiting";
   if (f === "staying") return k === "staying";
   if (f === "past") return k === "left";
   return k === "cancelled" || k === "no_show";
 }
 
-/** Cancel: booked only (the server's cancel_reservation accepts confirmed bookings only).
+/** Cancel: booked, or waiting for its deposit (the server's cancel_reservation accepts both).
  *  No-show: booked only, and only once the arrival date is here. */
 export function canCancel(status: string) {
-  return kindOf(status) === "booked";
+  const k = kindOf(status);
+  return k === "booked" || k === "pending";
 }
 export function canNoShow(r: Dated, today: Date) {
   return kindOf(r.status) === "booked" && parseISO(r.checkIn) <= startOfDay(today);

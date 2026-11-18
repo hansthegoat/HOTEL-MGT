@@ -13,6 +13,8 @@ import { createReservation } from "@/lib/api/reservations";
 import { friendlyError } from "@/lib/errors";
 import { useSingleFlight } from "@/hooks/use-single-flight";
 import { useOnline } from "@/hooks/use-online";
+import { formatCedis } from "@/lib/utils";
+import { isAdvanceBooking } from "./deposit";
 import { nightsBetween, nightsWord } from "./status";
 
 const iso = (d: Date) => format(d, "yyyy-MM-dd");
@@ -37,7 +39,11 @@ export function NewBookingDialog({ open, onClose }: { open: boolean; onClose: ()
   const [to, setTo] = useState(iso(addDays(new Date(), 1)));
   const { data: units, isError: unitsError, refetch } = useQuery({ queryKey: ["units"], queryFn: getUnits, enabled: open });
 
+  const [unitPick, setUnitPick] = useState("");
   const nights = to > from ? nightsBetween(from, to) : 0;
+  // Advance bookings (arriving after today) pay the first night as a deposit within 24 hours, or the room is released.
+  const advance = isAdvanceBooking(from, new Date());
+  const pickedRate = (units ?? []).find((u) => u.id === unitPick)?.rate ?? null;
 
   const m = useMutation({
     mutationFn: (v: { unitId: string; guestName: string; guestPhone: string }) =>
@@ -51,7 +57,7 @@ export function NewBookingDialog({ open, onClose }: { open: boolean; onClose: ()
       }),
     onSuccess: (r) => {
       requestId.current = crypto.randomUUID();
-      toast.success("Booking saved");
+      toast.success(r.deposit_status === "waiting" ? "Booking saved, waiting for the deposit" : "Booking saved");
       void qc.invalidateQueries({ queryKey: ["reservations"] });
       void qc.invalidateQueries({ queryKey: ["guests"] });
       void qc.invalidateQueries({ queryKey: ["operations"] });
@@ -114,7 +120,7 @@ export function NewBookingDialog({ open, onClose }: { open: boolean; onClose: ()
                 </button>
               </p>
             ) : (
-              <select id="nb-unit" name="unit" className="h-12 w-full rounded-lg border border-input bg-card px-3 text-[16px] shadow-sm" defaultValue="">
+              <select id="nb-unit" name="unit" className="h-12 w-full rounded-lg border border-input bg-card px-3 text-[16px] shadow-sm" value={unitPick} onChange={(e) => setUnitPick(e.target.value)}>
                 <option value="" disabled>
                   {units ? "Pick a room" : "Loading rooms…"}
                 </option>
@@ -144,6 +150,16 @@ export function NewBookingDialog({ open, onClose }: { open: boolean; onClose: ()
           <p className="num text-[15px] font-semibold text-muted-foreground">
             <TextSwap>{nights > 0 ? nightsWord(nights) : "Pick the dates"}</TextSwap>
           </p>
+
+          {advance && nights > 0 && (
+            <p className="rounded-xl bg-[#fbf0dc] px-4 py-3 text-[14.5px] font-semibold text-[var(--ochre-ink)]">
+              {!unitPick
+                ? "This guest arrives after today, so a deposit of the first night is due within 24 hours, or the room is released."
+                : pickedRate && pickedRate > 0
+                  ? `A deposit of ${formatCedis(pickedRate)} (first night) is due within 24 hours, or the room is released.`
+                  : "This room has no rate, so the deposit cannot be worked out. Set the room rate first."}
+            </p>
+          )}
 
           {problem && (
             <p role="alert" className="rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14.5px] font-semibold text-[var(--danger)]">

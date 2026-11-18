@@ -205,7 +205,37 @@ export function buildAttentionItems(input: AttentionInputs, now: Date = new Date
     });
   }
 
-  // 6. Staff access changes
+  // 6. Deposits: money owed back, and holds that were released
+  for (const d of input.deposits ?? []) {
+    const link: AttentionLink = { to: "/reservations/$id", params: { id: d.id } };
+    if (d.kind === "refund") {
+      out.push({
+        id: `deposit-refund:${d.id}`,
+        group: "money",
+        icon: "owing",
+        urgent: true,
+        sentence: `${d.guest}'s deposit${d.amount ? ` of ${formatCedis(d.amount)}` : ""} is to be refunded. A second person must approve the refund.`,
+        who: null,
+        at: d.at,
+        linkLabel: "Open booking",
+        link,
+      });
+    } else {
+      out.push({
+        id: `hold-released:${d.id}`,
+        group: "bookings",
+        icon: "cancelled",
+        urgent: false,
+        sentence: `${d.guest}'s hold on ${d.room} (arriving ${dayWord(d.checkIn)}) was released: no deposit within 24 hours.`,
+        who: null,
+        at: d.at,
+        linkLabel: "Open booking",
+        link,
+      });
+    }
+  }
+
+  // 7. Staff access changes
   for (const c of input.staffChanges) {
     const added = c.added.map(roleWord).join(", ");
     const removed = c.removed.map(roleWord).join(", ");
