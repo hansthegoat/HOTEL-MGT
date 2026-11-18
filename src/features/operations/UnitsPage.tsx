@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Sparkles, SlidersHorizontal, Wrench } from "lucide-react";
+import { ListPlus, Plus, Sparkles, SlidersHorizontal, Wrench } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -10,6 +10,10 @@ import { getStaff } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { visibleUnits, type OperationalUnit, type UnitStatus } from "@/lib/operations";
 import { useOperations, useSave } from "./use-operations";
+import { useRooms } from "@/features/rooms/use-rooms";
+import { RoomsView } from "@/features/rooms/RoomsList";
+import { canEditRooms } from "@/features/rooms/room-form";
+import type { Room } from "@/lib/api/units";
 import {
   Segments,
   QueryState,
@@ -112,7 +116,9 @@ export function UnitsPage() {
   const { save, saving } = useSave();
   const staff = getStaff();
   const navigate = useNavigate();
-  const [view, setView] = useState("Board");
+  const [view, setView] = useState("Rooms");
+  const rq = useRooms();
+  const canEdit = canEditRooms(staff.roles);
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -120,7 +126,9 @@ export function UnitsPage() {
   const [desc, setDesc] = useState(false);
   const [checkout, setCheckout] = useState<OperationalUnit>();
   const data = q.data;
-  const all = data ? visibleUnits(data, staff.role, staff.name) : [];
+  // A room taken out of use never shows up on the working boards.
+  const retiredIds = new Set((rq.data ?? []).filter((r) => !r.active).map((r) => r.id));
+  const all = (data ? visibleUnits(data, staff.role, staff.name) : []).filter((u) => !retiredIds.has(u.id));
   const filters = ["All", "Ready", "Occupied", "Dirty", "Cleaning", "Blocked"];
   const matches = (u: OperationalUnit, s: string) =>
     s === "All" ||
@@ -136,6 +144,12 @@ export function UnitsPage() {
           String(b[sort as "name" | "type" | "status"]),
         ) * (desc ? -1 : 1),
     );
+  const statusById = new Map(all.map((u) => [u.id, u.status]));
+  const shownIds = new Set(list.map((u) => u.id));
+  const plain = filter === "All" && !search;
+  const roomsShown: Room[] = (rq.data ?? []).filter((r) => (r.active ? shownIds.has(r.id) : canEdit && plain));
+  const roomsLoading = view === "Rooms" && rq.isPending;
+  const roomsError = view === "Rooms" && rq.isError;
   const action = (u: OperationalUnit) => {
     if (u.status === "Occupied") {
       setCheckout(u);
@@ -174,16 +188,32 @@ export function UnitsPage() {
   return (
     <PageTransition>
       <PageHeader
-        title="Units"
+        title="Rooms"
         subtitle={
           <span className="tabular-nums">
-            {all.length || 11} units · {all.filter((u) => u.status === "Ready").length} available
+            {all.length} {all.length === 1 ? "room" : "rooms"} · {all.filter((u) => u.status === "Ready").length} ready
             tonight
           </span>
         }
         actions={
           <>
             <Saving saving={saving} />
+            {canEdit && (
+              <>
+                <Button variant="outline" asChild>
+                  <Link to="/units/quick-add">
+                    <ListPlus />
+                    Add several
+                  </Link>
+                </Button>
+                <Button asChild>
+                  <Link to="/units/new">
+                    <Plus />
+                    Add a room
+                  </Link>
+                </Button>
+              </>
+            )}
             <Button variant="ghost" onClick={() => setFiltersOpen(!filtersOpen)}>
               <SlidersHorizontal />
               Filters
@@ -213,7 +243,7 @@ export function UnitsPage() {
             </Button>
           ))}
         </div>
-        <Segments values={["Board", "Grid", "Table"]} value={view} onChange={setView} />
+        <Segments values={["Rooms", "Board", "Grid", "Table"]} value={view} onChange={setView} />
       </div>
       {filtersOpen && (
         <div className="mb-5 flex flex-wrap items-center gap-3">
@@ -226,8 +256,18 @@ export function UnitsPage() {
           />
         </div>
       )}
-      <QueryState loading={q.isPending} error={q.isError} retry={() => q.refetch()} view={view}>
-        {list.length === 0 ? (
+      <QueryState
+        loading={q.isPending || roomsLoading}
+        error={q.isError || roomsError}
+        retry={() => {
+          void q.refetch();
+          void rq.refetch();
+        }}
+        view={view}
+      >
+        {view === "Rooms" ? (
+          <RoomsView rooms={roomsShown} statusOf={(id) => statusById.get(id)} canEdit={canEdit} filtered={!plain} />
+        ) : list.length === 0 ? (
           <EmptyState
             icon={Sparkles}
             title="No units match these filters"

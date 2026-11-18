@@ -47,6 +47,8 @@ import { Route as ShellStaffIdRouteImport } from './routes/_shell.staff.$id'
 import { Route as ShellStaffInviteRouteImport } from './routes/_shell.staff.invite'
 import { Route as ShellUnitsIndexRouteImport } from './routes/_shell.units.index'
 import { Route as ShellUnitsIdRouteImport } from './routes/_shell.units.$id'
+import { Route as ShellUnitsNewRouteImport } from './routes/_shell.units.new'
+import { Route as ShellUnitsQuickAddRouteImport } from './routes/_shell.units.quick-add'
 import { Route as ShellFinanceCreditNotesIndexRouteImport } from './routes/_shell.finance.credit-notes.index'
 import { Route as ShellFinanceInvoicesIndexRouteImport } from './routes/_shell.finance.invoices.index'
 import { Route as ShellFinancePaymentsIndexRouteImport } from './routes/_shell.finance.payments.index'
@@ -54,6 +56,7 @@ import { Route as ShellFinancePaymentsIdRouteImport } from './routes/_shell.fina
 import { Route as ShellFinanceReconciliationIndexRouteImport } from './routes/_shell.finance.reconciliation.index'
 import { Route as ShellFinanceRefundsIndexRouteImport } from './routes/_shell.finance.refunds.index'
 import { Route as ShellHousekeepingTasksIdRouteImport } from './routes/_shell.housekeeping.tasks.$id'
+import { Route as ShellUnitsIdEditRouteImport } from './routes/_shell.units_.$id.edit'
 
 const ShellRoute = ShellRouteImport.update({
   id: '/_shell',
@@ -245,6 +248,16 @@ const ShellUnitsIdRoute = ShellUnitsIdRouteImport.update({
   path: '/units/$id',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellUnitsNewRoute = ShellUnitsNewRouteImport.update({
+  id: '/units/new',
+  path: '/units/new',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellUnitsQuickAddRoute = ShellUnitsQuickAddRouteImport.update({
+  id: '/units/quick-add',
+  path: '/units/quick-add',
+  getParentRoute: () => ShellRoute,
+} as any)
 const ShellFinanceCreditNotesIndexRoute =
   ShellFinanceCreditNotesIndexRouteImport.update({
     id: '/credit-notes/',
@@ -286,6 +299,11 @@ const ShellHousekeepingTasksIdRoute =
     path: '/housekeeping/tasks/$id',
     getParentRoute: () => ShellRoute,
   } as any)
+const ShellUnitsIdEditRoute = ShellUnitsIdEditRouteImport.update({
+  id: '/units_/$id/edit',
+  path: '/units/$id/edit',
+  getParentRoute: () => ShellRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof ShellIndexRoute
@@ -317,6 +335,8 @@ export interface FileRoutesByFullPath {
   '/staff/$id': typeof ShellStaffIdRoute
   '/staff/invite': typeof ShellStaffInviteRoute
   '/units/$id': typeof ShellUnitsIdRoute
+  '/units/new': typeof ShellUnitsNewRoute
+  '/units/quick-add': typeof ShellUnitsQuickAddRoute
   '/audit/': typeof ShellAuditIndexRoute
   '/cash/': typeof ShellCashIndexRoute
   '/finance/': typeof ShellFinanceIndexRoute
@@ -327,6 +347,7 @@ export interface FileRoutesByFullPath {
   '/units/': typeof ShellUnitsIndexRoute
   '/finance/payments/$id': typeof ShellFinancePaymentsIdRoute
   '/housekeeping/tasks/$id': typeof ShellHousekeepingTasksIdRoute
+  '/units/$id/edit': typeof ShellUnitsIdEditRoute
   '/finance/credit-notes/': typeof ShellFinanceCreditNotesIndexRoute
   '/finance/invoices/': typeof ShellFinanceInvoicesIndexRoute
   '/finance/payments/': typeof ShellFinancePaymentsIndexRoute
@@ -361,6 +382,8 @@ export interface FileRoutesByTo {
   '/staff/$id': typeof ShellStaffIdRoute
   '/staff/invite': typeof ShellStaffInviteRoute
   '/units/$id': typeof ShellUnitsIdRoute
+  '/units/new': typeof ShellUnitsNewRoute
+  '/units/quick-add': typeof ShellUnitsQuickAddRoute
   '/audit': typeof ShellAuditIndexRoute
   '/cash': typeof ShellCashIndexRoute
   '/finance': typeof ShellFinanceIndexRoute
@@ -371,6 +394,7 @@ export interface FileRoutesByTo {
   '/units': typeof ShellUnitsIndexRoute
   '/finance/payments/$id': typeof ShellFinancePaymentsIdRoute
   '/housekeeping/tasks/$id': typeof ShellHousekeepingTasksIdRoute
+  '/units/$id/edit': typeof ShellUnitsIdEditRoute
   '/finance/credit-notes': typeof ShellFinanceCreditNotesIndexRoute
   '/finance/invoices': typeof ShellFinanceInvoicesIndexRoute
   '/finance/payments': typeof ShellFinancePaymentsIndexRoute
@@ -409,6 +433,8 @@ export interface FileRoutesById {
   '/_shell/staff/$id': typeof ShellStaffIdRoute
   '/_shell/staff/invite': typeof ShellStaffInviteRoute
   '/_shell/units/$id': typeof ShellUnitsIdRoute
+  '/_shell/units/new': typeof ShellUnitsNewRoute
+  '/_shell/units/quick-add': typeof ShellUnitsQuickAddRoute
   '/_shell/audit/': typeof ShellAuditIndexRoute
   '/_shell/cash/': typeof ShellCashIndexRoute
   '/_shell/finance/': typeof ShellFinanceIndexRoute
@@ -419,6 +445,7 @@ export interface FileRoutesById {
   '/_shell/units/': typeof ShellUnitsIndexRoute
   '/_shell/finance/payments/$id': typeof ShellFinancePaymentsIdRoute
   '/_shell/housekeeping/tasks/$id': typeof ShellHousekeepingTasksIdRoute
+  '/_shell/units_/$id/edit': typeof ShellUnitsIdEditRoute
   '/_shell/finance/credit-notes/': typeof ShellFinanceCreditNotesIndexRoute
   '/_shell/finance/invoices/': typeof ShellFinanceInvoicesIndexRoute
   '/_shell/finance/payments/': typeof ShellFinancePaymentsIndexRoute
@@ -457,6 +484,8 @@ export interface FileRouteTypes {
     | '/staff/$id'
     | '/staff/invite'
     | '/units/$id'
+    | '/units/new'
+    | '/units/quick-add'
     | '/audit/'
     | '/cash/'
     | '/finance/'
@@ -467,6 +496,7 @@ export interface FileRouteTypes {
     | '/units/'
     | '/finance/payments/$id'
     | '/housekeeping/tasks/$id'
+    | '/units/$id/edit'
     | '/finance/credit-notes/'
     | '/finance/invoices/'
     | '/finance/payments/'
@@ -501,6 +531,8 @@ export interface FileRouteTypes {
     | '/staff/$id'
     | '/staff/invite'
     | '/units/$id'
+    | '/units/new'
+    | '/units/quick-add'
     | '/audit'
     | '/cash'
     | '/finance'
@@ -511,6 +543,7 @@ export interface FileRouteTypes {
     | '/units'
     | '/finance/payments/$id'
     | '/housekeeping/tasks/$id'
+    | '/units/$id/edit'
     | '/finance/credit-notes'
     | '/finance/invoices'
     | '/finance/payments'
@@ -548,6 +581,8 @@ export interface FileRouteTypes {
     | '/_shell/staff/$id'
     | '/_shell/staff/invite'
     | '/_shell/units/$id'
+    | '/_shell/units/new'
+    | '/_shell/units/quick-add'
     | '/_shell/audit/'
     | '/_shell/cash/'
     | '/_shell/finance/'
@@ -558,6 +593,7 @@ export interface FileRouteTypes {
     | '/_shell/units/'
     | '/_shell/finance/payments/$id'
     | '/_shell/housekeeping/tasks/$id'
+    | '/_shell/units_/$id/edit'
     | '/_shell/finance/credit-notes/'
     | '/_shell/finance/invoices/'
     | '/_shell/finance/payments/'
@@ -841,6 +877,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellUnitsIdRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/units/new': {
+      id: '/_shell/units/new'
+      path: '/units/new'
+      fullPath: '/units/new'
+      preLoaderRoute: typeof ShellUnitsNewRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/units/quick-add': {
+      id: '/_shell/units/quick-add'
+      path: '/units/quick-add'
+      fullPath: '/units/quick-add'
+      preLoaderRoute: typeof ShellUnitsQuickAddRouteImport
+      parentRoute: typeof ShellRoute
+    }
     '/_shell/finance/credit-notes/': {
       id: '/_shell/finance/credit-notes/'
       path: '/credit-notes'
@@ -888,6 +938,13 @@ declare module '@tanstack/react-router' {
       path: '/housekeeping/tasks/$id'
       fullPath: '/housekeeping/tasks/$id'
       preLoaderRoute: typeof ShellHousekeepingTasksIdRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/units_/$id/edit': {
+      id: '/_shell/units_/$id/edit'
+      path: '/units/$id/edit'
+      fullPath: '/units/$id/edit'
+      preLoaderRoute: typeof ShellUnitsIdEditRouteImport
       parentRoute: typeof ShellRoute
     }
   }
@@ -957,6 +1014,8 @@ interface ShellRouteChildren {
   ShellStaffIdRoute: typeof ShellStaffIdRoute
   ShellStaffInviteRoute: typeof ShellStaffInviteRoute
   ShellUnitsIdRoute: typeof ShellUnitsIdRoute
+  ShellUnitsNewRoute: typeof ShellUnitsNewRoute
+  ShellUnitsQuickAddRoute: typeof ShellUnitsQuickAddRoute
   ShellAuditIndexRoute: typeof ShellAuditIndexRoute
   ShellCashIndexRoute: typeof ShellCashIndexRoute
   ShellHousekeepingIndexRoute: typeof ShellHousekeepingIndexRoute
@@ -964,6 +1023,7 @@ interface ShellRouteChildren {
   ShellStaffIndexRoute: typeof ShellStaffIndexRoute
   ShellUnitsIndexRoute: typeof ShellUnitsIndexRoute
   ShellHousekeepingTasksIdRoute: typeof ShellHousekeepingTasksIdRoute
+  ShellUnitsIdEditRoute: typeof ShellUnitsIdEditRoute
 }
 
 const ShellRouteChildren: ShellRouteChildren = {
@@ -989,6 +1049,8 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellStaffIdRoute: ShellStaffIdRoute,
   ShellStaffInviteRoute: ShellStaffInviteRoute,
   ShellUnitsIdRoute: ShellUnitsIdRoute,
+  ShellUnitsNewRoute: ShellUnitsNewRoute,
+  ShellUnitsQuickAddRoute: ShellUnitsQuickAddRoute,
   ShellAuditIndexRoute: ShellAuditIndexRoute,
   ShellCashIndexRoute: ShellCashIndexRoute,
   ShellHousekeepingIndexRoute: ShellHousekeepingIndexRoute,
@@ -996,6 +1058,7 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellStaffIndexRoute: ShellStaffIndexRoute,
   ShellUnitsIndexRoute: ShellUnitsIndexRoute,
   ShellHousekeepingTasksIdRoute: ShellHousekeepingTasksIdRoute,
+  ShellUnitsIdEditRoute: ShellUnitsIdEditRoute,
 }
 
 const ShellRouteWithChildren = ShellRoute._addFileChildren(ShellRouteChildren)
