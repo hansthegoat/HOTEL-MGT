@@ -38,39 +38,39 @@ import {
 } from "@/lib/operations";
 import { PhotoUploader } from "./PhotoUploader";
 export const tones: Record<string, string> = {
-  Ready: "bg-success/10 text-success border-success/20",
-  Occupied: "bg-info/10 text-info border-info/20",
-  Dirty: "bg-warning/10 text-warning border-warning/20",
-  Cleaning: "bg-warning/10 text-warning border-warning/20",
-  Cleaned: "bg-info/10 text-info border-info/20",
-  Maintenance: "bg-danger/10 text-danger border-danger/20",
-  "Out of Service": "text-danger border-danger/40",
-  "House Use": "bg-hover text-muted-foreground border-border",
-  "Day Use": "bg-info/10 text-info border-info/20",
-  Low: "bg-hover text-muted-foreground border-border",
-  Normal: "bg-hover text-foreground border-border",
-  High: "bg-warning/10 text-warning border-warning/20",
-  Critical: "bg-danger/10 text-danger border-danger/20",
-  Unassigned: "bg-warning/10 text-warning border-warning/20",
-  Assigned: "bg-info/10 text-info border-info/20",
-  "In Progress": "bg-warning/10 text-warning border-warning/20",
-  New: "bg-danger/10 text-danger border-danger/20",
-  Blocked: "bg-danger/10 text-danger border-danger/20",
-  Resolved: "bg-success/10 text-success border-success/20",
-  Cancelled: "bg-hover text-muted-foreground border-border",
+  Ready: "bg-[#e3f4ec] text-[var(--verd)] border-transparent",
+  Occupied: "bg-[#e7ecfc] text-[var(--guest)] border-transparent",
+  Dirty: "bg-[#fbf0dc] text-[var(--ochre-ink)] border-transparent",
+  Cleaning: "bg-[#fbf0dc] text-[var(--ochre-ink)] border-transparent",
+  Cleaned: "bg-[#e7ecfc] text-[var(--guest)] border-transparent",
+  Maintenance: "bg-[#fbe6e6] text-[var(--danger)] border-transparent",
+  "Out of Service": "bg-[#fbe6e6] text-[var(--danger)] border-transparent",
+  "House Use": "bg-hover text-muted-foreground border-transparent",
+  "Day Use": "bg-[#e7ecfc] text-[var(--guest)] border-transparent",
+  Low: "bg-hover text-muted-foreground border-transparent",
+  Normal: "bg-hover text-foreground border-transparent",
+  High: "bg-[#fbf0dc] text-[var(--ochre-ink)] border-transparent",
+  Critical: "bg-[#fbe6e6] text-[var(--danger)] border-transparent",
+  Unassigned: "bg-[#fbf0dc] text-[var(--ochre-ink)] border-transparent",
+  Assigned: "bg-[#e7ecfc] text-[var(--guest)] border-transparent",
+  "In Progress": "bg-[#fbf0dc] text-[var(--ochre-ink)] border-transparent",
+  New: "bg-[#fbe6e6] text-[var(--danger)] border-transparent",
+  Blocked: "bg-[#fbe6e6] text-[var(--danger)] border-transparent",
+  Resolved: "bg-[#e3f4ec] text-[var(--verd)] border-transparent",
+  Cancelled: "bg-hover text-muted-foreground border-transparent",
 };
 export function OperationalPill({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        "inline-flex min-h-[22px] items-center gap-1 whitespace-nowrap rounded-full border px-2 text-xs font-medium tabular-nums",
-        tones[status] ?? "border-border text-muted-foreground",
+        "inline-flex min-h-7 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[13px] font-bold tabular-nums",
+        tones[status] ?? "border-transparent bg-hover text-muted-foreground",
       )}
     >
       {status === "Cleaning" && (
         <span className="size-1.5 rounded-full bg-warning motion-safe:animate-pulse" />
       )}
-      {status === "Day Use" && <Sun className="size-3" />}
+      {status === "Day Use" && <Sun className="size-3.5" aria-hidden />}
       {status}
     </span>
   );
@@ -107,9 +107,9 @@ export function Section({
   action?: ReactNode;
 }) {
   return (
-    <section className="min-w-0 border-t border-border py-5">
+    <section className="mb-5 min-w-0 rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-medium">{title}</h2>
+        <h2 className="font-display text-[19px] font-bold">{title}</h2>
         {action}
       </div>
       {children}

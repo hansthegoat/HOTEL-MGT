@@ -1,8 +1,11 @@
 import { supabase } from "../supabase";
-type Method = "MoMo" | "Card" | "Bank Transfer";
+export type PaymentMethod = "Cash" | "MoMo" | "Card" | "Bank Transfer";
+type Method = PaymentMethod;
 
-const toMethod = (m: string): Method =>
-  m === "bank_transfer" ? "Bank Transfer" : m === "momo" ? "MoMo" : "Card";
+const toMethod = (m: string): Method => {
+  const k = String(m ?? "").trim().toLowerCase();
+  return k === "bank_transfer" ? "Bank Transfer" : k === "momo" ? "MoMo" : k === "cash" ? "Cash" : "Card";
+};
 
 export async function getPayments() {
   const { data, error } = await supabase
@@ -40,6 +43,9 @@ export async function getPayments() {
       at: p.created_at,
       businessDate: p.created_at.split("T")[0],
       idempotencyKey: p.id,
+      // Present only once the cash-drawer and take-payment scripts are applied; absent before that.
+      recordedBy: (p.recorded_by as string | null | undefined) ?? null,
+      receiptNo: (p.receipt_no as string | null | undefined) ?? "",
       verified: isConfirmed ? "Verified gateway webhook" : "Awaiting webhook",
       supportsSource: true,
       
@@ -53,7 +59,7 @@ export async function getPayments() {
       
       // Only facts the payment row holds: when it was recorded and whether it is confirmed.
       events: [
-        { text: "Payment recorded", at: p.created_at, note: toMethod(p.method) },
+        { text: p.receipt_no ? `Payment recorded, receipt ${p.receipt_no}` : "Payment recorded", at: p.created_at, note: toMethod(p.method) },
         isConfirmed
           ? { text: "Confirmed and added to the bill" }
           : { text: "Waiting to be confirmed", pending: true },

@@ -1,168 +1,303 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { format } from "date-fns";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Printer, RefreshCw, Lock } from "lucide-react";
+import { format, parseISO } from "date-fns";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, BedDouble, CheckCircle2, History, Lock, Receipt, ShieldCheck, Wallet } from "lucide-react";
+import { toast } from "sonner";
 import { getStaff } from "@/lib/auth";
 import { getPayments, confirmPayment } from "@/lib/api/finance";
-import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { PageTransition } from "@/components/motion/PageTransition";
+import { TextSwap } from "@/components/motion/TextSwap";
+import { Panel } from "@/components/dashboard/Dashboard";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
-import { Avatar } from "@/components/layout/UserMenu";
-import { Section, DataTable } from "@/components/operations/Primitives";
-import { AmountDisplay, CopyReference, PaymentStatusPill, PaymentTimeline, FinanceSkeleton, FinanceEmpty, Facts } from "@/components/finance/Primitives";
-import { toast } from "sonner";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { Skeleton } from "@/components/shared/Skeleton";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CopyReference, MethodTag, PaymentStatusPill, PaymentTimeline } from "@/components/finance/Primitives";
 import { useSingleFlight } from "@/hooks/use-single-flight";
 import { friendlyError } from "@/lib/errors";
 import { useOnline, OFFLINE_REASON } from "@/hooks/use-online";
+import { formatCedis } from "@/lib/utils";
+import { shortRef, type PaymentRow } from "./PaymentsPage";
+
+const CONFIRMERS = ["Owner", "Manager", "Finance/Admin"];
 
 export function PaymentDetailPage({ id }: { id: string }) {
   const qc = useQueryClient();
   const online = useOnline();
   const once = useSingleFlight();
-  const { data: payments, isLoading, isError, refetch } = useQuery({
-    queryKey: ["payments"],
-    queryFn: getPayments,
-  });
+  const me = getStaff();
+  const q = useQuery({ queryKey: ["payments"], queryFn: getPayments });
+  const [done, setDone] = useState(false);
 
-  const [receipt, setReceipt] = useState(false);
-  
-  const p = payments?.find((payment) => payment.id === id);
-  const role = getStaff().role;
-  const limited = role === "Reception";
-
-  // Simulate the Paystack Webhook confirming the payment
-  const confirmMutation = useMutation({
-    mutationFn: () => confirmPayment(p!.id),
+  const confirm = useMutation({
+    mutationFn: () => confirmPayment(id),
     onSuccess: (result) => {
-      if (!result.changed) toast.info("Payment was already confirmed", { description: "Nothing was applied twice." });
-      else toast.success("Payment confirmed successfully", { description: "Folio balance has been updated." });
+      if (!result.changed) toast.info("This payment was already confirmed", { description: "Nothing was counted twice." });
+      else toast.success("Payment confirmed", { description: "It is now counted on the booking's bill." });
+      setDone(true);
       qc.invalidateQueries({ queryKey: ["payments"] });
       qc.invalidateQueries({ queryKey: ["reservations"] });
       qc.invalidateQueries({ queryKey: ["overview"] });
     },
-    onError: (err: unknown) => toast.error("Failed to confirm", { description: friendlyError(err) })
+    onError: (err: unknown) => toast.error("Could not confirm the payment", { description: friendlyError(err) }),
   });
 
-  if (isError) return <ErrorAlert message="Payment could not be loaded." onRetry={() => refetch()} />;
-  if (isLoading) return <FinanceSkeleton detail />;
-  if (!p) return <FinanceEmpty title="Payment not found" />;
+  return (
+    <PaymentDetailView
+      payment={q.data?.find((p) => p.id === id)}
+      loading={q.isPending}
+      error={q.isError}
+      retry={() => q.refetch()}
+      canConfirm={me.roles.some((r) => CONFIRMERS.includes(r))}
+      canSeeAudit={me.roles.some((r) => r === "Owner" || r === "Manager")}
+      myId={me.id}
+      online={online}
+      pending={confirm.isPending}
+      justConfirmed={done}
+      onConfirm={() => once((finish) => confirm.mutate(undefined, { onSettled: finish }))}
+    />
+  );
+}
+
+function DetailSkeleton() {
+  return (
+    <div className="grid gap-5" aria-hidden>
+      <Skeleton className="h-40 w-full rounded-2xl" />
+      <Skeleton className="h-56 w-full rounded-2xl" />
+    </div>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[14px] text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-[17px] font-bold break-words">{children}</dd>
+    </div>
+  );
+}
+
+/** Payment detail: the amount first, then who and what for, then what happened to it. Fed with data so it can be previewed. */
+export function PaymentDetailView({
+  payment: p,
+  loading,
+  error,
+  retry,
+  canConfirm,
+  canSeeAudit = false,
+  myId,
+  online = true,
+  pending = false,
+  justConfirmed = false,
+  onConfirm,
+  initiallyAsking = false,
+}: {
+  payment: PaymentRow | undefined;
+  loading: boolean;
+  error: boolean;
+  retry: () => void;
+  canConfirm: boolean;
+  canSeeAudit?: boolean;
+  myId: string;
+  online?: boolean;
+  pending?: boolean;
+  justConfirmed?: boolean;
+  onConfirm: () => void;
+  initiallyAsking?: boolean;
+}) {
+  const [asking, setAsking] = useState(initiallyAsking);
+
+  const back = (
+    <Link to="/finance/payments" className="inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-muted-foreground hover:text-foreground">
+      <ArrowLeft className="size-5" aria-hidden /> All payments
+    </Link>
+  );
+
+  if (error)
+    return (
+      <div className="grid gap-4">
+        {back}
+        <ErrorAlert message="Couldn't load this payment." onRetry={retry} />
+      </div>
+    );
+  if (loading)
+    return (
+      <div className="grid gap-4">
+        {back}
+        <DetailSkeleton />
+      </div>
+    );
+  if (!p)
+    return (
+      <div className="grid gap-4">
+        {back}
+        <EmptyState
+          icon={Wallet}
+          title="This payment was not found."
+          action={
+            <Button asChild variant="outline">
+              <Link to="/finance/payments">See all payments</Link>
+            </Button>
+          }
+        />
+      </div>
+    );
+
+  const isPending = p.status !== "Confirmed";
+  const mine = Boolean(p.recordedBy) && p.recordedBy === myId;
+  const blockedReason = !canConfirm
+    ? "Only the owner, a manager or finance can confirm a payment."
+    : mine
+      ? "You recorded this payment, so someone else has to confirm it."
+      : !online
+        ? OFFLINE_REASON
+        : "";
+  const afterBalance = p.balance == null ? undefined : p.balance - p.amount;
 
   return (
-    <>
-      <PageHeader
-        title={p.id.substring(0, 8).toUpperCase()}
-        subtitle={
-          <span className="flex flex-wrap items-center gap-3">
-            <AmountDisplay amount={p.amount} large />
-            <PaymentStatusPill status={p.status} />
-          </span>
-        }
-        actions={
-          <>
-            {!limited && p.status === "Pending Verification" && (
-              <Button
-                variant="outline"
-                disabled={confirmMutation.isPending || !online}
-                onClick={() => once((done) => confirmMutation.mutate(undefined, { onSettled: done }))}
-              >
-                <RefreshCw className={confirmMutation.isPending ? "animate-spin" : ""} />
-                {online ? "Recheck provider" : OFFLINE_REASON}
-              </Button>
-            )}
-            {!limited && (
-              <Button variant="ghost" onClick={() => setReceipt(true)}>
-                <Printer /> Print receipt
-              </Button>
-            )}
-          </>
-        }
-      />
-      
-      <p className="mb-6 text-[13px] text-muted-foreground">
-        {p.guest} ·{" "}
-        <Link to="/reservations/$id" params={{ id: p.reservationId! }} className="num text-accent">
-          {p.reservationId?.substring(0,8).toUpperCase()}
-        </Link>{" "}
-        · {p.method} ·{" "}
-        <time className="num">{format(new Date(p.at), "EEE, d MMM yyyy · HH:mm")}</time>
-      </p>
+    <PageTransition>
+      <div className="grid gap-5 pb-10">
+        {back}
 
-      {limited ? (
-        <Section title="Payment status">
-          <Facts
-            items={[
-              ["Amount", <AmountDisplay amount={p.amount} />],
-              ["Status", <PaymentStatusPill status={p.status} />],
-              ["Reservation", <Link to="/reservations/$id" params={{ id: p.reservationId! }}>{p.reservationId?.substring(0,8).toUpperCase()}</Link>],
-            ]}
-          />
-        </Section>
-      ) : (
-        <div className="grid gap-8 lg:grid-cols-[2fr_1fr]">
-          <div>
-            <Section title="Transaction summary">
-              <Facts
-                items={[
-                  ["Guest", p.guest],
-                  ["Reservation", <Link to="/reservations/$id" params={{ id: p.reservationId! }} className="num text-accent">{p.reservationId?.substring(0,8).toUpperCase()}</Link>],
-                  ["Method", p.method],
-                  ["Provider reference", <CopyReference value={p.reference} />],
-                  ["Provider transaction ID", <CopyReference value={p.transactionId} />],
-                  ["Gross amount", <AmountDisplay amount={p.amount} />],
-                  ["Currency", "Ghana cedi (GH₵)"],
-                  ["Business date", <span className="num">{format(new Date(p.businessDate + "T12:00"), "EEE, d MMM yyyy")}</span>],
-                  ["Posted at", <span className="num">{format(new Date(p.at), "d MMM · HH:mm:ss")}</span>],
-                  ["Idempotency key", <CopyReference value={p.idempotencyKey} />],
-                  ["Verified by", p.verified],
-                ]}
-              />
-            </Section>
-            
-            <Section title="Trust trail">
-              <PaymentTimeline events={p.events} />
-            </Section>
-            
-            <Section title="Folio impact">
-              <Facts
-                items={[
-                  ["This payment", <AmountDisplay amount={p.status === "Pending Verification" ? 0 : p.amount} negative />],
-                  ["New balance", <AmountDisplay amount={p.balance ?? 0} />],
-                  ["Folio", <Button asChild variant="link"><Link to="/reservations/$id" params={{ id: p.reservationId! }}>View folio</Link></Button>],
-                ]}
-              />
-            </Section>
-            
-            <Section title="Refunds">
-              <FinanceEmpty title="No refunds on this payment" />
-            </Section>
-          </div>
-          
-          <div>
-            <Section title="Guest">
-              <div className="flex items-center gap-3">
-                <Avatar name={p.guest} />
-                <p className="font-medium">{p.guest}</p>
+        <section className="rounded-2xl bg-card p-6 shadow-sm ring-1 ring-border sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-5">
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-[15px] text-muted-foreground">
+                <Wallet className="size-5" strokeWidth={1.9} aria-hidden /> Payment
+              </p>
+              <h1 className="font-display num mt-1 text-[44px] leading-none font-extrabold tracking-[-0.02em] sm:text-[56px]">
+                {formatCedis(p.amount)}
+              </h1>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+                <PaymentStatusPill status={p.status} />
+                <MethodTag method={p.method} />
+                {p.receiptNo && (
+                  <span className="num inline-flex items-center gap-2 text-[15px] font-semibold">
+                    <Receipt className="size-5 text-muted-foreground" strokeWidth={1.9} aria-hidden /> Receipt {p.receiptNo}
+                  </span>
+                )}
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">{p.guestEmail}</p>
-              <p className="num mt-1 text-xs text-muted-foreground">{p.guestPhone}</p>
-            </Section>
-            
-            <Section title="Audit">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Lock className="size-4" /> Posted amounts cannot be edited
-              </div>
-              <p className="mt-4 text-xs text-muted-foreground">No edits to this posted payment.</p>
-              {['Owner','Manager','Finance/Admin'].includes(role) && (
-                <Button asChild variant="ghost" className="mt-3">
-                  <Link to="/audit">View audit trail</Link>
+            </div>
+
+            {isPending && (
+              <div className="w-full sm:w-auto sm:max-w-[300px]">
+                <Button size="lg" className="w-full" disabled={Boolean(blockedReason) || pending} onClick={() => setAsking(true)}>
+                  <ShieldCheck aria-hidden /> Confirm this payment
                 </Button>
+                {blockedReason ? (
+                  <p className="mt-2 flex gap-2 text-[14px] text-muted-foreground">
+                    <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    {blockedReason}
+                  </p>
+                ) : (
+                  <p className="mt-2 text-[14px] text-muted-foreground">Only confirm once you have seen the money arrive.</p>
+                )}
+              </div>
+            )}
+            {!isPending && justConfirmed && (
+              <p className="flex items-center gap-2 rounded-xl bg-[#e3f4ec] px-4 py-3 text-[15px] font-bold text-[var(--verd)]">
+                <CheckCircle2 className="size-5" aria-hidden /> Confirmed just now
+              </p>
+            )}
+          </div>
+        </section>
+
+        <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
+          <Panel title="What it was for" icon={BedDouble}>
+            <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+              <Fact label="Guest">{p.guest}</Fact>
+              <Fact label="Room">{p.unitName}</Fact>
+              <Fact label="Booking">
+                {p.reservationId ? (
+                  <Link to="/reservations/$id" params={{ id: p.reservationId }} className="num text-accent underline-offset-4 hover:underline">
+                    {shortRef(p.reservationId)}
+                  </Link>
+                ) : (
+                  "Not linked"
+                )}
+              </Fact>
+              <Fact label="Booking still owes">
+                {p.balance == null ? "Not known" : <span className="num">{formatCedis(Math.max(p.balance, 0))}</span>}
+              </Fact>
+              {p.reference !== "N/A" && (
+                <Fact label="Reference">
+                  <CopyReference value={p.reference} />
+                </Fact>
               )}
-            </Section>
+              <Fact label="Recorded">
+                <time className="num">{format(parseISO(p.at), "EEE d MMM yyyy · HH:mm")}</time>
+              </Fact>
+            </dl>
+            {p.reservationId && (
+              <Button asChild variant="outline" size="lg" className="mt-6">
+                <Link to="/reservations/$id" params={{ id: p.reservationId }}>
+                  Open the booking
+                </Link>
+              </Button>
+            )}
+          </Panel>
+
+          <div className="grid gap-5">
+            <Panel title="What happened" icon={History}>
+              <PaymentTimeline events={p.events} />
+            </Panel>
+            {canSeeAudit && (
+              <Button asChild variant="ghost" size="lg" className="h-auto justify-start py-3 text-left whitespace-normal">
+                <Link to="/audit">
+                  <Lock aria-hidden /> Posted amounts cannot be edited. See the audit log
+                </Link>
+              </Button>
+            )}
           </div>
         </div>
-      )}
-      
-    </>
+      </div>
+
+      <Dialog open={asking && isPending} onOpenChange={(o) => !o && !pending && setAsking(false)}>
+        <DialogContent className="max-h-[94dvh] gap-0 overflow-y-auto p-0 sm:max-w-[480px]">
+          <DialogHeader className="px-6 pt-6">
+            <DialogTitle className="font-display text-[22px] font-bold">Confirm this payment?</DialogTitle>
+            <DialogDescription>It is counted on the booking's bill straight away and cannot be undone here.</DialogDescription>
+          </DialogHeader>
+
+          {/* The read-back: the amount is the first thing the eye lands on */}
+          <div className="surface-brand mx-6 mt-5 rounded-xl px-5 py-4">
+            <span className="flex items-center gap-1.5 text-[13.5px] font-semibold text-muted-foreground">
+              <Wallet className="size-4 shrink-0" aria-hidden />
+              Money received
+            </span>
+            <span className="font-display num block text-[40px] leading-tight font-extrabold tracking-[-0.02em]">{formatCedis(p.amount)}</span>
+          </div>
+          <dl className="mx-6 mt-3 grid grid-cols-[auto_1fr] text-[15px]">
+            <dt className="py-2.5 pr-5 text-muted-foreground">Guest</dt>
+            <dd className="py-2.5 font-bold">{p.guest}</dd>
+            <dt className="border-t border-border py-2.5 pr-5 text-muted-foreground">Room</dt>
+            <dd className="border-t border-border py-2.5 font-bold">{p.unitName}</dd>
+            <dt className="border-t border-border py-2.5 pr-5 text-muted-foreground">Paid with</dt>
+            <dd className="border-t border-border py-2.5 font-bold">
+              <MethodTag method={p.method} className="text-[15px] font-bold" />
+            </dd>
+            {afterBalance !== undefined && (
+              <>
+                <dt className="border-t border-border py-2.5 pr-5 text-muted-foreground">Bill after</dt>
+                <dd className="num border-t border-border py-2.5 font-bold">
+                  {afterBalance < 0 ? `${formatCedis(-afterBalance)} credit` : afterBalance === 0 ? "Nothing owed" : `${formatCedis(afterBalance)} still owed`}
+                </dd>
+              </>
+            )}
+          </dl>
+
+          <div className="grid grid-cols-[1fr_1.6fr] gap-2.5 p-6">
+            <Button type="button" size="lg" variant="outline" disabled={pending} onClick={() => setAsking(false)}>
+              Cancel
+            </Button>
+            <Button type="button" size="lg" disabled={pending || !online} onClick={onConfirm}>
+              <TextSwap>{!online ? "No internet" : pending ? "Confirming…" : `Confirm ${formatCedis(p.amount)} received`}</TextSwap>
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </PageTransition>
   );
 }
