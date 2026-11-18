@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Copy, Lock, Smartphone, CreditCard, Building, ShieldCheck, CheckCircle2, Clock, XCircle, Circle } from "lucide-react";
+import { Copy, Lock, Smartphone, CreditCard, Building, Banknote, Landmark, ShieldCheck, CheckCircle2, Clock, XCircle, Circle } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -46,7 +46,18 @@ export function PaymentStatusPill({ status }: { status: string }) {
       )}
     >
       <Icon className="size-3.5" strokeWidth={2.2} aria-hidden />
-      {status}
+      {status === "Pending Verification" ? "Waiting to be confirmed" : status}
+    </span>
+  );
+}
+
+/** How it was paid: icon and word together, never colour alone. */
+export function MethodTag({ method, className }: { method: string; className?: string }) {
+  const Icon = method === "Cash" ? Banknote : method === "MoMo" ? Smartphone : method === "Card" ? CreditCard : Landmark;
+  return (
+    <span className={cn("inline-flex items-center gap-2 text-[15px] font-semibold", className)}>
+      <Icon className="size-5 text-muted-foreground" strokeWidth={1.9} aria-hidden />
+      {method === "Bank Transfer" ? "Bank" : method === "MoMo" ? "Mobile money" : method}
     </span>
   );
 }
