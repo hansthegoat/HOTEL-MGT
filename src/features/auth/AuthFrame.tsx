@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import { Wordmark } from "@/components/shared/Wordmark";
 import { PROPERTY_NAME } from "@/lib/utils";
 
+/** Same look as the shared Input, taller (48px) for thumbs; 16px on phones so iOS does not zoom. */
 export const authInputCls =
-  "h-10 w-full rounded-md border border-border bg-card px-3 text-[14px] shadow-sm transition-[border-color,box-shadow] placeholder:text-subtle hover:border-foreground/15 focus-visible:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/20 aria-[invalid=true]:border-danger";
+  "h-12 w-full rounded-lg border border-input bg-card px-3 text-base shadow-sm transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-subtle hover:border-foreground/25 focus-visible:outline-none focus-visible:border-[var(--shell)] focus-visible:ring-[3px] focus-visible:ring-[var(--shell)]/15 aria-[invalid=true]:border-danger md:text-[15px]";
 
 /** Shared two-column frame for the signed-out pages (sign in, forgot password, set password). */
 export function AuthFrame({

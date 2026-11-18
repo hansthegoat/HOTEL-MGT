@@ -1,5 +1,5 @@
-import { useNavigate } from "@tanstack/react-router";
-import { LogOut, ChevronsUpDown } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { LogOut, ChevronsUpDown, UserRound } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -66,6 +66,11 @@ export function UserMenu({
           <div className="text-[12px] text-muted-foreground">{currentUser.email}</div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/account">
+            <UserRound strokeWidth={1.5} /> My account
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={async () => {
             await signOut();

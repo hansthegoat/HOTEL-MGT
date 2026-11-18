@@ -47,16 +47,26 @@ export async function isAuthed(): Promise<boolean> {
 
 export async function signIn(email: string, password: string) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw new Error(error.message);
+  // Throw Supabase's own error (not a new Error) so the sign-in screen can read its code and status
+  if (error) throw error;
   cachedStaff = null;
   window.dispatchEvent(new Event(SPLASH_EVENT));
   return data.user;
 }
 
+/** Signs out on this device only. */
 export async function signOut() {
   cachedStaff = null;
   window.localStorage.removeItem("hms_mock_role"); // clean up old mock data
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
+}
+
+/** Signs out on every phone, tablet and computer this person is signed in on. */
+export async function signOutEverywhere() {
+  const { error } = await supabase.auth.signOut({ scope: "global" });
+  if (error) throw error;
+  cachedStaff = null;
+  window.localStorage.removeItem("hms_mock_role");
 }
 
 // ── Two-step sign-in (authenticator app codes) ─────────────────────────────────────────────
@@ -125,7 +135,7 @@ export async function hasRecoverySession(): Promise<boolean> {
 
 export async function setNewPassword(password: string) {
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) throw new Error(error.message);
+  if (error) throw error;
 }
 
 /** Re-checks the current user's password (used by sensitive-settings re-auth). */

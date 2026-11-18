@@ -17,6 +17,7 @@ import { Route as TwoStepRouteImport } from './routes/two-step'
 import { Route as ShellIndexRouteImport } from './routes/_shell.index'
 import { Route as ShellSectionRouteImport } from './routes/_shell.$section'
 import { Route as ShellAccessDeniedRouteImport } from './routes/_shell.access-denied'
+import { Route as ShellAccountRouteImport } from './routes/_shell.account'
 import { Route as ShellCalendarRouteImport } from './routes/_shell.calendar'
 import { Route as ShellDesignRouteImport } from './routes/_shell.design'
 import { Route as ShellFinanceRouteImport } from './routes/_shell.finance'
@@ -90,6 +91,11 @@ const ShellSectionRoute = ShellSectionRouteImport.update({
 const ShellAccessDeniedRoute = ShellAccessDeniedRouteImport.update({
   id: '/access-denied',
   path: '/access-denied',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellAccountRoute = ShellAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellCalendarRoute = ShellCalendarRouteImport.update({
@@ -283,6 +289,7 @@ export interface FileRoutesByFullPath {
   '/two-step': typeof TwoStepRoute
   '/$section': typeof ShellSectionRoute
   '/access-denied': typeof ShellAccessDeniedRoute
+  '/account': typeof ShellAccountRoute
   '/calendar': typeof ShellCalendarRoute
   '/design': typeof ShellDesignRoute
   '/finance': typeof ShellFinanceRouteWithChildren
@@ -326,6 +333,7 @@ export interface FileRoutesByTo {
   '/two-step': typeof TwoStepRoute
   '/$section': typeof ShellSectionRoute
   '/access-denied': typeof ShellAccessDeniedRoute
+  '/account': typeof ShellAccountRoute
   '/calendar': typeof ShellCalendarRoute
   '/design': typeof ShellDesignRoute
   '/front-desk': typeof ShellFrontDeskRoute
@@ -370,6 +378,7 @@ export interface FileRoutesById {
   '/two-step': typeof TwoStepRoute
   '/_shell/$section': typeof ShellSectionRoute
   '/_shell/access-denied': typeof ShellAccessDeniedRoute
+  '/_shell/account': typeof ShellAccountRoute
   '/_shell/calendar': typeof ShellCalendarRoute
   '/_shell/design': typeof ShellDesignRoute
   '/_shell/finance': typeof ShellFinanceRouteWithChildren
@@ -417,6 +426,7 @@ export interface FileRouteTypes {
     | '/two-step'
     | '/$section'
     | '/access-denied'
+    | '/account'
     | '/calendar'
     | '/design'
     | '/finance'
@@ -460,6 +470,7 @@ export interface FileRouteTypes {
     | '/two-step'
     | '/$section'
     | '/access-denied'
+    | '/account'
     | '/calendar'
     | '/design'
     | '/front-desk'
@@ -503,6 +514,7 @@ export interface FileRouteTypes {
     | '/two-step'
     | '/_shell/$section'
     | '/_shell/access-denied'
+    | '/_shell/account'
     | '/_shell/calendar'
     | '/_shell/design'
     | '/_shell/finance'
@@ -605,6 +617,13 @@ declare module '@tanstack/react-router' {
       path: '/access-denied'
       fullPath: '/access-denied'
       preLoaderRoute: typeof ShellAccessDeniedRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/account': {
+      id: '/_shell/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof ShellAccountRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/calendar': {
@@ -899,6 +918,7 @@ const ShellReservationsRouteWithChildren =
 interface ShellRouteChildren {
   ShellSectionRoute: typeof ShellSectionRoute
   ShellAccessDeniedRoute: typeof ShellAccessDeniedRoute
+  ShellAccountRoute: typeof ShellAccountRoute
   ShellCalendarRoute: typeof ShellCalendarRoute
   ShellDesignRoute: typeof ShellDesignRoute
   ShellFinanceRoute: typeof ShellFinanceRouteWithChildren
@@ -929,6 +949,7 @@ interface ShellRouteChildren {
 const ShellRouteChildren: ShellRouteChildren = {
   ShellSectionRoute: ShellSectionRoute,
   ShellAccessDeniedRoute: ShellAccessDeniedRoute,
+  ShellAccountRoute: ShellAccountRoute,
   ShellCalendarRoute: ShellCalendarRoute,
   ShellDesignRoute: ShellDesignRoute,
   ShellFinanceRoute: ShellFinanceRouteWithChildren,

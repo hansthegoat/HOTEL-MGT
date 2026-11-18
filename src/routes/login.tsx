@@ -2,6 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LoginPage } from "@/features/auth/LoginPage";
 
 export const Route = createFileRoute("/login")({
+  // Where to go after sign-in, and why the person is here (signed out for being idle)
+  validateSearch: (s: Record<string, unknown>): { redirect?: string; reason?: "idle" } => ({
+    ...(typeof s["redirect"] === "string" ? { redirect: s["redirect"] } : {}),
+    ...(s["reason"] === "idle" ? { reason: "idle" as const } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Sign in — Megalos Charis Inn" },
