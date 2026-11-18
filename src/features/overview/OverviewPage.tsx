@@ -2,10 +2,11 @@ import { useMemo, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { format, isBefore, isToday, parseISO, startOfDay } from "date-fns";
+import type { LucideIcon } from "lucide-react";
 import { BedDouble, CalendarCheck2, CalendarPlus, ConciergeBell, CreditCard, DoorOpen, TriangleAlert, Wallet } from "lucide-react";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { TextSwap } from "@/components/motion/TextSwap";
-import { Panel, QuickAction, RoomStatusRing, StatCard, WelcomeBanner } from "@/components/dashboard/Dashboard";
+import { Panel, RoomStatusRing, StatCard, WelcomeBanner } from "@/components/dashboard/Dashboard";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { type OpeningState } from "@/components/shared/RoomOpening";
@@ -142,8 +143,8 @@ export function OverviewView({
 
   const actions = [
     { icon: CalendarPlus, tone: "gold", label: "New booking", to: "/reservations" },
-    { icon: DoorOpen, tone: "purple", label: "Walk-in", to: "/reservations" },
-    { icon: Wallet, tone: "green", label: "Take payment", to: "/reservations" },
+    { icon: DoorOpen, tone: "purple", label: "Walk-in", to: "/front-desk", search: { walkin: "1" } },
+    { icon: Wallet, tone: "green", label: "Take payment", to: "/reservations", search: { filter: "staying" } },
     { icon: TriangleAlert, tone: "blue", label: "Report a fault", to: "/maintenance/new" },
   ] as const;
   const allowed = actions.filter((a) => canVisitAny(roles, a.to));
@@ -329,12 +330,51 @@ export function OverviewView({
           <Panel title="Quick actions">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {allowed.map((a) => (
-                <QuickAction key={a.label} icon={a.icon} tone={a.tone} label={a.label} to={a.to} />
+                <QuickTile key={a.label} icon={a.icon} tone={a.tone} label={a.label} to={a.to} search={"search" in a ? a.search : undefined} />
               ))}
             </div>
           </Panel>
         )}
       </div>
     </PageTransition>
+  );
+}
+
+const TILE_TONE = {
+  green: "bg-[#e3f4ec] text-[var(--verd)]",
+  blue: "bg-[#e7ecfc] text-[var(--guest)]",
+  gold: "bg-[#fbf0dc] text-[var(--ochre-ink)]",
+  purple: "bg-[#efe9fa] text-[var(--sand)]",
+  red: "bg-[#fbe6e6] text-[var(--danger)]",
+} as const;
+
+/** Same tile as the dashboard's QuickAction, but it can carry a search param (Walk-in opens the dialog, Take payment filters the list). */
+function QuickTile({
+  icon: Icon,
+  label,
+  tone,
+  to,
+  search,
+}: {
+  icon: LucideIcon;
+  label: string;
+  tone: keyof typeof TILE_TONE;
+  to: string;
+  search?: Record<string, string> | undefined;
+}) {
+  const [bg, ink] = TILE_TONE[tone].split(" ");
+  return (
+    <Link
+      to={to}
+      {...(search ? { search } : {})}
+      className={cn(
+        "flex min-h-[112px] flex-col items-center justify-center gap-2.5 rounded-2xl p-3 text-center text-[15px] leading-tight font-semibold text-foreground",
+        "transition-[transform,box-shadow] duration-150 ease-out hover:shadow-md active:scale-[0.97]",
+        bg,
+      )}
+    >
+      <Icon className={cn("size-8", ink)} strokeWidth={1.8} aria-hidden />
+      {label}
+    </Link>
   );
 }

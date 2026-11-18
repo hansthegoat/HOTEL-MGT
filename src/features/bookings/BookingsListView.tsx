@@ -1,7 +1,7 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
-import { CalendarPlus, Check, ChevronRight, Search, SearchX } from "lucide-react";
+import { CalendarPlus, Check, DoorOpen, ChevronRight, Search, SearchX } from "lucide-react";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { TextSwap } from "@/components/motion/TextSwap";
 import { Panel } from "@/components/dashboard/Dashboard";
@@ -73,6 +73,8 @@ export function BookingsListView({
   retry,
   canCreate,
   onNew,
+  onWalkIn,
+  initialFilter,
   today = new Date(),
 }: {
   rows: BookingRow[] | undefined;
@@ -81,9 +83,16 @@ export function BookingsListView({
   retry: () => void;
   canCreate: boolean;
   onNew: () => void;
+  /** When given, a green Walk-in button sits next to New booking. */
+  onWalkIn?: () => void;
+  /** From ?filter=staying in the address. */
+  initialFilter?: BookingFilter | undefined;
   today?: Date;
 }) {
-  const [filter, setFilter] = useState<BookingFilter>("all");
+  const [filter, setFilter] = useState<BookingFilter>(initialFilter ?? "all");
+  useEffect(() => {
+    if (initialFilter) setFilter(initialFilter);
+  }, [initialFilter]);
   const [q, setQ] = useState("");
 
   const counts = useMemo(() => {
@@ -105,16 +114,22 @@ export function BookingsListView({
   }, [rows, filter, q, today]);
 
   const newButton: ReactNode = canCreate ? (
-    <Button size="lg" onClick={onNew}>
+    <Button size="lg" variant={onWalkIn ? "outline" : "default"} onClick={onNew}>
       <CalendarPlus aria-hidden /> New booking
     </Button>
   ) : null;
+  const walkInButton: ReactNode =
+    canCreate && onWalkIn ? (
+      <Button size="lg" onClick={onWalkIn}>
+        <DoorOpen aria-hidden /> Walk-in
+      </Button>
+    ) : null;
 
   let body: ReactNode;
   if (error) body = <ErrorAlert message="Couldn't load the bookings." onRetry={retry} />;
   else if (loading || !rows) body = <RowsSkeleton />;
   else if (rows.length === 0)
-    body = <EmptyState icon={CalendarPlus} title="No bookings yet. Add the first one." action={newButton} />;
+    body = <EmptyState icon={CalendarPlus} title="No bookings yet. Add the first one." action={<div className="flex flex-wrap justify-center gap-2.5">{walkInButton}{newButton}</div>} />;
   else if (shown.length === 0)
     body = (
       <EmptyState
@@ -204,7 +219,12 @@ export function BookingsListView({
               )}
             </p>
           </div>
-          {rows && rows.length > 0 && newButton}
+          {rows && rows.length > 0 && (
+            <div className="flex flex-wrap gap-2.5">
+              {walkInButton}
+              {newButton}
+            </div>
+          )}
         </div>
 
         <Panel title="Find a booking" icon={Search}>

@@ -22,7 +22,9 @@ import { BookingActionDialog, type BookingActionKind } from "@/features/bookings
 import { BookingDetailSkeleton, BookingDetailView } from "@/features/bookings/BookingDetailView";
 import { BookingsListView } from "@/features/bookings/BookingsListView";
 import { NewBookingDialog } from "@/features/bookings/NewBookingDialog";
-import { FRONT_OFFICE, kindOf } from "@/features/bookings/status";
+import { WalkInDialog } from "@/features/walkin/WalkInDialog";
+import { useSearch } from "@tanstack/react-router";
+import { FRONT_OFFICE, kindOf, type BookingFilter } from "@/features/bookings/status";
 import { TakePaymentButton } from "@/features/payments/TakePaymentButton";
 import { EditReservationDialog } from "./EditReservationDialog";
 
@@ -118,6 +120,8 @@ export function ReservationPage({ id }: { id: string }) {
 
 export function ReservationsListPage() {
   const [adding, setAdding] = useState(false);
+  const [walkIn, setWalkIn] = useState(false);
+  const filter = (useSearch({ strict: false }) as { filter?: BookingFilter }).filter;
   const { data, isPending, isError, refetch } = useQuery({ queryKey: ["reservations"], queryFn: getReservations });
   return (
     <>
@@ -128,8 +132,11 @@ export function ReservationsListPage() {
         retry={() => refetch()}
         canCreate={isFrontOffice()}
         onNew={() => setAdding(true)}
+        onWalkIn={() => setWalkIn(true)}
+        initialFilter={filter}
       />
       <NewBookingDialog open={adding} onClose={() => setAdding(false)} />
+      <WalkInDialog open={walkIn} onClose={() => setWalkIn(false)} />
     </>
   );
 }
