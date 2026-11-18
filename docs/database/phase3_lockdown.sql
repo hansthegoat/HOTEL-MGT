@@ -331,7 +331,7 @@ begin
   else v_pri := null; end if;
   if v_cat is not null and v_cat <> i.category then v_log := v_log || ('Category set to ' || v_cat);
   else v_cat := null; end if;
-  if v_desc is not null and v_desc <> i.description then v_log := v_log || 'Description edited';
+  if v_desc is not null and v_desc <> i.description then v_log := v_log || 'Description edited'::text;
   else v_desc := null; end if;
   if cardinality(v_log) = 0 then
     return json_build_object('issue_id', i.id, 'status', i.status, 'changed', false);
