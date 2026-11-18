@@ -141,7 +141,6 @@ export const NOT_YET_BUILT = [
   "/finance/outstanding",
   "/finance/reconciliation",
   "/finance/exceptions",
-  "/finance/refunds",
   "/finance/invoices",
   "/finance/credit-notes",
   "/settings",
@@ -149,7 +148,7 @@ export const NOT_YET_BUILT = [
   "/reports",
 ] as const;
 /** Real screens that sit under a NOT_YET_BUILT prefix. */
-const REAL_PATHS = ["/finance/payments", "/staff/invite"] as const;
+const REAL_PATHS = ["/finance/payments", "/finance/refunds", "/staff/invite"] as const;
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 export function isNotYetBuilt(path: string) {
   if (REAL_PATHS.some((p) => under(path, p))) return false;

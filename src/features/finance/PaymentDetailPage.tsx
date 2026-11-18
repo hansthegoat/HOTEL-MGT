@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BedDouble, CheckCircle2, History, Lock, Receipt, ShieldCheck, Wallet } from "lucide-react";
+import { ArrowLeft, BedDouble, CheckCircle2, History, Lock, Receipt, ShieldCheck, Undo2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { getStaff } from "@/lib/auth";
 import { getPayments, confirmPayment } from "@/lib/api/finance";
@@ -16,6 +16,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CopyReference, MethodTag, PaymentStatusPill, PaymentTimeline } from "@/components/finance/Primitives";
 import { useSingleFlight } from "@/hooks/use-single-flight";
+import { refundableFor } from "@/lib/api/refunds";
+import { RequestRefundDialog } from "@/features/refunds/RequestRefundDialog";
+import { kindsAllowed } from "@/features/refunds/rules";
 import { friendlyError } from "@/lib/errors";
 import { useOnline, OFFLINE_REASON } from "@/hooks/use-online";
 import { formatCedis } from "@/lib/utils";
@@ -30,6 +33,16 @@ export function PaymentDetailPage({ id }: { id: string }) {
   const me = getStaff();
   const q = useQuery({ queryKey: ["payments"], queryFn: getPayments });
   const [done, setDone] = useState(false);
+  const [refunding, setRefunding] = useState(false);
+  const payment = q.data?.find((p) => p.id === id);
+  // A refund can be asked for once the money has arrived, by owner, manager or finance (reception asks from the booking's deposit panel).
+  const mayAsk = kindsAllowed(me.roles).some((k) => k !== "deposit") && payment?.status === "Confirmed";
+  const room = useQuery({
+    queryKey: ["refundable", id],
+    queryFn: () => refundableFor(id, payment!.amount, payment!.method),
+    enabled: mayAsk,
+    retry: false,
+  });
 
   const confirm = useMutation({
     mutationFn: () => confirmPayment(id),
@@ -45,8 +58,9 @@ export function PaymentDetailPage({ id }: { id: string }) {
   });
 
   return (
+    <>
     <PaymentDetailView
-      payment={q.data?.find((p) => p.id === id)}
+      payment={payment}
       loading={q.isPending}
       error={q.isError}
       retry={() => q.refetch()}
@@ -57,7 +71,21 @@ export function PaymentDetailPage({ id }: { id: string }) {
       pending={confirm.isPending}
       justConfirmed={done}
       onConfirm={() => once((finish) => confirm.mutate(undefined, { onSettled: finish }))}
+      {...(mayAsk && room.data && room.data.left > 0 ? { onAskRefund: () => setRefunding(true) } : {})}
     />
+    {refunding && payment && room.data && (
+      <RequestRefundDialog
+        open
+        onClose={() => {
+          setRefunding(false);
+          room.refetch();
+        }}
+        guest={payment.guest}
+        refundable={room.data}
+        roles={me.roles}
+      />
+    )}
+    </>
   );
 }
 
@@ -92,6 +120,7 @@ export function PaymentDetailView({
   pending = false,
   justConfirmed = false,
   onConfirm,
+  onAskRefund,
   initiallyAsking = false,
 }: {
   payment: PaymentRow | undefined;
@@ -105,6 +134,8 @@ export function PaymentDetailView({
   pending?: boolean;
   justConfirmed?: boolean;
   onConfirm: () => void;
+  /** Shown on a received payment when this person may ask for a refund. Asking moves no money. */
+  onAskRefund?: () => void;
   initiallyAsking?: boolean;
 }) {
   const [asking, setAsking] = useState(initiallyAsking);
@@ -194,6 +225,14 @@ export function PaymentDetailView({
                 ) : (
                   <p className="mt-2 text-[14px] text-muted-foreground">{p.method === "Bank Transfer" ? "Only confirm once you have seen the money on the bank statement." : "Only confirm once you have seen the money arrive."}</p>
                 )}
+              </div>
+            )}
+            {!isPending && onAskRefund && (
+              <div className="w-full sm:w-auto sm:max-w-[300px]">
+                <Button size="lg" variant="outline" className="w-full" onClick={onAskRefund}>
+                  <Undo2 aria-hidden /> Ask for a refund
+                </Button>
+                <p className="mt-2 text-[14px] text-muted-foreground">A second person has to approve it. No money moves when you ask.</p>
               </div>
             )}
             {!isPending && justConfirmed && (
