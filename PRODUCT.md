@@ -43,7 +43,9 @@ A system built for a small Ghanaian short-stay inn run by a small team: simple e
 - Built: real sign-in, roles (several per person), two-step sign-in for owner/manager/finance, staff invites and removal, permanent audit log, check-in/checkout and payment confirmation as atomic server functions, checkout with a recorded reason for any balance owed, maintenance issues.
 - Rules enforced on the server, not just hidden in the UI: no deletes, money changes only through server functions, read-back before money moves.
 - English only at launch.
-- Undecided: legal business details for invoices (TIN, VAT registration), deposit percentage and hold time, owner approval limits, channel managers (Booking.com/Airbnb later).
+- Deposits (owner, 2026-11-18): advance bookings pay the first night as a deposit through a Paystack link; the booking is held for 24 hours waiting for it, then released. Walk-ins pay on arrival, no deposit. Cancelled 48 hours or more before arrival: deposit refunded; later, or a no-show: deposit kept. Refunds need a second person's approval.
+- Night audit runs by itself at 03:00 (database scheduler); a manager can still run it early. Staff are signed out after 15 minutes with no activity. A room blocked for repairs goes back on sale only when a manager or owner other than the person who fixed it approves.
+- Undecided: legal business details for invoices (TIN, VAT registration), owner approval limits, channel managers (Booking.com/Airbnb later).
 
 ## Brand Commitments
 
