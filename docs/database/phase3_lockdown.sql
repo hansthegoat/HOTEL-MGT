@@ -22,7 +22,7 @@
 --           an OLD app build is still open in someone's browser makes that build's saves fail
 --           with "permission denied" until they refresh.
 --   To split the file: PART A is everything between "PART A" and "PART B - SPLIT POINT". For a
---   split run, wrap each half in its own transaction (begin ... commit). The file as written does both in ONE
+--   split run, wrap each half in its own transaction block (begin ... end). The file as written does both in ONE
 --   transaction, which is only right when the new app is already live.
 --
 -- NOT TOUCHED ON PURPOSE: night_audits policies ("Managers create audits", "Managers update
@@ -425,7 +425,7 @@ create or replace function public.mi_unblock_unit(p_id text, p_reason text defau
 language plpgsql security definer set search_path = public as $$
 declare
   v_s   public.staff := public.mi_actor();
-  v_why text := coalesce(nullif(trim(coalesce(p_reason, '')), ''), 'Repair checked');
+  v_why text := trim(coalesce(p_reason, ''));
   i     public.maintenance_issues;
   u     public.units;
   v_other boolean;
@@ -443,6 +443,7 @@ begin
   if i.status not in ('resolved', 'cancelled') and char_length(v_why) < 10 then
     raise exception 'This issue is not resolved. Explain why the unit can be sold (at least 10 characters).' using errcode = 'P0001';
   end if;
+  if v_why = '' then v_why := 'Repair checked'; end if;   -- default wording only for a resolved/cancelled issue
 
   update public.maintenance_issues
      set blocking = false, activity = activity || public.mi_ev('Returned to sale: ' || left(v_why, 300), v_s.full_name)
@@ -557,13 +558,4 @@ revoke insert, update on public.audit_log           from authenticated;
 revoke insert, update on public.reservation_events  from authenticated;
 revoke insert         on public.guests              from authenticated;
 revoke        update  on public.units               from authenticated;
--- cash_shifts (phase3_cash_shifts.sql) is a separate script; if it is applied, lock it the same way.
-do $$
-begin
-  if to_regclass('public.cash_shifts') is not null then
-    execute 'revoke all on public.cash_shifts from anon';
-    execute 'revoke insert, update, delete, truncate, references, trigger on public.cash_shifts from authenticated';
-  end if;
-end $$;
-
 commit;
