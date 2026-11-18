@@ -150,7 +150,7 @@ export function PaymentDetailView({
   const blockedReason = !canConfirm
     ? "Only the owner, a manager or finance can confirm a payment."
     : mine
-      ? "You recorded this payment, so someone else has to confirm it."
+      ? "You recorded this payment, so a second person has to confirm it. That way no one checks their own entry."
       : !online
         ? OFFLINE_REASON
         : "";
@@ -192,7 +192,7 @@ export function PaymentDetailView({
                     {blockedReason}
                   </p>
                 ) : (
-                  <p className="mt-2 text-[14px] text-muted-foreground">Only confirm once you have seen the money arrive.</p>
+                  <p className="mt-2 text-[14px] text-muted-foreground">{p.method === "Bank Transfer" ? "Only confirm once you have seen the money on the bank statement." : "Only confirm once you have seen the money arrive."}</p>
                 )}
               </div>
             )}
@@ -224,6 +224,12 @@ export function PaymentDetailView({
               {p.reference !== "N/A" && (
                 <Fact label="Reference">
                   <CopyReference value={p.reference} />
+                </Fact>
+              )}
+              {p.payerName && <Fact label="Paid by">{p.payerName}</Fact>}
+              {p.paidOn && (
+                <Fact label="Paid into the bank">
+                  <time className="num">{format(parseISO(p.paidOn), "EEE d MMM yyyy")}</time>
                 </Fact>
               )}
               <Fact label="Recorded">

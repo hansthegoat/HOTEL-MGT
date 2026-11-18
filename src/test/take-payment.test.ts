@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const rpc = vi.fn();
 vi.mock("@/lib/supabase", () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) } }));
 
-import { checkAmount, cleanAmountInput } from "@/features/payments/amount";
+import { checkAmount, checkBankReference, checkCompanyName, checkPaidOn, cleanAmountInput } from "@/features/payments/amount";
 import {
-  NO_DRAWER_MESSAGE,
-  PAYMENTS_NOT_SWITCHED_ON_MESSAGE,
-  needsOpenDrawer,
+  BANK_TRANSFERS_NOT_SWITCHED_ON_MESSAGE,
+  PaystackNotConnectedError,
   paymentError,
-  recordCashPayment,
+  recordBankTransfer,
+  startPaystackPayment,
 } from "@/lib/api/payments";
 import { NeedsDatabaseUpdateError } from "@/lib/api/rpc";
 
@@ -42,18 +42,42 @@ describe("amount validation", () => {
   });
 });
 
+describe("bank transfer fields", () => {
+  it("needs a bank reference, trimmed", () => {
+    expect(checkBankReference("   ")).toMatchObject({ ok: false });
+    expect(checkBankReference("  GCB 123  ")).toEqual({ ok: true, value: "GCB 123" });
+    expect(checkBankReference("x".repeat(61))).toMatchObject({ ok: false });
+  });
+  it("needs a company name", () => {
+    expect(checkCompanyName("")).toMatchObject({ ok: false });
+    expect(checkCompanyName(" Acme Ltd ")).toEqual({ ok: true, value: "Acme Ltd" });
+  });
+  it("accepts today and the past, refuses the future and nonsense dates", () => {
+    expect(checkPaidOn("2026-11-18", "2026-11-18")).toEqual({ ok: true, value: "2026-11-18" });
+    expect(checkPaidOn("2026-11-01", "2026-11-18")).toMatchObject({ ok: true });
+    expect(checkPaidOn("2026-11-19", "2026-11-18")).toMatchObject({ ok: false, message: "The date paid cannot be in the future." });
+    expect(checkPaidOn("2026-02-31", "2026-11-18")).toMatchObject({ ok: false });
+    expect(checkPaidOn("", "2026-11-18")).toMatchObject({ ok: false });
+  });
+});
+
+describe("Paystack (not connected yet)", () => {
+  it("startPaystackPayment throws PaystackNotConnectedError and never touches the database", async () => {
+    await expect(startPaystackPayment({ reservationId: "r", amount: 100, method: "momo", requestId: "q" })).rejects.toBeInstanceOf(PaystackNotConnectedError);
+    await expect(startPaystackPayment({ reservationId: "r", amount: 100, method: "card", requestId: "q" })).rejects.toBeInstanceOf(PaystackNotConnectedError);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
 describe("payment errors", () => {
   it("passes our own rule messages through unchanged", () => {
-    expect(paymentError({ code: "P0001", message: "Nothing is owed on this booking" })).toBe("Nothing is owed on this booking");
+    expect(paymentError({ code: "P0001", message: "A bank transfer with this reference is already recorded" })).toBe(
+      "A bank transfer with this reference is already recorded",
+    );
   });
-  it("says taking payments is not switched on when the function is missing", () => {
-    expect(paymentError(new NeedsDatabaseUpdateError("record_cash_payment"))).toBe(PAYMENTS_NOT_SWITCHED_ON_MESSAGE);
-  });
-  it("recognises the no-open-drawer refusal", () => {
-    const e = { code: "P0001", message: NO_DRAWER_MESSAGE };
-    expect(needsOpenDrawer(e)).toBe(true);
-    expect(paymentError(e)).toBe("Open your cash drawer first");
-    expect(needsOpenDrawer({ code: "P0001", message: "Something else" })).toBe(false);
+  it("says bank transfers are not switched on when the function is missing", () => {
+    expect(paymentError(new NeedsDatabaseUpdateError("record_bank_transfer"))).toBe(BANK_TRANSFERS_NOT_SWITCHED_ON_MESSAGE);
+    expect(BANK_TRANSFERS_NOT_SWITCHED_ON_MESSAGE).toMatch(/not switched on yet/);
   });
   it("maps network and permission failures to plain sentences", () => {
     expect(paymentError(new TypeError("Failed to fetch"))).toMatch(/Nothing was saved/);
@@ -61,15 +85,24 @@ describe("payment errors", () => {
   });
 });
 
-describe("recordCashPayment", () => {
-  it("sends booking, amount and request id and maps the receipt", async () => {
-    rpc.mockResolvedValue({ data: { payment_id: "p1", receipt_no: "MCI-000001", amount: 300, balance: 0, changed: true }, error: null });
-    const r = await recordCashPayment("res-1", 300, "req-1");
-    expect(rpc).toHaveBeenCalledWith("record_cash_payment", { p_reservation_id: "res-1", p_amount: 300, p_request_id: "req-1" });
-    expect(r).toEqual({ paymentId: "p1", receiptNo: "MCI-000001", amount: 300, balance: 0, changed: true });
+describe("recordBankTransfer", () => {
+  it("sends booking, amount, reference, date and request id and maps the receipt", async () => {
+    rpc.mockResolvedValue({ data: { payment_id: "p1", receipt_no: "MCI-000001", amount: 2000, status: "pending", changed: true }, error: null });
+    const r = await recordBankTransfer({ reservationId: "res-1", amount: 2000, bankReference: " 12345678 ", paidOn: "2026-11-18", requestId: "req-1", payerName: "Acme Ltd" });
+    expect(rpc).toHaveBeenCalledWith("record_bank_transfer", {
+      p_reservation_id: "res-1",
+      p_amount: 2000,
+      p_bank_reference: "12345678",
+      p_paid_on: "2026-11-18",
+      p_request_id: "req-1",
+      p_payer_name: "Acme Ltd",
+    });
+    expect(r).toEqual({ paymentId: "p1", receiptNo: "MCI-000001", amount: 2000, status: "pending", changed: true });
   });
   it("turns a missing function into NeedsDatabaseUpdateError", async () => {
     rpc.mockResolvedValue({ data: null, error: { code: "PGRST202", message: "not found" } });
-    await expect(recordCashPayment("r", 1, "q")).rejects.toBeInstanceOf(NeedsDatabaseUpdateError);
+    await expect(recordBankTransfer({ reservationId: "r", amount: 1, bankReference: "x", paidOn: "2026-11-18", requestId: "q" })).rejects.toBeInstanceOf(
+      NeedsDatabaseUpdateError,
+    );
   });
 });

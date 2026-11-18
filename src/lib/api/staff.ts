@@ -15,10 +15,10 @@ export type StaffRoleValue = (typeof STAFF_ROLES)[number]["value"];
 
 export const roleLabel = (value: string) => STAFF_ROLES.find((r) => r.value === value)?.label ?? value;
 
-/** Roles that must not be held by the same person (they would check their own cash). */
+/** Roles that must not be held by the same person (they would check their own payments). */
 export function conflictingRoles(roles: readonly string[]) {
   return roles.includes("reception") && roles.includes("finance")
-    ? "Reception and Finance together means one person takes cash and also checks it. Avoid this if you can."
+    ? "Reception and Finance together means one person records payments and also confirms them. Avoid this if you can."
     : null;
 }
 

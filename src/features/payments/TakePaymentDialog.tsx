@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Banknote, CreditCard, Smartphone, TriangleAlert, Wallet } from "lucide-react";
+import { format, parseISO } from "date-fns";
+import { ArrowLeft, CreditCard, Landmark, Smartphone, TriangleAlert, Wallet, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TextSwap } from "@/components/motion/TextSwap";
@@ -9,16 +9,31 @@ import { useShake } from "@/components/motion/useShake";
 import { useOnline, OFFLINE_REASON } from "@/hooks/use-online";
 import { useSingleFlight } from "@/hooks/use-single-flight";
 import { cn, formatCedis } from "@/lib/utils";
+import { getStaff } from "@/lib/auth";
 import {
-  needsOpenDrawer,
+  bankTransfersNotSwitchedOn,
+  isPaystackNotConnected,
   paymentError,
-  paymentsNotSwitchedOn,
-  recordCashPayment,
-  type CashPaymentResult,
+  recordBankTransfer,
+  startPaystackPayment,
+  type BankTransferResult,
 } from "@/lib/api/payments";
-import { checkAmount, cleanAmountInput } from "./amount";
+import { checkAmount, checkBankReference, checkCompanyName, checkPaidOn, cleanAmountInput } from "./amount";
 
-type Step = "amount" | "confirm" | "done";
+type Step = "amount" | "confirm" | "paystack" | "done";
+type Method = "momo" | "card" | "bank";
+
+/** Bank transfers are recorded by the people who check the bank statement, never by reception. */
+const BANK_ROLES = ["Owner", "Manager", "Finance/Admin"];
+function canRecordBankTransfer(): boolean {
+  try {
+    return getStaff().roles.some((r) => BANK_ROLES.includes(r));
+  } catch {
+    return false;
+  }
+}
+
+const METHOD_WORDS: Record<Method, string> = { momo: "MoMo", card: "card", bank: "bank transfer" };
 
 /** Draws the ring, then the tick. Reduced motion collapses the durations globally, so only the finished mark remains. */
 function SuccessCheck() {
@@ -40,29 +55,40 @@ function SuccessCheck() {
   );
 }
 
-function MethodTile({ icon: Icon, label, selected, disabled }: { icon: typeof Banknote; label: string; selected?: boolean; disabled?: boolean }) {
+function MethodTile({ icon: Icon, label, selected, onSelect }: { icon: LucideIcon; label: string; selected: boolean; onSelect: () => void }) {
   return (
-    <div
+    <button
+      type="button"
       role="radio"
-      aria-checked={selected ? true : false}
-      aria-disabled={disabled ? true : undefined}
+      aria-checked={selected}
+      onClick={onSelect}
       className={cn(
-        "flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center",
-        selected ? "border-[var(--verd)] bg-[#e3f4ec] text-[var(--verd)]" : "border-border bg-card",
-        disabled && "text-muted-foreground opacity-70",
+        "flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97]",
+        selected ? "border-[var(--verd)] bg-[#e3f4ec] text-[var(--verd)]" : "border-border bg-card hover:bg-hover",
       )}
     >
       <Icon className="size-6" strokeWidth={1.8} aria-hidden />
       <span className="text-[14px] font-bold">{label}</span>
-    </div>
+    </button>
   );
 }
 
+const FIELD =
+  "h-12 w-full min-w-0 rounded-xl border border-input bg-card px-4 text-[16px] font-semibold outline-none placeholder:font-normal placeholder:text-muted-foreground/60 focus-visible:border-[var(--verd)] focus-visible:ring-3 focus-visible:ring-[var(--verd)]/25 aria-[invalid=true]:border-[var(--danger)]";
+
 const roomWords = (room: string) => (/^room\b/i.test(room) ? room : `Room ${room}`);
+const prettyDate = (iso: string) => {
+  try {
+    return format(parseISO(iso), "d MMM yyyy");
+  } catch {
+    return iso;
+  }
+};
 
 /**
- * Take a cash payment. Three steps in one dialog: how much, read it back, done.
- * Cash only: MoMo and card are shown but off until they come through Paystack.
+ * Take a payment. Steps in one dialog: how much, read it back, done.
+ * The inn is cashless. MoMo and card will go through Paystack (not connected yet: after the read-back the dialog says
+ * so and records nothing). Bank transfer, for companies, is recorded as pending and confirmed by a second person.
  */
 export function TakePaymentDialog({
   open,
@@ -71,7 +97,8 @@ export function TakePaymentDialog({
   room,
   owed,
   onClose,
-  onPaid,
+  onRecorded,
+  allowBankTransfer,
 }: {
   open: boolean;
   reservationId: string;
@@ -80,33 +107,64 @@ export function TakePaymentDialog({
   /** What the guest still owes, in cedis. */
   owed: number;
   onClose: () => void;
-  onPaid?: (result: CashPaymentResult) => void;
+  /** Called after a bank transfer is recorded (it is still waiting for a second person). */
+  onRecorded?: (result: BankTransferResult) => void;
+  /** Overrides the role check; for previews and tests. */
+  allowBankTransfer?: boolean;
 }) {
   const qc = useQueryClient();
   const online = useOnline();
   const once = useSingleFlight();
   const [shakeRef, shake] = useShake<HTMLDivElement>();
+  const bankAllowed = allowBankTransfer ?? canRecordBankTransfer();
+  const todayIso = format(new Date(), "yyyy-MM-dd");
+
   const [step, setStep] = useState<Step>("amount");
+  const [method, setMethod] = useState<Method>("momo");
   const [text, setText] = useState("");
+  const [company, setCompany] = useState("");
+  const [reference, setReference] = useState("");
+  const [paidOn, setPaidOn] = useState(todayIso);
   const [touched, setTouched] = useState(false);
   const requestId = useRef(crypto.randomUUID());
-  const [result, setResult] = useState<CashPaymentResult>();
+  const [result, setResult] = useState<BankTransferResult>();
 
   const check = checkAmount(text, owed);
   const amount = check.ok ? check.value : 0;
+  const isBank = method === "bank";
+  const companyCheck = checkCompanyName(company);
+  const refCheck = checkBankReference(reference);
+  const dateCheck = checkPaidOn(paidOn, todayIso);
+  const allOk = check.ok && (!isBank || (companyCheck.ok && refCheck.ok && dateCheck.ok));
 
   const pay = useMutation({
-    mutationFn: () => recordCashPayment(reservationId, amount, requestId.current),
+    mutationFn: async () => {
+      if (isBank) {
+        return recordBankTransfer({
+          reservationId,
+          amount,
+          bankReference: reference,
+          paidOn,
+          requestId: requestId.current,
+          payerName: company,
+        });
+      }
+      return startPaystackPayment({ reservationId, amount, method: method as "momo" | "card", requestId: requestId.current });
+    },
     retry: 0,
     onSuccess: (r) => {
+      // Only a bank transfer can succeed here; MoMo and card throw until Paystack is connected.
       setResult(r);
       setStep("done");
       for (const key of [["reservation", reservationId], ["reservations"], ["guests"], ["operations"], ["payments"]]) {
         void qc.invalidateQueries({ queryKey: key });
       }
-      onPaid?.(r);
+      onRecorded?.(r);
     },
-    onError: () => shake(),
+    onError: (err) => {
+      if (isPaystackNotConnected(err)) setStep("paystack");
+      else shake();
+    },
   });
 
   // A fresh request id every time the dialog opens: a double tap repeats one id, a new payment gets a new one
@@ -115,7 +173,11 @@ export function TakePaymentDialog({
     if (open) {
       requestId.current = crypto.randomUUID();
       setStep("amount");
+      setMethod("momo");
       setText("");
+      setCompany("");
+      setReference("");
+      setPaidOn(format(new Date(), "yyyy-MM-dd"));
       setTouched(false);
       setResult(undefined);
       reset();
@@ -129,15 +191,15 @@ export function TakePaymentDialog({
 
   const toConfirm = () => {
     setTouched(true);
-    if (!check.ok) return shake();
+    if (!allOk) return shake();
     pay.reset();
     setStep("confirm");
   };
 
-  const problem = pay.isError ? paymentError(pay.error) : undefined;
-  const noDrawer = pay.isError && needsOpenDrawer(pay.error);
-  const notOn = pay.isError && paymentsNotSwitchedOn(pay.error);
+  const problem = pay.isError && !isPaystackNotConnected(pay.error) ? paymentError(pay.error) : undefined;
+  const notOn = pay.isError && bankTransfersNotSwitchedOn(pay.error);
   const left = Math.round((owed - amount) * 100) / 100;
+  const show = (ok: boolean) => touched && !ok;
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
@@ -148,24 +210,41 @@ export function TakePaymentDialog({
               <div className="mb-2 grid place-items-center">
                 <SuccessCheck />
               </div>
-              <DialogTitle className="font-display text-[24px] font-bold">Payment recorded</DialogTitle>
+              <DialogTitle className="font-display text-[24px] font-bold">Transfer recorded</DialogTitle>
               <DialogDescription>
-                {formatCedis(result.amount)} cash from {guest}. Write this receipt number for the guest.
+                {formatCedis(result.amount)} bank transfer from {company.trim() || guest}. It is waiting for a second person to confirm.
               </DialogDescription>
             </DialogHeader>
-            <p className="font-display num mt-5 rounded-xl bg-hover px-4 py-3 text-[26px] font-extrabold tracking-[0.02em]">{result.receiptNo}</p>
-            <p className="mt-4 text-[16px] font-semibold">
-              {result.balance > 0 ? (
-                <>
-                  Still to pay: <span className="num">{formatCedis(result.balance)}</span>
-                </>
-              ) : (
-                <span className="text-[var(--verd)]">Fully paid. Nothing more to pay.</span>
-              )}
+            {result.receiptNo && (
+              <p className="font-display num mt-5 rounded-xl bg-hover px-4 py-3 text-[26px] font-extrabold tracking-[0.02em]">{result.receiptNo}</p>
+            )}
+            <p className="mt-4 text-[15px] text-muted-foreground">
+              The bill does not go down until someone else opens this payment under Payments and confirms the money is in the bank.
             </p>
             <Button size="lg" className="mt-6 w-full" onClick={onClose}>
               Done
             </Button>
+          </div>
+        ) : step === "paystack" ? (
+          <div className="content-reveal min-w-0 px-6 pt-8 pb-6 text-center" aria-live="polite">
+            <DialogHeader className="items-center">
+              <div className="mb-2 grid size-16 place-items-center rounded-full bg-hover text-muted-foreground">
+                {method === "card" ? <CreditCard className="size-8" strokeWidth={1.7} aria-hidden /> : <Smartphone className="size-8" strokeWidth={1.7} aria-hidden />}
+              </div>
+              <DialogTitle className="font-display text-[22px] font-bold">Paystack is not connected yet</DialogTitle>
+              <DialogDescription className="max-w-[36ch] text-[15px] leading-relaxed">
+                When it is, the guest gets a MoMo prompt on their phone (or a card payment link) and the bill updates by itself.
+              </DialogDescription>
+            </DialogHeader>
+            <p className="mt-4 text-[14.5px] font-semibold text-muted-foreground">Nothing was recorded. The bill has not changed.</p>
+            <div className="mt-6 grid grid-cols-[1fr_1.6fr] gap-2.5">
+              <Button type="button" size="lg" variant="outline" onClick={() => setStep("amount")}>
+                <ArrowLeft aria-hidden /> Change
+              </Button>
+              <Button type="button" size="lg" onClick={onClose}>
+                Close
+              </Button>
+            </div>
           </div>
         ) : (
           <>
@@ -174,7 +253,13 @@ export function TakePaymentDialog({
                 {step === "amount" ? "Take payment" : "Check before you save"}
               </DialogTitle>
               <DialogDescription>
-                {step === "amount" ? "Record cash the guest is handing over now." : "Count the cash in your hand. Save only if it matches."}
+                {step === "amount"
+                  ? isBank
+                    ? "Record a company's bank transfer from the bank statement."
+                    : "The guest pays on their own phone or card."
+                  : isBank
+                    ? "Check it against the bank statement. Save only if it matches."
+                    : "Check the amount and method before it goes to the guest."}
               </DialogDescription>
             </DialogHeader>
 
@@ -200,17 +285,19 @@ export function TakePaymentDialog({
                 >
                   <div>
                     <p id="pay-method" className="mb-2 text-[14px] font-bold">How is the guest paying?</p>
-                    <div role="radiogroup" aria-labelledby="pay-method" className="grid grid-cols-3 gap-2">
-                      <MethodTile icon={Banknote} label="Cash" selected />
-                      <MethodTile icon={Smartphone} label="MoMo" disabled />
-                      <MethodTile icon={CreditCard} label="Card" disabled />
+                    <div role="radiogroup" aria-labelledby="pay-method" className={cn("grid gap-2", bankAllowed ? "grid-cols-3" : "grid-cols-2")}>
+                      <MethodTile icon={Smartphone} label="MoMo" selected={method === "momo"} onSelect={() => setMethod("momo")} />
+                      <MethodTile icon={CreditCard} label="Card" selected={method === "card"} onSelect={() => setMethod("card")} />
+                      {bankAllowed && <MethodTile icon={Landmark} label="Bank transfer" selected={isBank} onSelect={() => setMethod("bank")} />}
                     </div>
-                    <p className="mt-2 text-[13.5px] text-muted-foreground">Coming soon: paid on the guest&apos;s phone</p>
+                    <p className="mt-2 text-[13.5px] text-muted-foreground">
+                      {isBank ? "For companies. A second person confirms it before the bill goes down." : "A guest with only cash can pay by MoMo."}
+                    </p>
                   </div>
 
                   <div>
                     <label htmlFor="pay-amount" className="mb-1.5 block text-[14px] font-bold">
-                      How much cash?
+                      How much?
                     </label>
                     <div className="flex items-center gap-2">
                       <span className="font-display text-[26px] font-bold text-muted-foreground" aria-hidden>GH₵</span>
@@ -222,7 +309,7 @@ export function TakePaymentDialog({
                         onChange={(e) => setText(cleanAmountInput(e.target.value))}
                         onBlur={() => text && setTouched(true)}
                         placeholder="0"
-                        aria-invalid={touched && !check.ok}
+                        aria-invalid={show(check.ok)}
                         aria-describedby="pay-amount-help"
                         className="font-display num h-16 w-0 min-w-0 flex-1 rounded-xl border border-input bg-card px-4 text-[32px] font-extrabold tracking-[-0.01em] outline-none placeholder:text-muted-foreground/50 focus-visible:border-[var(--verd)] focus-visible:ring-3 focus-visible:ring-[var(--verd)]/25 aria-[invalid=true]:border-[var(--danger)]"
                       />
@@ -239,12 +326,65 @@ export function TakePaymentDialog({
                     </button>
                     <p
                       id="pay-amount-help"
-                      role={touched && !check.ok ? "alert" : undefined}
-                      className={cn("mt-2 min-h-5 text-[14px]", touched && !check.ok ? "font-semibold text-[var(--danger)]" : "text-muted-foreground")}
+                      role={show(check.ok) ? "alert" : undefined}
+                      className={cn("mt-2 min-h-5 text-[14px]", show(check.ok) ? "font-semibold text-[var(--danger)]" : "text-muted-foreground")}
                     >
-                      {touched && !check.ok ? check.message : "It can be less than the full amount."}
+                      {!check.ok && touched ? check.message : "It can be less than the full amount."}
                     </p>
                   </div>
+
+                  {isBank && (
+                    <div className="content-reveal space-y-3.5">
+                      <div>
+                        <label htmlFor="pay-company" className="mb-1.5 block text-[14px] font-bold">Company that paid</label>
+                        <input
+                          id="pay-company"
+                          autoComplete="off"
+                          value={company}
+                          onChange={(e) => setCompany(e.target.value)}
+                          placeholder="For example Acme Ltd"
+                          aria-invalid={show(companyCheck.ok)}
+                          aria-describedby={show(companyCheck.ok) ? "pay-company-err" : undefined}
+                          className={FIELD}
+                        />
+                        {!companyCheck.ok && touched && (
+                          <p id="pay-company-err" role="alert" className="mt-1.5 text-[14px] font-semibold text-[var(--danger)]">{companyCheck.message}</p>
+                        )}
+                      </div>
+                      <div>
+                        <label htmlFor="pay-ref" className="mb-1.5 block text-[14px] font-bold">Bank reference</label>
+                        <input
+                          id="pay-ref"
+                          autoComplete="off"
+                          value={reference}
+                          onChange={(e) => setReference(e.target.value)}
+                          placeholder="From the bank statement"
+                          aria-invalid={show(refCheck.ok)}
+                          aria-describedby={show(refCheck.ok) ? "pay-ref-err" : undefined}
+                          className={cn(FIELD, "num")}
+                        />
+                        {!refCheck.ok && touched && (
+                          <p id="pay-ref-err" role="alert" className="mt-1.5 text-[14px] font-semibold text-[var(--danger)]">{refCheck.message}</p>
+                        )}
+                      </div>
+                      <div>
+                        <label htmlFor="pay-date" className="mb-1.5 block text-[14px] font-bold">Date paid</label>
+                        <input
+                          id="pay-date"
+                          type="date"
+                          max={todayIso}
+                          value={paidOn}
+                          onChange={(e) => setPaidOn(e.target.value)}
+                          aria-invalid={show(dateCheck.ok)}
+                          aria-describedby={show(dateCheck.ok) ? "pay-date-err" : undefined}
+                          className={cn(FIELD, "num")}
+                        />
+                        {!dateCheck.ok && touched && (
+                          <p id="pay-date-err" role="alert" className="mt-1.5 text-[14px] font-semibold text-[var(--danger)]">{dateCheck.message}</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
                   <div ref={shakeRef} className="grid grid-cols-[1fr_1.6fr] gap-2.5">
                     <Button type="button" size="lg" variant="outline" onClick={close}>
@@ -260,14 +400,28 @@ export function TakePaymentDialog({
               <div key="confirm" className="content-reveal min-w-0">
                 {/* The read-back: amount, method, guest and room in one sentence */}
                 <div className="surface-brand mx-6 mt-5 rounded-xl px-5 py-5">
-                  <span className="text-[14px] font-semibold text-muted-foreground">You are taking</span>
+                  <span className="text-[14px] font-semibold text-muted-foreground">{isBank ? "You are recording" : "You are asking for"}</span>
                   <span className="font-display num mt-0.5 block text-[44px] leading-none font-extrabold tracking-[-0.02em]">{formatCedis(amount)}</span>
                   <p className="mt-3 text-[18px] leading-snug font-bold">
-                    cash from {guest}
-                    {room ? `, ${roomWords(room)}` : ""}
+                    {isBank ? (
+                      <>
+                        bank transfer from {company.trim()} for {guest}
+                        {room ? `, ${roomWords(room)}` : ""}, ref <span className="num">{reference.trim()}</span>
+                      </>
+                    ) : (
+                      <>
+                        {METHOD_WORDS[method]} from {guest}
+                        {room ? `, ${roomWords(room)}` : ""}
+                      </>
+                    )}
                   </p>
+                  {isBank && <p className="num mt-2 text-[14.5px] text-muted-foreground">Paid into the bank on {prettyDate(paidOn)}</p>}
                   <p className="num mt-2 text-[14.5px] text-muted-foreground">
-                    {left <= 0 ? "This pays the bill in full." : `Still to pay after this: ${formatCedis(left)}`}
+                    {isBank
+                      ? "Waiting for a second person to confirm. The bill does not go down until then."
+                      : left <= 0
+                        ? "This pays the bill in full."
+                        : `Still to pay after this: ${formatCedis(left)}`}
                   </p>
                 </div>
 
@@ -277,13 +431,6 @@ export function TakePaymentDialog({
                       <TriangleAlert className="mt-0.5 size-4.5 shrink-0" aria-hidden />
                       {problem}
                     </p>
-                    {noDrawer && (
-                      <Button asChild size="lg" variant="outline">
-                        <Link to="/cash" onClick={onClose}>
-                          <Wallet aria-hidden /> Go to My cash drawer
-                        </Link>
-                      </Button>
-                    )}
                   </div>
                 )}
 
@@ -294,10 +441,12 @@ export function TakePaymentDialog({
                   <Button
                     type="button"
                     size="lg"
-                    disabled={pay.isPending || !online || notOn || noDrawer || !check.ok}
+                    disabled={pay.isPending || !online || notOn || !allOk}
                     onClick={() => once((done) => pay.mutate(undefined, { onSettled: done }))}
                   >
-                    <TextSwap>{!online ? OFFLINE_REASON : pay.isPending ? "Saving…" : "I have the cash. Save"}</TextSwap>
+                    <TextSwap>
+                      {!online ? OFFLINE_REASON : pay.isPending ? "Working…" : isBank ? "Record transfer" : method === "momo" ? "Send to guest's phone" : "Get card link"}
+                    </TextSwap>
                   </Button>
                 </div>
               </div>

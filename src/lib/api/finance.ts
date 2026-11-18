@@ -43,10 +43,12 @@ export async function getPayments() {
       at: p.created_at,
       businessDate: p.created_at.split("T")[0],
       idempotencyKey: p.id,
-      // Present only once the cash-drawer and take-payment scripts are applied; absent before that.
+      // Present only once phase3_bank_transfer.sql is applied; absent before that.
       recordedBy: (p.recorded_by as string | null | undefined) ?? null,
       receiptNo: (p.receipt_no as string | null | undefined) ?? "",
-      verified: isConfirmed ? "Verified gateway webhook" : "Awaiting webhook",
+      payerName: (p.payer_name as string | null | undefined) ?? "",
+      paidOn: (p.paid_on as string | null | undefined) ?? "",
+      verified: isConfirmed ? "Confirmed" : p.method === "bank_transfer" ? "Waiting for a second person" : "Awaiting Paystack",
       supportsSource: true,
       
       folioId: p.folio?.id,
@@ -62,7 +64,7 @@ export async function getPayments() {
         { text: p.receipt_no ? `Payment recorded, receipt ${p.receipt_no}` : "Payment recorded", at: p.created_at, note: toMethod(p.method) },
         isConfirmed
           ? { text: "Confirmed and added to the bill" }
-          : { text: "Waiting to be confirmed", pending: true },
+          : { text: p.method === "bank_transfer" ? "Waiting for a second person to confirm" : "Waiting to be confirmed", pending: true },
       ] as { text: string; at?: string; note?: string; pending?: boolean }[],
     };
   });

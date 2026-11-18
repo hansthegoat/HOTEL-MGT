@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Banknote } from "lucide-react";
+import { CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TakePaymentDialog } from "./TakePaymentDialog";
 
@@ -21,7 +21,7 @@ export function TakePaymentButton({
   return (
     <>
       <Button size={size} onClick={() => setOpen(true)}>
-        <Banknote aria-hidden /> Take payment
+        <CreditCard aria-hidden /> Take payment
       </Button>
       <TakePaymentDialog open={open} reservationId={reservationId} guest={guest} room={room} owed={owed} onClose={() => setOpen(false)} />
     </>

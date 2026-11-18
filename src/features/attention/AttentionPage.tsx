@@ -13,7 +13,6 @@ import { useAttention } from "./use-attention";
 
 type Show = "new" | "seen" | "all";
 const SOURCE_WORD: Partial<Record<SourceId, string>> = {
-  cash_shifts: "Cash shifts are not switched on yet, so they are not checked here.",
 };
 
 export function AttentionPage() {

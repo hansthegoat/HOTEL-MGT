@@ -90,7 +90,7 @@ export function KitchenSink() {
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard icon={BedDouble} tone="green" value="8 of 12" label="Rooms taken tonight" note="4 free to sell" noteTone="good" />
             <StatCard icon={ConciergeBell} tone="blue" value="3 · 3" label="Arriving · leaving" note="1 guest is late leaving" noteTone="bad" />
-            <StatCard icon={Wallet} tone="gold" value="GH₵ 2,450" label="Taken today" note="MoMo 1,800 · cash 650" />
+            <StatCard icon={Wallet} tone="gold" value="GH₵ 2,450" label="Taken today" note="MoMo 1,800 · Card 650" />
             <StatCard icon={CreditCard} tone="red" value="GH₵ 950" label="Still owed" note="2 guests" noteTone="bad" />
           </div>
           <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
@@ -279,7 +279,6 @@ export function KitchenSink() {
                 [
                   ["momo", "Mobile money"],
                   ["card", "Card"],
-                  ["cash", "Cash"],
                 ] as const
               ).map(([v, l]) => (
                 <label key={v} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg bg-card px-3 ring-1 ring-border">
@@ -297,7 +296,7 @@ export function KitchenSink() {
             </label>
             <label className="grid gap-1.5 font-semibold">
               Note
-              <Textarea placeholder="Anything the next shift should know" />
+              <Textarea placeholder="Anything the next person should know" />
             </label>
           </div>
           <div ref={formRef} className="grid gap-1.5 text-[14px] font-semibold md:col-span-2 md:max-w-sm">

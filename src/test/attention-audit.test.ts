@@ -12,7 +12,6 @@ const base: AttentionInputs = {
   faults: [],
   units: [],
   nightAudits: [{ businessDate: "2026-11-17", status: "closed" }],
-  cashShifts: [],
   staffChanges: [],
   skipped: [],
   names: { u1: "Esi Boateng" },
