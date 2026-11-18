@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { OPENING, RoomOpening, type OpeningState } from "@/components/shared/RoomOpening";
 import { cn, formatCedis } from "@/lib/utils";
-import type { UnitStatus } from "@/lib/operations";
+import { canSeeRates, type UnitStatus } from "@/lib/operations";
+import { getStaff } from "@/lib/auth";
 import type { Room } from "@/lib/api/units";
 import { AmenityList } from "./amenities";
 
@@ -24,6 +25,8 @@ export const openingForStatus = (s: UnitStatus | undefined): OpeningState =>
 
 export function RoomCard({ room, status, canEdit }: { room: Room; status?: UnitStatus | undefined; canEdit: boolean }) {
   const state = openingForStatus(status);
+  // Housekeeping and Maintenance never see rates (screen rule; see canSeeRates)
+  const showRate = canSeeRates(getStaff().roles);
   return (
     <article
       className={cn(
@@ -48,16 +51,18 @@ export function RoomCard({ room, status, canEdit }: { room: Room; status?: UnitS
             {room.active ? OPENING[state].word : "Not in use"}
           </p>
         </div>
-        <div className="text-right">
-          {room.rate != null ? (
-            <>
-              <p className="num text-[20px] leading-tight font-bold">{formatCedis(room.rate)}</p>
-              <p className="text-[12.5px] text-muted-foreground">a night</p>
-            </>
-          ) : (
-            <p className="text-[13px] font-semibold text-danger">No rate yet</p>
-          )}
-        </div>
+        {showRate && (
+          <div className="text-right">
+            {room.rate != null ? (
+              <>
+                <p className="num text-[20px] leading-tight font-bold">{formatCedis(room.rate)}</p>
+                <p className="text-[12.5px] text-muted-foreground">a night</p>
+              </>
+            ) : (
+              <p className="text-[13px] font-semibold text-danger">No rate yet</p>
+            )}
+          </div>
+        )}
       </div>
 
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px]">
