@@ -294,7 +294,7 @@ function ExceptionRow({ e }: { e: AuditException }) {
     "flex min-h-16 items-center gap-3.5 rounded-xl border border-border bg-card px-3.5 py-2.5 transition-[background-color,transform] duration-150 ease-out hover:bg-hover active:scale-[0.99]";
   if (e.kind === "no_rate")
     return (
-      <Link to="/settings/units" className={cls}>
+      <Link to="/units" className={cls}>
         {body}
       </Link>
     );
