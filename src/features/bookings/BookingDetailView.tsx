@@ -265,7 +265,7 @@ export function BookingDetailView({
           </p>
         </Panel>
 
-        {depositLine(deposit) && <DepositPanel reservationId={b.id} deposit={deposit} canSend={isFrontOffice} now={today} />}
+        {depositLine(deposit) && <DepositPanel reservationId={b.id} guest={b.guest} deposit={deposit} canSend={isFrontOffice} now={today} />}
 
         {hasActions && (
           <Panel title="What do you want to do?" icon={Receipt}>
