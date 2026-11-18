@@ -7,7 +7,7 @@ import { signOut } from "@/lib/auth";
  * One minute later the person is signed out. Shorter is safer on the shared front-desk PC/tablet;
  * longer is kinder to someone with a guest on the phone. Change it here, nowhere else.
  */
-export const IDLE_SIGN_OUT_MINUTES = 10;
+export const IDLE_SIGN_OUT_MINUTES = 15; // owner, 2026-11-18
 /** How long the "Still there?" warning stays up before sign-out. */
 export const IDLE_WARNING_SECONDS = 60;
 
