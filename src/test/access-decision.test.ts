@@ -19,7 +19,7 @@ describe("access decision", () => {
   });
   it("names who the page is for", () => {
     expect(rolesPhrase("/night-audit")).toBe("owners and managers");
-    expect(rolesPhrase("/cash/shifts")).toBe("owners, managers and finance staff");
+    expect(rolesPhrase("/attention")).toBe("owners, managers and finance staff");
     expect(rolesPhrase(undefined)).toBe("");
   });
 });

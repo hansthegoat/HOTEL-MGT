@@ -26,7 +26,6 @@ const ICONS: Record<AttentionIcon, LucideIcon> = {
   fault: TriangleAlert,
   blocked: BedDouble,
   audit: Moon,
-  cash: Wallet,
   staff: UserCog,
 };
 
@@ -103,8 +102,6 @@ function ActLink({ link, children }: { link: AttentionLink; children: ReactNode 
       return <Link to="/units/$id" params={link.params} className={cls}>{inner}</Link>;
     case "/night-audit":
       return <Link to="/night-audit" className={cls}>{inner}</Link>;
-    case "/cash/shifts":
-      return <Link to="/cash/shifts" className={cls}>{inner}</Link>;
     case "/staff":
       return <Link to="/staff" className={cls}>{inner}</Link>;
   }

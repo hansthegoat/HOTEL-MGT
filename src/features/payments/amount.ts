@@ -28,3 +28,29 @@ export function checkAmount(text: string, owed: number): AmountCheck {
   }
   return { ok: true, value: pesewas / 100 };
 }
+
+export type TextCheck = { ok: true; value: string } | { ok: false; message: string };
+
+/** The reference printed on the bank statement. Spaces at the ends are dropped. */
+export function checkBankReference(text: string): TextCheck {
+  const t = text.trim();
+  if (!t) return { ok: false, message: "Write the reference from the bank statement." };
+  if (t.length > 60) return { ok: false, message: "That reference is too long. Check it against the statement." };
+  return { ok: true, value: t };
+}
+
+/** The date the money reached the bank: a real day, not in the future. Both dates are yyyy-MM-dd. */
+export function checkPaidOn(text: string, today: string): TextCheck {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return { ok: false, message: "Pick the date the money reached the bank." };
+  const d = new Date(`${text}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== text) return { ok: false, message: "That is not a real date." };
+  if (text > today) return { ok: false, message: "The date paid cannot be in the future." };
+  return { ok: true, value: text };
+}
+
+export function checkCompanyName(text: string): TextCheck {
+  const t = text.trim();
+  if (!t) return { ok: false, message: "Write the name of the company that paid." };
+  if (t.length > 120) return { ok: false, message: "That name is too long." };
+  return { ok: true, value: t };
+}

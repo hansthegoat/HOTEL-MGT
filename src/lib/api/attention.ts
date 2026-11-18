@@ -1,6 +1,5 @@
 import { format, subDays } from "date-fns";
 import { supabase } from "../supabase";
-import { getCashShifts, type CashShift } from "./cash-shifts";
 
 /**
  * Raw rows for the owner's "Needs your attention" list. Each source is read on its own: if one
@@ -15,7 +14,6 @@ export type SourceId =
   | "faults"
   | "rooms"
   | "night_audit"
-  | "cash_shifts"
   | "staff_changes";
 
 export interface CheckoutRow {
@@ -96,7 +94,6 @@ export interface AttentionInputs {
   faults: FaultRow[];
   units: UnitRow[];
   nightAudits: NightAuditRow[];
-  cashShifts: CashShift[];
   staffChanges: StaffChangeRow[];
   /** Sources that could not be read (table missing, no access). Left out quietly, never a failure. */
   skipped: SourceId[];
@@ -131,7 +128,7 @@ export async function getAttentionInputs(): Promise<AttentionInputs> {
   const today = format(new Date(), "yyyy-MM-dd");
   const from = subDays(new Date(), HISTORY_DAYS).toISOString();
 
-  const [staffRows, checkouts, bookingEvents, stays, faults, units, nightAudits, cashShifts, staffChanges] = await Promise.all([
+  const [staffRows, checkouts, bookingEvents, stays, faults, units, nightAudits, staffChanges] = await Promise.all([
     supabase
       .from("staff")
       .select("id, full_name")
@@ -253,7 +250,6 @@ export async function getAttentionInputs(): Promise<AttentionInputs> {
       );
       return rows.map((r) => ({ businessDate: String(r["business_date"]), status: String(r["status"]) }));
     }),
-    guarded("cash_shifts", skipped, [] as CashShift[], () => getCashShifts()),
     guarded("staff_changes", skipped, [] as StaffChangeRow[], async () => {
       const rows = must(
         await supabase
@@ -271,7 +267,7 @@ export async function getAttentionInputs(): Promise<AttentionInputs> {
   const names: Record<string, string> = {};
   for (const s of staffRows) names[String(s["id"])] = String(s["full_name"] ?? "");
 
-  return { today, checkouts, bookingEvents, stays, faults, units, nightAudits, cashShifts, staffChanges, skipped, names };
+  return { today, checkouts, bookingEvents, stays, faults, units, nightAudits, staffChanges, skipped, names };
 }
 
 const rolesOf = (d: Rec | null | undefined): string[] => (Array.isArray(d?.["roles"]) ? (d["roles"] as unknown[]).map(String) : []);

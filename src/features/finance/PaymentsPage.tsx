@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { format, parseISO, subDays } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
-import { Banknote, Check, ChevronRight, Clock, Download, Search, SearchX, Smartphone, Wallet } from "lucide-react";
+import { Check, ChevronRight, Clock, CreditCard, Download, Search, SearchX, Smartphone, Wallet } from "lucide-react";
 import { getPayments } from "@/lib/api/finance";
 import { exportRows } from "./export";
 import { PageTransition } from "@/components/motion/PageTransition";
@@ -89,7 +89,7 @@ export function PaymentsListView({
     return {
       total: sum(),
       count: todays.length,
-      cash: sum("Cash"),
+      card: sum("Card"),
       momo: sum("MoMo"),
       waitingCount: wait.length,
       waitingSum: wait.reduce((s, p) => s + p.amount, 0),
@@ -238,7 +238,7 @@ export function PaymentsListView({
             label="Waiting to be confirmed"
             note={rows && stats.waitingCount > 0 ? `${formatCedis(stats.waitingSum)} not yet counted` : ""}
           />
-          <StatCard icon={Banknote} tone="gold" value={rows ? formatCedis(stats.cash) : "…"} label="Cash today" />
+          <StatCard icon={CreditCard} tone="gold" value={rows ? formatCedis(stats.card) : "…"} label="Card today" />
           <StatCard icon={Smartphone} tone="blue" value={rows ? formatCedis(stats.momo) : "…"} label="Mobile money today" />
         </div>
 

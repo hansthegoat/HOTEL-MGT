@@ -1,6 +1,6 @@
 # Megalos Charis Inn staff app
 
-Back-office app for Megalos Charis Inn, a small serviced-apartment hotel in Ghana. Staff use it for bookings, the front desk, housekeeping, maintenance, payments and cash shifts. What it should do is in `PRODUCT.md`; how it should look is in `DESIGN.md`.
+Back-office app for Megalos Charis Inn, a small serviced-apartment hotel in Ghana. Staff use it for bookings, the front desk, housekeeping, maintenance, payments (cashless: MoMo and card through Paystack, bank transfer for companies). What it should do is in `PRODUCT.md`; how it should look is in `DESIGN.md`.
 
 ## Stack
 

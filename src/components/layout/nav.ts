@@ -8,8 +8,6 @@ import {
   Sparkles,
   Wrench,
   Wallet,
-  Banknote,
-  Coins,
   type LucideIcon,
   Moon,
 } from "lucide-react";
@@ -33,8 +31,6 @@ export const navItems: NavItem[] = [
   { title: "Maintenance", to: "/maintenance", icon: Wrench, built: true },
   { title: "Rooms", to: "/units", icon: BedDouble, built: true },
   { title: "Payments", to: "/finance/payments", icon: Wallet, built: true },
-  { title: "Cash shifts", to: "/cash/shifts", icon: Banknote, built: true },
-  { title: "My cash drawer", to: "/cash", icon: Coins, built: true },
   { title: "Guests", to: "/guests", icon: Users },
   { title: "Staff", to: "/staff", icon: Users, built: true },
   { title: "Night audit", to: "/night-audit", icon: Moon },
@@ -45,7 +41,6 @@ function frontLineNav(role: Role): NavItem[] {
     return [
       { title: "Today", to: "/front-desk", icon: ConciergeBell },
       { title: "Bookings", to: "/reservations", icon: BookOpen },
-      { title: "My cash drawer", to: "/cash", icon: Coins, built: true },
       { title: "Guests", to: "/guests", icon: Users, built: true },
     ];
   if (role === "Housekeeping")

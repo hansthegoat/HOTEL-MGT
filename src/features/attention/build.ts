@@ -1,6 +1,5 @@
 import { differenceInCalendarDays, parseISO, subDays, format } from "date-fns";
 import type { AttentionInputs, StayDates } from "@/lib/api/attention";
-import { CASH_DIFFERENCE_THRESHOLD } from "@/lib/api/cash-shifts";
 import { formatCedis } from "@/lib/utils";
 import type { Role } from "@/lib/operations";
 
@@ -8,14 +7,13 @@ import type { Role } from "@/lib/operations";
 export const BLOCKED_LONG_DAYS = 3;
 
 export type AttentionGroup = "money" | "bookings" | "rooms" | "audit" | "staff";
-export type AttentionIcon = "owing" | "cancelled" | "changed" | "late" | "fault" | "blocked" | "audit" | "cash" | "staff";
+export type AttentionIcon = "owing" | "cancelled" | "changed" | "late" | "fault" | "blocked" | "audit" | "staff";
 
 export type AttentionLink =
   | { to: "/reservations/$id"; params: { id: string } }
   | { to: "/maintenance/$id"; params: { id: string } }
   | { to: "/units/$id"; params: { id: string } }
   | { to: "/night-audit" }
-  | { to: "/cash/shifts" }
   | { to: "/staff" };
 
 export interface AttentionItem {
@@ -207,28 +205,7 @@ export function buildAttentionItems(input: AttentionInputs, now: Date = new Date
     });
   }
 
-  // 6. Cash shifts
-  for (const s of input.cashShifts) {
-    if (s.status !== "closed") continue;
-    const diff = s.difference ?? 0;
-    const big = Math.abs(diff) >= CASH_DIFFERENCE_THRESHOLD;
-    const who = first(s.openedByName);
-    out.push({
-      id: `shift:${s.id}`,
-      group: "money",
-      icon: "cash",
-      urgent: big,
-      sentence: big
-        ? `${s.openedByName}'s cash shift is ${diff < 0 ? "SHORT" : "OVER"} by ${formatCedis(Math.abs(diff))} and has not been reviewed.`
-        : `${s.openedByName}'s cash shift is closed and waiting for your review.`,
-      who,
-      at: s.closedAt ?? s.openedAt,
-      linkLabel: "Review shift",
-      link: { to: "/cash/shifts" },
-    });
-  }
-
-  // 7. Staff access changes
+  // 6. Staff access changes
   for (const c of input.staffChanges) {
     const added = c.added.map(roleWord).join(", ");
     const removed = c.removed.map(roleWord).join(", ");

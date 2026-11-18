@@ -18,7 +18,7 @@ export type AuditFilterKind = AuditKind | "all";
 
 /** Which tables belong to which filter chip. */
 export const KIND_TABLES: Record<Exclude<AuditKind, "other">, string[]> = {
-  money: ["payments", "folios", "charges", "cash_shifts"],
+  money: ["payments", "folios", "charges"],
   bookings: ["reservations", "reservation_events", "guests"],
   rooms: ["units", "housekeeping_tasks", "maintenance_issues"],
   staff: ["staff"],
@@ -56,7 +56,7 @@ const dateWord = (v: unknown) => {
   }
 };
 
-/** The plain sentence for a row: "Changed Room 103 rate", "Took GH₵ 300 cash". Falls back to "Changed <table>". */
+/** The plain sentence for a row: "Changed Room 103 rate", "Took GH₵ 300 by MoMo". Falls back to "Changed <table>". */
 export function describeAudit(r: Pick<AuditRow, "action" | "table" | "oldData" | "newData">): string {
   const { action, table: t, oldData: o, newData: d } = r;
   const row = d ?? o;
@@ -64,7 +64,7 @@ export function describeAudit(r: Pick<AuditRow, "action" | "table" | "oldData" |
     case "payments": {
       const amount = formatCedis(n(row?.["amount"]));
       const method = text(row?.["method"])?.replace(/_/g, " ") ?? "payment";
-      if (action === "insert" && row?.["status"] === "confirmed") return `Took ${amount} ${method === "cash" ? "cash" : `by ${method}`}`;
+      if (action === "insert" && row?.["status"] === "confirmed") return `Took ${amount} by ${method}`;
       if (action === "insert") return `Started a ${amount} ${method} payment`;
       if (changed(o, d, "status")) return `Marked a ${amount} ${method} payment as ${humanStatus(d?.["status"])}`;
       return `Changed a ${amount} ${method} payment`;
@@ -139,8 +139,6 @@ export function describeAudit(r: Pick<AuditRow, "action" | "table" | "oldData" |
       return d?.["event"] === "unlock" ? "Unlocked the screen" : "Locked the screen";
     case "properties":
       return "Changed the property settings";
-    case "cash_shifts":
-      return action === "insert" ? "Opened a cash drawer" : "Changed a cash shift";
     default:
       return `Changed ${t.replace(/_/g, " ")}`;
   }
@@ -148,7 +146,7 @@ export function describeAudit(r: Pick<AuditRow, "action" | "table" | "oldData" |
 
 /** Raw column names people should never see. */
 const HIDDEN = /(^|_)id$|^id$|^property_id$|^request_id$|^created_by$|^checked_out_by$|^cancelled_by$|^no_show_by$/;
-const MONEY = /(amount|balance|rate|total|float|difference)$/;
+const MONEY = /(amount|balance|rate|total|difference)$/;
 const LABELS: Record<string, string> = {
   full_name: "Name",
   check_in: "Check-in",
