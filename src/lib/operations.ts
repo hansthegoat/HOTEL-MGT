@@ -193,6 +193,16 @@ export function canVisit(role: Role, path: string) {
 export function canVisitAny(roles: readonly Role[], path: string) {
   return roles.some((role) => canVisit(role, path));
 }
+/**
+ * Whether room rates may be shown on screen. Owner, Manager, Reception and Finance/Admin see them;
+ * Housekeeping and Maintenance do not.
+ *
+ * This is a SCREEN rule only. The database still lets any signed-in staff member read units.rate.
+ * Hiding the column from the database would be a separate, column-level change.
+ */
+export function canSeeRates(roles: readonly Role[]) {
+  return roles.some((role) => role === "Owner" || role === "Manager" || role === "Reception" || role === "Finance/Admin");
+}
 export function visibleUnits(data: Operations, role: Role, name: string) {
   return role === "Housekeeping"
     ? data.units.filter((u) =>

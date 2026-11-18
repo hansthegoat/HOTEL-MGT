@@ -3,11 +3,15 @@ import { Archive, BedDouble, Layers, Pencil, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/operations/Primitives";
 import { formatCedis } from "@/lib/utils";
+import { canSeeRates } from "@/lib/operations";
+import { getStaff } from "@/lib/auth";
 import type { Room } from "@/lib/api/units";
 import { AmenityList } from "./amenities";
 
 /** The room as a guest would hear it: price, beds, description, amenities. Shown on the room page. */
 export function RoomAbout({ room, canEdit }: { room: Room; canEdit: boolean }) {
+  // Housekeeping and Maintenance never see the price (screen rule; see canSeeRates)
+  const showRate = canSeeRates(getStaff().roles);
   return (
     <Section title="About this room">
       {!room.active && (
@@ -16,10 +20,12 @@ export function RoomAbout({ room, canEdit }: { room: Room; canEdit: boolean }) {
           Not in use{room.retiredReason ? `: ${room.retiredReason}` : ""}. It cannot be booked.
         </p>
       )}
-      <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className="num text-[28px] leading-tight font-bold">{room.rate != null ? formatCedis(room.rate) : "No rate yet"}</span>
-        {room.rate != null && <span className="text-[14px] text-muted-foreground">a night</span>}
-      </p>
+      {showRate && (
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <span className="num text-[28px] leading-tight font-bold">{room.rate != null ? formatCedis(room.rate) : "No rate yet"}</span>
+          {room.rate != null && <span className="text-[14px] text-muted-foreground">a night</span>}
+        </p>
+      )}
       <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[14.5px]">
         <span className="flex items-center gap-1.5">
           <Users className="size-4 text-muted-foreground" strokeWidth={1.9} aria-hidden />
