@@ -6,6 +6,7 @@ import { BedDouble, CalendarCheck2, CalendarPlus, ConciergeBell, CreditCard, Doo
 import { PageTransition } from "@/components/motion/PageTransition";
 import { TextSwap } from "@/components/motion/TextSwap";
 import { Panel, QuickAction, RoomStatusRing, StatCard, WelcomeBanner } from "@/components/dashboard/Dashboard";
+import { AttentionPanel } from "@/features/attention/AttentionPanel";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { type OpeningState } from "@/components/shared/RoomOpening";
@@ -165,6 +166,8 @@ export function OverviewView({
     <PageTransition>
       <div className="grid gap-5 pb-10">
         <WelcomeBanner name={name} line={line} />
+
+        <AttentionPanel />
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {units.error ? (

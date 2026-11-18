@@ -1,0 +1,263 @@
+import { differenceInCalendarDays, parseISO, subDays, format } from "date-fns";
+import type { AttentionInputs, StayDates } from "@/lib/api/attention";
+import { CASH_DIFFERENCE_THRESHOLD } from "@/lib/api/cash-shifts";
+import { formatCedis } from "@/lib/utils";
+import type { Role } from "@/lib/operations";
+
+/** A room blocked or out of order for this many days is no longer "just a repair". */
+export const BLOCKED_LONG_DAYS = 3;
+
+export type AttentionGroup = "money" | "bookings" | "rooms" | "audit" | "staff";
+export type AttentionIcon = "owing" | "cancelled" | "changed" | "late" | "fault" | "blocked" | "audit" | "cash" | "staff";
+
+export type AttentionLink =
+  | { to: "/reservations/$id"; params: { id: string } }
+  | { to: "/maintenance/$id"; params: { id: string } }
+  | { to: "/units/$id"; params: { id: string } }
+  | { to: "/night-audit" }
+  | { to: "/cash/shifts" }
+  | { to: "/staff" };
+
+export interface AttentionItem {
+  /** Stable: the same situation always has the same id, so "Seen" sticks. */
+  id: string;
+  group: AttentionGroup;
+  icon: AttentionIcon;
+  urgent: boolean;
+  /** One plain sentence. */
+  sentence: string;
+  who: string | null;
+  /** ISO time the thing happened (or the date it was due). */
+  at: string;
+  linkLabel: string;
+  link: AttentionLink;
+}
+
+export const GROUP_WORD: Record<AttentionGroup, string> = {
+  money: "Money",
+  bookings: "Bookings",
+  rooms: "Rooms",
+  audit: "Night audit",
+  staff: "Staff",
+};
+
+const REASONS: Record<string, string> = {
+  pay_later: "will pay later",
+  transfer_pending: "transfer not cleared yet",
+  disputed: "guest disputes a charge",
+};
+
+const first = (name: string | null | undefined) => (name ? (name.split(" ")[0] ?? name) : null);
+const nightsWord = (n: number) => `${n} ${n === 1 ? "night" : "nights"}`;
+const nights = (d: StayDates) => Math.max(differenceInCalendarDays(parseISO(d.checkOut), parseISO(d.checkIn)), 0);
+const roleWord = (r: string) => (r === "finance" ? "Finance" : r.charAt(0).toUpperCase() + r.slice(1));
+const dayWord = (iso: string) => format(parseISO(iso), "EEE d MMM");
+
+/** Which roles see which groups: Owner and Manager everything; Finance only the money items. */
+export function groupsFor(roles: readonly Role[]): AttentionGroup[] {
+  if (roles.includes("Owner") || roles.includes("Manager")) return ["money", "bookings", "rooms", "audit", "staff"];
+  if (roles.includes("Finance/Admin")) return ["money"];
+  return [];
+}
+
+export function buildAttentionItems(input: AttentionInputs, now: Date = new Date()): AttentionItem[] {
+  const out: AttentionItem[] = [];
+  const unitById = new Map(input.units.map((u) => [u.id, u]));
+  const today = input.today;
+
+  // 1. Guests who left owing money
+  for (const c of input.checkouts) {
+    const why = c.reason === "other" ? (c.note ?? "other reason") : (REASONS[c.reason ?? ""] ?? null);
+    const by = first(input.names[c.byId ?? ""]);
+    out.push({
+      id: `checkout:${c.id}`,
+      group: "money",
+      icon: "owing",
+      urgent: true,
+      sentence: `${c.guest} left owing ${formatCedis(c.owing)}${why ? ` — reason: ${why}` : " — no reason recorded"}.`,
+      who: by,
+      at: c.at,
+      linkLabel: "Open booking",
+      link: { to: "/reservations/$id", params: { id: c.id } },
+    });
+  }
+
+  // 2. Cancellations, no-shows and booking changes
+  for (const e of input.bookingEvents) {
+    const by = first(e.by);
+    const link: AttentionLink = { to: "/reservations/$id", params: { id: e.reservationId } };
+    if ((e.event === "cancelled" || e.event === "no_show") && e.onBill > 0) {
+      const what = e.event === "cancelled" ? "cancelled" : "was marked a no-show";
+      out.push({
+        id: `event:${e.id}`,
+        group: "money",
+        icon: "cancelled",
+        urgent: true,
+        sentence: `${e.guest}'s booking ${what} with ${formatCedis(e.onBill)} still on the bill${e.reason ? ` — reason: ${e.reason}` : ""}.`,
+        who: by,
+        at: e.at,
+        linkLabel: "Open booking",
+        link,
+      });
+    }
+    if (e.event === "changed" && e.old && e.next) {
+      const rateOld = unitById.get(e.old.unitId)?.rate ?? 0;
+      const rateNew = unitById.get(e.next.unitId)?.rate ?? 0;
+      const totalOld = nights(e.old) * rateOld;
+      const totalNew = nights(e.next) * rateNew;
+      const fewer = nights(e.next) < nights(e.old);
+      const cheaper = rateOld > 0 && rateNew > 0 && totalNew < totalOld;
+      if (fewer || cheaper) {
+        const dates = fewer ? `shortened from ${nightsWord(nights(e.old))} to ${nightsWord(nights(e.next))}` : "moved to a cheaper room";
+        const less = cheaper ? ` (${formatCedis(totalOld - totalNew)} less)` : "";
+        out.push({
+          id: `event:${e.id}`,
+          group: "bookings",
+          icon: "changed",
+          urgent: false,
+          sentence: `${e.guest}'s stay was ${dates}${less}${e.reason ? ` — reason: ${e.reason}` : ""}.`,
+          who: by,
+          at: e.at,
+          linkLabel: "Open booking",
+          link,
+        });
+      }
+    }
+  }
+
+  // 3. Arrivals that never came, guests past check-out
+  for (const s of input.stays) {
+    const link: AttentionLink = { to: "/reservations/$id", params: { id: s.id } };
+    if (s.status === "confirmed") {
+      out.push({
+        id: `arrival:${s.id}:${s.checkIn}`,
+        group: "bookings",
+        icon: "late",
+        urgent: false,
+        sentence: `${s.guest} was due ${dayWord(s.checkIn)} for ${s.room} and has not checked in.`,
+        who: null,
+        at: parseISO(s.checkIn).toISOString(),
+        linkLabel: "Open booking",
+        link,
+      });
+    } else {
+      const days = Math.max(differenceInCalendarDays(parseISO(today), parseISO(s.checkOut)), 1);
+      out.push({
+        id: `overstay:${s.id}:${s.checkOut}`,
+        group: "bookings",
+        icon: "late",
+        urgent: true,
+        sentence: `${s.guest} in ${s.room} should have left ${dayWord(s.checkOut)} (${days === 1 ? "1 day" : `${days} days`} ago) and is still in.`,
+        who: null,
+        at: parseISO(s.checkOut).toISOString(),
+        linkLabel: "Open booking",
+        link,
+      });
+    }
+  }
+
+  // 4. Faults marked danger, rooms blocked a long time
+  for (const f of input.faults) {
+    out.push({
+      id: `fault:${f.id}`,
+      group: "rooms",
+      icon: "fault",
+      urgent: true,
+      sentence: `${f.room}: ${f.category.toLowerCase()} fault marked as danger${f.description ? ` — ${f.description}` : ""}.`,
+      who: first(f.assignee),
+      at: f.createdAt,
+      linkLabel: "Open fault",
+      link: { to: "/maintenance/$id", params: { id: f.id } },
+    });
+  }
+  for (const u of input.units) {
+    if ((u.status !== "maintenance" && u.status !== "out_of_service") || !u.blockedAt) continue;
+    const days = differenceInCalendarDays(now, new Date(u.blockedAt));
+    if (days < BLOCKED_LONG_DAYS) continue;
+    out.push({
+      id: `blocked:${u.id}:${u.blockedAt}`,
+      group: "rooms",
+      icon: "blocked",
+      urgent: false,
+      sentence: `${u.name} has been out of use for ${days} days${u.blockReason ? ` — ${u.blockReason}` : ""}.`,
+      who: null,
+      at: u.blockedAt,
+      linkLabel: "Open room",
+      link: { to: "/units/$id", params: { id: u.id } },
+    });
+  }
+
+  // 5. Night audit for yesterday
+  const yesterday = format(subDays(parseISO(today), 1), "yyyy-MM-dd");
+  const audit = input.nightAudits.find((a) => a.businessDate === yesterday);
+  if (!input.skipped.includes("night_audit") && (!audit || (audit.status !== "closed"))) {
+    const failed = audit?.status === "failed";
+    out.push({
+      id: `audit:${yesterday}:${audit?.status ?? "none"}`,
+      group: "audit",
+      icon: "audit",
+      urgent: true,
+      sentence: failed
+        ? `Night audit for ${dayWord(yesterday)} failed and needs a second look.`
+        : `Night audit for ${dayWord(yesterday)} has not been run.`,
+      who: null,
+      at: parseISO(today).toISOString(),
+      linkLabel: "Open night audit",
+      link: { to: "/night-audit" },
+    });
+  }
+
+  // 6. Cash shifts
+  for (const s of input.cashShifts) {
+    if (s.status !== "closed") continue;
+    const diff = s.difference ?? 0;
+    const big = Math.abs(diff) >= CASH_DIFFERENCE_THRESHOLD;
+    const who = first(s.openedByName);
+    out.push({
+      id: `shift:${s.id}`,
+      group: "money",
+      icon: "cash",
+      urgent: big,
+      sentence: big
+        ? `${s.openedByName}'s cash shift is ${diff < 0 ? "SHORT" : "OVER"} by ${formatCedis(Math.abs(diff))} and has not been reviewed.`
+        : `${s.openedByName}'s cash shift is closed and waiting for your review.`,
+      who,
+      at: s.closedAt ?? s.openedAt,
+      linkLabel: "Review shift",
+      link: { to: "/cash/shifts" },
+    });
+  }
+
+  // 7. Staff access changes
+  for (const c of input.staffChanges) {
+    const added = c.added.map(roleWord).join(", ");
+    const removed = c.removed.map(roleWord).join(", ");
+    const sentence =
+      c.kind === "added"
+        ? `${c.person} was added to the team${added ? ` as ${added}` : ""}.`
+        : c.kind === "removed"
+          ? `${c.person} was removed from the team.`
+          : c.kind === "back"
+            ? `${c.person} was given access again.`
+            : `${c.person}: ${[added && `given the ${added} role`, removed && `the ${removed} role was removed`].filter(Boolean).join(", ")}.`;
+    out.push({
+      id: `staff:${c.id}`,
+      group: "staff",
+      icon: "staff",
+      urgent: c.kind === "removed" || c.added.includes("owner") || c.added.includes("finance"),
+      sentence,
+      who: first(c.by),
+      at: c.at,
+      linkLabel: "Open team",
+      link: { to: "/staff" },
+    });
+  }
+
+  return out.sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.at.localeCompare(a.at));
+}
+
+/** Items one person is allowed to see. */
+export function itemsFor(items: AttentionItem[], roles: readonly Role[]): AttentionItem[] {
+  const groups = groupsFor(roles);
+  return items.filter((i) => groups.includes(i.group));
+}

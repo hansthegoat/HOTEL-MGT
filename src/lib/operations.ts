@@ -146,7 +146,6 @@ export const NOT_YET_BUILT = [
   "/finance/credit-notes",
   "/settings",
   "/staff/",
-  "/audit",
   "/reports",
 ] as const;
 /** Real screens that sit under a NOT_YET_BUILT prefix. */
@@ -166,6 +165,9 @@ export function canVisit(role: Role, path: string) {
   if (path.startsWith("/staff"))
     return ["Owner", "Manager", "Finance/Admin"].includes(role);
   if (path === "/access-denied") return true;
+  // The owner's exceptions list and the audit log: people who oversee the money and the team.
+  if (path === "/attention" || path === "/audit" || path.startsWith("/audit/"))
+    return ["Owner", "Manager", "Finance/Admin"].includes(role);
   // Cash shifts: the drawer is for people who take cash; the review list is for people who check it.
   if (path === "/cash/shifts") return ["Owner", "Manager", "Finance/Admin"].includes(role);
   if (path === "/cash") return ["Owner", "Manager", "Reception"].includes(role);

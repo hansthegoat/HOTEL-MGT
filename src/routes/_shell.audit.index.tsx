@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { NotBuiltYet } from "@/components/shared/NotBuiltYet";
+import { AuditPage } from "@/features/audit/AuditPage";
 
 export const Route = createFileRoute("/_shell/audit/")({
-  head: () => ({ meta: [{ title: "Audit log — Megalos Charis Inn" }] }),
-  component: () => (
-    <NotBuiltYet
-      title="Audit log"
-      what="The audit log will show who changed what, and when."
-    />
-  ),
+  head: () => ({
+    meta: [
+      { title: "Audit log — Megalos Charis Inn" },
+      { name: "description", content: "Who changed what, and when. Read only." },
+    ],
+  }),
+  component: AuditPage,
 });
