@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Copy, Lock, Smartphone, CreditCard, Building, ShieldCheck } from "lucide-react";
+import { Copy, Lock, Smartphone, CreditCard, Building, ShieldCheck, CheckCircle2, Clock, XCircle, Circle } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -10,34 +10,42 @@ import { cn, formatCurrency } from "@/lib/utils";
 type Method = "MoMo" | "Card" | "Bank Transfer";
 interface Trail {
   text: string;
-  at: string;
-  actor: string;
+  /** When it happened, if the system recorded it. */
+  at?: string | undefined;
+  /** Who or how, if known. */
+  note?: string | undefined;
+  /** Not happened yet. */
+  pending?: boolean | undefined;
 }
 import { OperationalPill } from "@/components/operations/Primitives";
+const PAY_GOOD = ["Confirmed", "Paid", "Completed", "Issued", "Matched", "Approved"];
+const PAY_WAIT = ["Pending", "Pending Verification", "Pending Approval", "Processing", "Viewed"];
+const PAY_BAD = [
+  "Failed",
+  "Amount mismatch",
+  "Reference mismatch",
+  "Missing in HMS",
+  "Missing in provider",
+  "Method mismatch",
+];
+
+/** Icon plus word on a soft tone, like the Bookings status tag. */
 export function PaymentStatusPill({ status }: { status: string }) {
-  const tone = ["Confirmed", "Paid", "Completed", "Issued", "Matched", "Approved"].includes(status)
-    ? "bg-success/10 text-success border-success/20"
-    : ["Pending", "Pending Verification", "Pending Approval", "Processing", "Viewed"].includes(
-          status,
-        )
-      ? "bg-warning/10 text-warning border-warning/20"
-      : [
-            "Failed",
-            "Amount mismatch",
-            "Reference mismatch",
-            "Missing in HMS",
-            "Missing in provider",
-            "Method mismatch",
-          ].includes(status)
-        ? "bg-danger/10 text-danger border-danger/20"
-        : "bg-hover text-muted-foreground border-border";
+  const [tone, Icon] = PAY_GOOD.includes(status)
+    ? ["bg-[#e3f4ec] text-[var(--verd)]", CheckCircle2]
+    : PAY_WAIT.includes(status)
+      ? ["bg-[#fbf0dc] text-[var(--ochre-ink)]", Clock]
+      : PAY_BAD.includes(status)
+        ? ["bg-[#fbe6e6] text-[var(--danger)]", XCircle]
+        : ["bg-hover text-muted-foreground", Circle];
   return (
     <span
       className={cn(
-        "inline-flex min-h-[22px] items-center whitespace-nowrap rounded-full border px-2 text-xs font-medium",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-bold",
         tone,
       )}
     >
+      <Icon className="size-3.5" strokeWidth={2.2} aria-hidden />
       {status}
     </span>
   );
@@ -120,11 +128,20 @@ export function PaymentTimeline({ events }: { events: Trail[] }) {
     <ol className="ml-1 space-y-5 border-l border-border pl-5">
       {events.map((e, i) => (
         <li className="relative" key={`${e.text}-${i}`}>
-          <span className="absolute -left-[25px] top-1.5 size-2 rounded-full bg-accent" />
-          <p className="text-[13px]">{e.text}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            <time className="num">{format(new Date(e.at), "d MMM · HH:mm:ss")}</time> · {e.actor}
-          </p>
+          <span
+            className={cn(
+              "absolute -left-[25px] top-1.5 size-2 rounded-full",
+              e.pending ? "bg-border" : "bg-[var(--verd)]",
+            )}
+          />
+          <p className={cn("text-[14px]", e.pending && "text-muted-foreground")}>{e.text}</p>
+          {(e.at || e.note) && (
+            <p className="mt-1 text-[13px] text-muted-foreground">
+              {e.at && <time className="num">{format(new Date(e.at), "d MMM · HH:mm")}</time>}
+              {e.at && e.note && " · "}
+              {e.note}
+            </p>
+          )}
         </li>
       ))}
     </ol>
@@ -162,7 +179,7 @@ export function FinanceSkeleton({
       </div>
     </div>
   ) : (
-    <div className="overflow-hidden rounded-lg border border-border">
+    <div className="overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border">
       <div className="h-11 bg-hover" />
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex h-[68px] items-center gap-6 border-t border-border px-4">
