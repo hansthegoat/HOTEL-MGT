@@ -43,7 +43,7 @@ import { cn } from "@/lib/utils";
 const HISTORY_KEY = ["night-audit", "history"] as const;
 const PREVIEW_KEY = ["night-audit", "preview"] as const;
 const money = new Intl.NumberFormat("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const cedis = (n: number) => `GH₵00a0${money.format(n)}`;
+const cedis = (n: number) => `GH₵ ${money.format(n)}`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 const clock = (iso: string | null) =>
