@@ -22,6 +22,9 @@ import { useQuery } from "@tanstack/react-query";
 import { getStaff } from "@/lib/auth";
 import { isManager, visibleUnits, type UnitStatus } from "@/lib/operations";
 import { useOperations, useSave } from "./use-operations";
+import { useRooms } from "@/features/rooms/use-rooms";
+import { RoomAbout } from "@/features/rooms/RoomAbout";
+import { canEditRooms } from "@/features/rooms/room-form";
 import {
   UnitStatusPill,
   Section,
@@ -35,6 +38,8 @@ import {
 } from "@/components/operations/Primitives";
 export function UnitDetailPage({ id }: { id: string }) {
   const q = useOperations();
+  const rooms = useRooms();
+  const room = rooms.data?.find((r) => r.id === id);
   const data = q.data;
   const staff = getStaff();
   const navigate = useNavigate();
@@ -211,7 +216,11 @@ export function UnitDetailPage({ id }: { id: string }) {
                         disabled: !isManager(staff.role),
                       },
                       { label: "Report issue", action: report },
-                      { label: "Edit unit", action: () => {}, disabled: true },
+                      {
+                        label: "Edit room",
+                        action: () => navigate({ to: "/units/$id/edit", params: { id } }),
+                        disabled: !canEditRooms(staff.roles),
+                      },
                       { label: "View history", action: () => setHistory(!history) },
                     ]}
                   />
@@ -220,6 +229,7 @@ export function UnitDetailPage({ id }: { id: string }) {
             />
             <div className="grid gap-8 lg:grid-cols-[2fr_1fr]">
               <div className="min-w-0">
+                {room && <RoomAbout room={room} canEdit={canEditRooms(staff.roles)} />}
                 <Section title="Current status">
                   <div className="mb-3">
                     <UnitStatusPill status={unit.status} />
