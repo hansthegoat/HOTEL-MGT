@@ -1,6 +1,12 @@
 import { supabase } from "../supabase";
 import { callRpc, isMissingFunction, NeedsDatabaseUpdateError } from "./rpc";
 import { format, parseISO } from "date-fns";
+import { readDeposit, type DepositStatus } from "@/features/bookings/deposit";
+
+function depositFields(row: Record<string, unknown>): { depositStatus?: DepositStatus; depositDue?: number | null; depositDueBy?: string | null } {
+  const d = readDeposit(row);
+  return { depositStatus: d.status, depositDue: d.due, depositDueBy: d.dueBy };
+}
 
 export async function getReservations() {
   const { data, error } = await supabase
@@ -30,6 +36,8 @@ export async function getReservations() {
       checkOut: r.check_out,
       status: displayStatus,
       balance: r.balance,
+      // Deposit columns arrive with phase3_deposits.sql; until then they are missing and mean "no deposit".
+      ...depositFields(r),
       // The UI expects an arrivalTime string. We'll format the check-in date.
       arrivalTime: "15:00", 
       departureTime: "11:00",
@@ -118,6 +126,7 @@ export async function getReservation(id: string) {
     checkOut: data.check_out,
     status: displayStatus,
     balance: data.balance,
+    ...depositFields(data),
     arrivalTime: "15:00",
     departureTime: "11:00",
   };
@@ -143,6 +152,10 @@ export interface CreateReservationResult {
   guest_id: string;
   folio_id: string | null;
   changed: boolean;
+  /** After phase3_deposits.sql: "waiting" for an advance booking, "not_needed" for a same-day one. */
+  deposit_status?: string;
+  deposit_due?: number | null;
+  deposit_due_by?: string | null;
 }
 
 function bookingError(error: { code?: string; message?: string }) {
@@ -175,9 +188,11 @@ export interface BookingActionResult {
   changed: boolean;
   /** Money still on the folio; finance must review it when cancelling. */
   folio_balance?: number;
+  /** After phase3_deposits.sql: where the deposit stands after this action. */
+  deposit_status?: string;
 }
 
-/** Cancel a confirmed booking. Records the reason and who did it. */
+/** Cancel a booking that has not arrived (confirmed, or waiting for its deposit). Records the reason and who did it. */
 export async function cancelReservation(id: string, reason: string): Promise<BookingActionResult> {
   return callRpc<BookingActionResult>("cancel_reservation", { p_reservation_id: id, p_reason: reason });
 }
@@ -239,7 +254,7 @@ export async function getBookingMoney(reservationId: string): Promise<BookingMon
 
 export interface BookingEvent {
   id: number;
-  event: "created" | "cancelled" | "no_show" | "changed";
+  event: "created" | "cancelled" | "no_show" | "changed" | "deposit_paid" | "hold_released" | "deposit_refund_due";
   reason: string;
   by: string;
   at: string;

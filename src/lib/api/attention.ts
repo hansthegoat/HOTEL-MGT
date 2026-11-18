@@ -14,7 +14,8 @@ export type SourceId =
   | "faults"
   | "rooms"
   | "night_audit"
-  | "staff_changes";
+  | "staff_changes"
+  | "deposits";
 
 export interface CheckoutRow {
   id: string;
@@ -86,6 +87,18 @@ export interface StaffChangeRow {
   removed: string[];
 }
 
+/** A booking whose deposit needs a person: to refund, or a hold released because nothing was paid. */
+export interface DepositAttentionRow {
+  id: string;
+  kind: "refund" | "released";
+  guest: string;
+  room: string;
+  amount: number | null;
+  checkIn: string;
+  /** When the hold was released (released), or when the booking was cancelled (refund). */
+  at: string;
+}
+
 export interface AttentionInputs {
   today: string;
   checkouts: CheckoutRow[];
@@ -95,6 +108,8 @@ export interface AttentionInputs {
   units: UnitRow[];
   nightAudits: NightAuditRow[];
   staffChanges: StaffChangeRow[];
+  /** Deposits to refund and holds released. Optional: absent before phase3_deposits.sql. */
+  deposits?: DepositAttentionRow[];
   /** Sources that could not be read (table missing, no access). Left out quietly, never a failure. */
   skipped: SourceId[];
   /** Staff names by id, when this person may read them. */
@@ -128,7 +143,7 @@ export async function getAttentionInputs(): Promise<AttentionInputs> {
   const today = format(new Date(), "yyyy-MM-dd");
   const from = subDays(new Date(), HISTORY_DAYS).toISOString();
 
-  const [staffRows, checkouts, bookingEvents, stays, faults, units, nightAudits, staffChanges] = await Promise.all([
+  const [staffRows, checkouts, bookingEvents, stays, faults, units, nightAudits, staffChanges, deposits] = await Promise.all([
     supabase
       .from("staff")
       .select("id, full_name")
@@ -262,12 +277,35 @@ export async function getAttentionInputs(): Promise<AttentionInputs> {
       );
       return rows.map(staffChangeFromAudit).filter((c): c is StaffChangeRow => c !== null);
     }),
+    // Skipped quietly when the deposit columns do not exist yet (script not applied) or this role may not read them.
+    guarded("deposits", skipped, [] as DepositAttentionRow[], async () => {
+      const rows = must(
+        await supabase
+          .from("reservations")
+          .select("id, check_in, cancelled_at, deposit_due, deposit_status, guest:guests(full_name), unit:units(name)")
+          .in("deposit_status", ["refund_due", "released"])
+          .order("cancelled_at", { ascending: false })
+          .limit(100),
+      );
+      return rows
+        .map((r): DepositAttentionRow => ({
+          id: String(r["id"]),
+          kind: r["deposit_status"] === "refund_due" ? "refund" : "released",
+          guest: str(one(r["guest"])["full_name"]) ?? "A guest",
+          room: str(one(r["unit"])["name"]) ?? "a room",
+          amount: r["deposit_due"] == null ? null : num(r["deposit_due"]),
+          checkIn: String(r["check_in"]),
+          at: str(r["cancelled_at"]) ?? new Date().toISOString(),
+        }))
+        // Released holds are news for a week; refunds stay until someone deals with them.
+        .filter((d) => d.kind === "refund" || d.at >= subDays(new Date(), 7).toISOString());
+    }),
   ]);
 
   const names: Record<string, string> = {};
   for (const s of staffRows) names[String(s["id"])] = String(s["full_name"] ?? "");
 
-  return { today, checkouts, bookingEvents, stays, faults, units, nightAudits, staffChanges, skipped, names };
+  return { today, checkouts, bookingEvents, stays, faults, units, nightAudits, staffChanges, deposits, skipped, names };
 }
 
 const rolesOf = (d: Rec | null | undefined): string[] => (Array.isArray(d?.["roles"]) ? (d["roles"] as unknown[]).map(String) : []);

@@ -26,6 +26,7 @@ import { WalkInDialog } from "@/features/walkin/WalkInDialog";
 import { useSearch } from "@tanstack/react-router";
 import { FRONT_OFFICE, kindOf, type BookingFilter } from "@/features/bookings/status";
 import { TakePaymentButton } from "@/features/payments/TakePaymentButton";
+import { depositOutcomeNote } from "@/features/bookings/deposit";
 import { EditReservationDialog } from "./EditReservationDialog";
 
 const isFrontOffice = () => getStaff().roles.some((x) => (FRONT_OFFICE as readonly string[]).includes(x));
@@ -104,6 +105,7 @@ export function ReservationPage({ id }: { id: string }) {
           checkIn={r.checkIn}
           checkOut={r.checkOut}
           owed={money.data?.balance ?? r.balance}
+          depositNote={depositOutcomeNote(kind, { status: r.depositStatus ?? "not_needed", due: r.depositDue ?? null, dueBy: r.depositDueBy ?? null }, r.checkIn, new Date())}
           pending={act.isPending}
           offline={!online}
           error={problem}

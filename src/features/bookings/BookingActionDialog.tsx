@@ -56,6 +56,7 @@ export function BookingActionDialog({
   checkIn,
   checkOut,
   owed,
+  depositNote,
   pending,
   offline = false,
   error,
@@ -70,6 +71,8 @@ export function BookingActionDialog({
   checkOut: string;
   /** Money still on the bill. Finance reviews it after a cancellation. */
   owed: number;
+  /** What this does to the deposit, in words (see depositOutcomeNote). */
+  depositNote?: string | null | undefined;
   pending: boolean;
   offline?: boolean;
   /** Plain-words problem from the last try; shown in the dialog so it is not missed. */
@@ -134,6 +137,10 @@ export function BookingActionDialog({
               <span className="num">{formatCedis(owed)}</span> is still on this bill. Finance will need to look at it.
             </span>
           </p>
+        )}
+
+        {depositNote && (
+          <p className="mx-6 mt-3 rounded-xl bg-[#fbf0dc] px-4 py-3 text-[14.5px] font-semibold text-[var(--ochre-ink)]">{depositNote}</p>
         )}
 
         <form

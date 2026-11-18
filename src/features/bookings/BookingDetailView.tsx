@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { format, formatDistanceToNow, parseISO } from "date-fns";
-import { ArrowLeft, Ban, CalendarPlus, CircleCheck, Mail, Phone, Receipt, TriangleAlert, UserX, History, Wallet, Pencil } from "lucide-react";
+import { ArrowLeft, Ban, CalendarPlus, CircleCheck, Mail, Phone, Receipt, TriangleAlert, UserX, History, Wallet, Pencil, Clock, Undo2 } from "lucide-react";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { TextSwap } from "@/components/motion/TextSwap";
 import { Panel } from "@/components/dashboard/Dashboard";
@@ -10,6 +10,8 @@ import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
 import { cn, formatCedis } from "@/lib/utils";
 import type { BookingEvent, BookingMoney } from "@/lib/api/reservations";
+import { DepositPanel } from "./DepositPanel";
+import { depositLine, type DepositInfo } from "./deposit";
 import { BookingTag, arrivalPassed, canCancel, canNoShow, kindOf, nightsBetween, nightsWord } from "./status";
 
 export interface BookingDetail {
@@ -23,6 +25,10 @@ export interface BookingDetail {
   checkOut: string;
   status: string;
   balance: number;
+  /** Deposit columns; missing before the database script is applied. */
+  depositStatus?: DepositInfo["status"] | undefined;
+  depositDue?: number | null | undefined;
+  depositDueBy?: string | null | undefined;
 }
 
 interface Source<T> {
@@ -77,6 +83,9 @@ function Figure({
 
 const EVENT_LOOK = {
   created: { word: "Booked", icon: CalendarPlus },
+  deposit_paid: { word: "Deposit paid", icon: CircleCheck },
+  hold_released: { word: "Hold released, no deposit", icon: Clock },
+  deposit_refund_due: { word: "Deposit to refund", icon: Undo2 },
   changed: { word: "Dates or room changed", icon: Pencil },
   cancelled: { word: "Cancelled", icon: Ban },
   no_show: { word: "Marked as no-show", icon: UserX },
@@ -165,6 +174,7 @@ export function BookingDetailView({
   const passed = arrivalPassed(b, today);
   const owed = money.data?.balance ?? b.balance;
   const hasActions = canEdit || showCancel || showNoShow || Boolean(checkInAction) || Boolean(paymentAction);
+  const deposit: DepositInfo = { status: b.depositStatus ?? "not_needed", due: b.depositDue ?? null, dueBy: b.depositDueBy ?? null };
   const ended = k === "cancelled" || k === "no_show" || k === "left";
 
   return (
@@ -254,6 +264,8 @@ export function BookingDetailView({
               : "The room is charged one night at a time, so \"Charged so far\" grows during the stay."}
           </p>
         </Panel>
+
+        {depositLine(deposit) && <DepositPanel reservationId={b.id} deposit={deposit} canSend={isFrontOffice} now={today} />}
 
         {hasActions && (
           <Panel title="What do you want to do?" icon={Receipt}>

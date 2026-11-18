@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn, formatCedis } from "@/lib/utils";
+import { depositLine, type DepositInfo } from "./deposit";
 import {
   BookingTag,
   FILTERS,
@@ -31,6 +32,16 @@ export interface BookingRow {
   checkOut: string;
   status: string;
   balance: number;
+  /** Deposit columns; missing before the database script is applied. */
+  depositStatus?: DepositInfo["status"] | undefined;
+  depositDue?: number | null | undefined;
+  depositDueBy?: string | null | undefined;
+}
+
+/** The deposit words worth a line in the list: waiting, to refund, kept, released. "Paid" is quiet in the list. */
+function listDeposit(r: BookingRow) {
+  const line = depositLine({ status: r.depositStatus ?? "not_needed", due: r.depositDue ?? null, dueBy: r.depositDueBy ?? null });
+  return line && line.tone !== "good" ? line : null;
 }
 
 const COLS = "lg:grid-cols-[1.5fr_0.9fr_1.5fr_72px_150px_128px]";
@@ -163,6 +174,7 @@ export function BookingsListView({
           {shown.map((r) => {
             const late = arrivalPassed(r, today);
             const n = nightsBetween(r.checkIn, r.checkOut);
+            const dep = listDeposit(r);
             return (
               <li key={r.id} className="border-t border-border first:border-t-0">
                 <Link
@@ -176,6 +188,18 @@ export function BookingsListView({
                   <span className="min-w-0">
                     <b className="block truncate text-[17px] font-semibold lg:text-[15px]">{r.guest}</b>
                     {late && <span className="block text-[13px] font-semibold text-danger">Arrival date has passed</span>}
+                    {dep && (
+                      <span
+                        className={cn(
+                          "num block text-[13px] leading-snug font-semibold",
+                          dep.tone === "wait" && "text-[var(--ochre-ink)]",
+                          dep.tone === "bad" && "text-danger",
+                          dep.tone === "quiet" && "text-muted-foreground",
+                        )}
+                      >
+                        {dep.text}
+                      </span>
+                    )}
                   </span>
                   <span className="justify-self-end lg:order-5 lg:justify-self-start">
                     <BookingTag status={r.status} />
