@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, Sparkles, StickyNote, Wrench, Camera, Users, MoreHorizontal } from "lucide-react";
+import { ChevronLeft, BrushCleaning, StickyNote, Wrench, Camera, Users, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -108,7 +108,7 @@ export function TaskDetailPage({ id, embedded = false }: { id: string; embedded?
   if (!task || !unit)
     return (
       <EmptyState
-        icon={Sparkles}
+        icon={BrushCleaning}
         title="Room job not found"
         action={
           <Button asChild variant="ghost">

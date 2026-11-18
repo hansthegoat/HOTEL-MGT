@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ListPlus, Plus, Sparkles, SlidersHorizontal, Wrench } from "lucide-react";
+import { ListPlus, Plus, BrushCleaning, SlidersHorizontal, Wrench } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -269,7 +269,7 @@ export function UnitsPage() {
           <RoomsView rooms={roomsShown} statusOf={(id) => statusById.get(id)} canEdit={canEdit} filtered={!plain} />
         ) : list.length === 0 ? (
           <EmptyState
-            icon={Sparkles}
+            icon={BrushCleaning}
             title="No units match these filters"
             action={
               <Button

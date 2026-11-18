@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Sparkles, SlidersHorizontal, Plus } from "lucide-react";
+import { BrushCleaning, SlidersHorizontal, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -164,7 +164,7 @@ export function HousekeepingPage() {
       <QueryState loading={q.isPending} error={q.isError} retry={() => q.refetch()} view={view}>
         {!tasks.length ? (
           <EmptyState
-            icon={Sparkles}
+            icon={BrushCleaning}
             title="No housekeeping tasks"
             action={
               <div>

@@ -86,7 +86,7 @@ export function When({ iso, className }: { iso: string; className?: string }) {
 
 function ActLink({ link, children }: { link: AttentionLink; children: ReactNode }) {
   const cls =
-    "inline-flex h-11 items-center gap-1 rounded-lg px-3 text-[15px] font-semibold text-[var(--guest)] transition-colors duration-150 hover:bg-hover active:bg-hover";
+    "inline-flex h-10 items-center gap-1 rounded-lg px-3 text-[14px] font-semibold text-[var(--guest)] transition-colors duration-150 hover:bg-card/70 active:bg-hover";
   const inner = (
     <>
       {children}
@@ -115,17 +115,17 @@ export function AttentionRow({ item, isNew, onSeen, delay = 0 }: { item: Attenti
     <li
       style={{ animationDelay: `${delay}ms` }}
       className={cn(
-        "content-reveal change-fade rounded-xl p-3.5 ring-1 ring-border sm:p-4",
+        "content-reveal change-fade flex flex-col gap-2 rounded-xl p-3 ring-1 ring-border sm:flex-row sm:items-center sm:gap-4 sm:px-4",
         isNew ? "changed" : "bg-card",
       )}
     >
-      <div className="flex gap-3.5">
-        <span className={cn("mt-0.5 grid size-11 shrink-0 place-items-center rounded-xl", item.urgent ? TILE_URGENT : TILE_REVIEW)}>
-          <Icon className="size-5.5" strokeWidth={1.9} aria-hidden />
+      <div className="flex min-w-0 flex-1 gap-3">
+        <span className={cn("mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg", item.urgent ? TILE_URGENT : TILE_REVIEW)}>
+          <Icon className="size-[18px]" strokeWidth={2} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className={cn("text-[16px] leading-snug", isNew ? "font-semibold" : "text-muted-foreground")}>{item.sentence}</p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[13.5px] text-muted-foreground">
+          <p className={cn("text-[15px] leading-snug", isNew ? "font-semibold" : "text-muted-foreground")}>{item.sentence}</p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-muted-foreground">
             {item.urgent && isNew && (
               <span className="inline-flex items-center gap-1 font-bold text-danger">
                 <TriangleAlert className="size-3.5" strokeWidth={2.2} aria-hidden />
@@ -137,19 +137,19 @@ export function AttentionRow({ item, isNew, onSeen, delay = 0 }: { item: Attenti
           </p>
         </div>
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 pl-[58px]">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pl-12 sm:pl-0">
         <ActLink link={item.link}>{item.linkLabel}</ActLink>
         {isNew ? (
           <button
             type="button"
             onClick={() => onSeen(item.id)}
-            className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-foreground px-3.5 text-[14px] font-semibold text-background transition-transform duration-150 ease-out active:scale-[0.97]"
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-card px-3.5 text-[14px] font-semibold text-foreground shadow-xs transition-[background-color,transform] duration-150 ease-out hover:bg-hover active:scale-[0.97]"
           >
             <Eye className="size-4" strokeWidth={2} aria-hidden />
             Seen
           </button>
         ) : (
-          <span className="inline-flex items-center gap-1 text-[13.5px] font-semibold text-muted-foreground">
+          <span className="inline-flex h-10 items-center gap-1 px-2 text-[13px] font-semibold text-muted-foreground">
             <Check className="size-4" strokeWidth={2.4} aria-hidden />
             Seen
           </span>
@@ -170,7 +170,7 @@ export function AttentionList({
   onSeen: (id: string) => void;
 }) {
   return (
-    <ul className="grid gap-2.5">
+    <ul className="grid gap-2">
       {items.map((item, i) => (
         <AttentionRow key={item.id} item={item} isNew={!seenIds.includes(item.id)} onSeen={onSeen} delay={Math.min(i, 8) * 40} />
       ))}

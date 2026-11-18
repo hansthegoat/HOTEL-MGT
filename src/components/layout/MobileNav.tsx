@@ -28,7 +28,7 @@ export function MobileNav({
     <>
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background pb-safe"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pb-safe shadow-[0_-1px_3px_rgb(16_24_40/0.04)]"
       >
         <ul className="grid h-14 grid-cols-4">
           {shownTabs.map((t) => (
@@ -62,11 +62,11 @@ export function MobileNav({
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
         <SheetContent
           side="bottom"
-          className="rounded-t-xl pb-[calc(env(safe-area-inset-bottom)+16px)]"
+          className="max-h-[85dvh] overflow-y-auto rounded-t-2xl pb-[calc(env(safe-area-inset-bottom)+16px)]"
         >
-          <div aria-hidden className="mx-auto -mt-2 mb-1 h-1 w-10 rounded-full bg-[var(--brand-grey)]/50" />
+          <div aria-hidden className="mx-auto -mt-2 mb-1 h-1 w-10 rounded-full bg-[var(--brand-grey)]/60" />
           <SheetHeader>
-            <SheetTitle className="font-serif text-[22px] font-semibold text-[var(--brand-maroon)]">Menu</SheetTitle>
+            <SheetTitle>Menu</SheetTitle>
           </SheetHeader>
           <ul className="mt-2 grid grid-cols-1">
             {staffNav().map((n) => (
@@ -75,11 +75,11 @@ export function MobileNav({
                   to={n.to}
                   onClick={() => setMoreOpen(false)}
                   className={cn(
-                    "flex h-12 items-center gap-3 rounded-md px-3 text-[15px] transition-[background-color,transform] duration-150 ease-out hover:bg-hover active:scale-[0.98] active:bg-hover",
-                    active(n.to) && "bg-card font-semibold shadow-sm text-[var(--brand-maroon)]",
+                    "flex h-12 items-center gap-3 rounded-lg px-3 text-[15px] transition-[background-color,transform] duration-150 ease-out hover:bg-hover active:scale-[0.98] active:bg-hover",
+                    active(n.to) && "bg-[var(--ochre-tint)] font-semibold text-foreground ring-1 ring-[var(--ochre)]/50",
                   )}
                 >
-                  <n.icon className="size-5" strokeWidth={1.75} /> {n.title}
+                  <n.icon className="size-5" strokeWidth={1.75} aria-hidden /> {n.title}
                 </Link>
               </li>
             ))}

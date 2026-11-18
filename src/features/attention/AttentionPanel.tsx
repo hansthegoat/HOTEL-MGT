@@ -26,7 +26,7 @@ export function AllClear({ seen = 0 }: { seen?: number }) {
       <span className="grid size-12 place-items-center rounded-full bg-[#e3f4ec] text-[var(--verd)]">
         <CircleCheck className="size-7" strokeWidth={1.9} aria-hidden />
       </span>
-      <p className="font-display text-[19px] font-bold">Nothing needs you right now</p>
+      <p className="font-display text-[17px] font-bold">Nothing needs you right now</p>
       <p className="text-[14.5px] text-muted-foreground">
         {seen > 0 ? `${seen} you have already seen are still open.` : "Anything unusual will show up here."}
       </p>
@@ -59,7 +59,7 @@ export function AttentionPanelView({
       action={
         <span className="flex items-center gap-3">
           {fresh.length > 0 && <CountBadge n={fresh.length} />}
-          <Link to="/attention" className="text-[15px] font-semibold text-[var(--guest)] underline-offset-4 hover:underline">
+          <Link to="/attention" className="inline-flex h-10 items-center rounded-lg px-2 text-[14px] font-semibold text-[var(--guest)] underline-offset-4 hover:underline">
             See all
           </Link>
         </span>
@@ -69,8 +69,8 @@ export function AttentionPanelView({
         <ErrorAlert message="Couldn't load the list." onRetry={retry} />
       ) : loading || !items ? (
         <div className="grid gap-2.5" aria-hidden>
-          <Skeleton className="h-24 w-full rounded-xl" />
-          <Skeleton className="h-24 w-full rounded-xl" />
+          <Skeleton className="h-[68px] w-full rounded-xl" />
+          <Skeleton className="h-[68px] w-full rounded-xl" />
         </div>
       ) : fresh.length === 0 ? (
         <AllClear seen={seenCount} />

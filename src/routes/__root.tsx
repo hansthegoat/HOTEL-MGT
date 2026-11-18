@@ -83,8 +83,8 @@ function RootComponent() {
           <Splash />
           <OfflineBanner />
           <Outlet />
-          {/* Sonner's own motion (rise from below, 400ms ease, swipe to dismiss) is kept as is.
-              On phones it sits above the bottom tab bar. */}
+          {/* Sonner's own rise, stacking and swipe-to-dismiss are kept; styles.css adds a 2px
+              cross-blur on arrival (transitions.dev toast). On phones it sits above the bottom tab bar. */}
           <Toaster
             position="bottom-right"
             duration={4000}
@@ -92,7 +92,7 @@ function RootComponent() {
             toastOptions={{
               classNames: {
                 toast:
-                  "!items-start !gap-3 !rounded-lg !border !border-border !bg-card !px-4 !py-3.5 !text-foreground !shadow-md !font-sans",
+                  "!items-start !gap-3 !rounded-xl !border !border-border !bg-card !px-4 !py-3.5 !text-foreground !shadow-lg !font-sans",
                 title: "!text-[14px] !font-semibold !leading-snug",
                 description: "!mt-0.5 !text-[13px] !text-muted-foreground",
                 icon: "!mt-0.5",
