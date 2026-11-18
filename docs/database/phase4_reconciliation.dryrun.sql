@@ -153,9 +153,9 @@ insert into auth.users (id, email, aud, role)
 values ('00000000-0000-4000-a000-0000000000f1', 'dry-finance@example.invalid', 'authenticated', 'authenticated'),
        ('00000000-0000-4000-a000-0000000000f2', 'dry-reception@example.invalid', 'authenticated', 'authenticated');
 insert into public.staff (id, property_id, full_name, role, roles, active)
-select '00000000-0000-4000-a000-0000000000f1', (select id from public.properties limit 1), 'Dry Finance', 'finance', array['finance']::public.staff_role[], true
+select '00000000-0000-4000-a000-0000000000f1'::uuid, (select id from public.properties limit 1), 'Dry Finance', 'finance'::public.staff_role, array['finance']::public.staff_role[], true
 union all
-select '00000000-0000-4000-a000-0000000000f2', (select id from public.properties limit 1), 'Dry Reception', 'reception', array['reception']::public.staff_role[], true;
+select '00000000-0000-4000-a000-0000000000f2'::uuid, (select id from public.properties limit 1), 'Dry Reception', 'reception'::public.staff_role, array['reception']::public.staff_role[], true;
 
 -- 1. Service role writes Paystack rows ------------------------------------------------------------------------------
 set local role service_role;
