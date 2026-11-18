@@ -57,6 +57,18 @@ async function paystack(secret: string, path: string, init: RequestInit = {}) {
   return { ok: res.ok && body.status !== false, status: res.status, body };
 }
 
+/**
+ * Paystack's top-level message is often generic ("Charge attempted"); the real reason
+ * ("Declined. Please use the test mobile money number…") sits in data.gateway_response or data.message.
+ */
+const GENERIC = /^(charge attempted|transaction failed|error)\.?$/i;
+function paystackReason(body: { message?: string; data?: Record<string, unknown> }, fallback: string): string {
+  for (const v of [body.data?.gateway_response, body.data?.message, body.message]) {
+    if (typeof v === "string" && v.trim() && !GENERIC.test(v.trim())) return v.trim().slice(0, 300);
+  }
+  return fallback;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return fail(405, "Use POST");
@@ -96,7 +108,7 @@ Deno.serve(async (req) => {
       if (!row) return fail(404, "That payment could not be found.");
       if (row.status !== "pending") return json(200, { reference, status: row.status === "confirmed" ? "success" : "failed" });
       const r = await paystack(secret, "/charge/submit_otp", { method: "POST", body: JSON.stringify({ otp, reference }) });
-      if (!r.ok) return fail(400, r.body.message ?? "That code was not accepted. Check it and try again.", "otp_rejected");
+      if (!r.ok) return fail(400, paystackReason(r.body, "That code was not accepted. Check it and try again."), "otp_rejected");
       return json(200, { reference, status: String(r.body.data?.status ?? "pending"), displayText: r.body.data?.display_text ?? null });
     }
 
@@ -161,8 +173,10 @@ Deno.serve(async (req) => {
         }),
       });
       if (!r.ok) {
-        await failIt("Paystack would not start the MoMo prompt");
-        return fail(502, r.body.message ?? "Paystack would not start the payment. Check the number and network.", "paystack_refused");
+        const reason = paystackReason(r.body, "Paystack would not start the payment. Check the number and network.");
+        console.error("paystack-init momo refused", s.reference, r.status, reason);
+        await failIt(reason);
+        return fail(502, reason, "paystack_refused");
       }
       const status = String(r.body.data?.status ?? "pending");
       if (status === "failed") {
@@ -182,8 +196,10 @@ Deno.serve(async (req) => {
     const r = await paystack(secret, "/transaction/initialize", { method: "POST", body: JSON.stringify(init) });
     const link = r.body.data?.authorization_url;
     if (!r.ok || typeof link !== "string") {
-      await failIt("Paystack would not create the payment link");
-      return fail(502, r.body.message ?? "Paystack would not create the payment link.", "paystack_refused");
+      const reason = paystackReason(r.body, "Paystack would not create the payment link.");
+      console.error("paystack-init link refused", s.reference, r.status, reason);
+      await failIt(reason);
+      return fail(502, reason, "paystack_refused");
     }
     return json(200, { ...out, status: "link", authorizationUrl: link });
   } catch (e) {
