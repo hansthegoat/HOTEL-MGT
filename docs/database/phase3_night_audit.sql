@@ -44,7 +44,13 @@ alter table public.night_audits
 alter table public.charges
   add column if not exists business_date date;
 
--- At most one room charge per folio per business date. Old charges (no date) are untouched.
+-- Old room charges (posted by the previous audit) get the business date they were posted for, using the
+-- same rule as the function (Accra time, day rolls over at 06:00), so a re-run never charges that night again.
+update public.charges
+   set business_date = ((created_at at time zone 'Africa/Accra') - interval '6 hours')::date
+ where business_date is null and description like 'Room charge - %';
+
+-- At most one room charge per folio per business date.
 create unique index if not exists charges_room_night_key
   on public.charges (folio_id, business_date)
   where business_date is not null and description like 'Room charge - %';
@@ -118,7 +124,9 @@ begin
   select * into v_audit from public.night_audits
     where property_id = v_property and business_date = v_date for update;
 
-  if v_audit.status = 'closed' then
+  -- A day the OLD version marked closed has no stored results: run it properly now. Charges already posted
+  -- for that night are skipped by the unique key above, so nobody is charged twice.
+  if v_audit.status = 'closed' and v_audit.results <> '{}'::jsonb then
     return coalesce(v_audit.results, '{}'::jsonb)
       || jsonb_build_object('already_closed', true, 'business_date', v_date,
                             'closed_at', v_audit.closed_at, 'closed_by_name', v_audit.closed_by_name);
