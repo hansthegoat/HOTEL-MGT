@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { cn, formatCedis } from "@/lib/utils";
 import { friendlyError } from "@/lib/errors";
 import { getPaymentState, submitPaystackOtp, paymentError, type PaystackStart } from "@/lib/api/payments";
+import { ReceiptActions } from "@/features/receipts/ReceiptActions";
+import { DepositLinkMail } from "@/features/receipts/DepositLinkMail";
 import { WATCH_EVERY_MS, WATCH_FOR_MS, paymentLinkMessage, formatGhanaPhone, type StartState } from "@/lib/api/paystack-map";
 
 /** Draws a QR code for a link in the browser (nothing is sent anywhere). */
@@ -152,6 +154,7 @@ export function PaystackPayment({
         <p className="font-display text-[22px] font-bold text-[var(--verd)]">Paid</p>
         <p className="mt-1 text-[15px] text-muted-foreground">{formatCedis(start.amount)} from {guest} has arrived. The bill is updated.</p>
         {receipt && <p className="font-display num mt-4 rounded-xl bg-hover px-4 py-3 text-[26px] font-extrabold tracking-[0.02em]">{receipt}</p>}
+        {start.paymentId && <ReceiptActions paymentId={start.paymentId} className="mt-4 text-left" />}
         <Button size="lg" className="mt-5 w-full" onClick={onGiveUp}>Done</Button>
       </div>
     );
@@ -195,6 +198,7 @@ export function PaystackPayment({
           <CopyButton text={message} label="Copy message" done="Message copied" />
         </div>
         <p className="mt-3 rounded-xl bg-hover px-3 py-2.5 text-[14px] leading-snug text-muted-foreground">{message}</p>
+        {start.paymentId && <DepositLinkMail paymentId={start.paymentId} />}
         <p role="status" className="mt-4 flex items-center justify-center gap-2 text-[15px] font-semibold text-muted-foreground">
           <span className="size-2 animate-pulse rounded-full bg-[var(--verd)]" aria-hidden /> Waiting for payment…
         </p>

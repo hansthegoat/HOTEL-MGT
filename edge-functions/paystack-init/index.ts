@@ -201,6 +201,16 @@ Deno.serve(async (req) => {
       await failIt(reason);
       return fail(502, reason, "paystack_refused");
     }
+    // A deposit link is also emailed to the guest (send-receipt does the sending; phase4_guest_mail.sql). Best effort only:
+    // if email is not set up yet, staff still have the QR code and the link on screen.
+    if (purpose === "deposit") {
+      try {
+        const { error: mailError } = await admin.rpc("guest_mail_queue_deposit_link", { p_payment_id: s.payment_id, p_link: link });
+        if (mailError && mailError.code !== "PGRST202" && mailError.code !== "42883") console.error("deposit link email not queued", mailError.code);
+      } catch {
+        console.error("deposit link email not queued");
+      }
+    }
     return json(200, { ...out, status: "link", authorizationUrl: link });
   } catch (e) {
     console.error("paystack-init error", e instanceof Error ? e.name : "unknown");

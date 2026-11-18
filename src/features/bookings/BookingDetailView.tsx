@@ -148,6 +148,7 @@ export function BookingDetailView({
   editAction,
   checkInAction,
   paymentAction,
+  moneyExtra,
   onCancel,
   onNoShow,
   today = new Date(),
@@ -162,6 +163,8 @@ export function BookingDetailView({
   checkInAction?: ReactNode;
   /** Green "Take payment" (button + dialog), given only when money is owed and the booking is open. */
   paymentAction?: ReactNode;
+  /** Under the money figures: receipts and guest emails. */
+  moneyExtra?: ReactNode;
   onCancel: () => void;
   onNoShow: () => void;
   today?: Date;
@@ -263,6 +266,7 @@ export function BookingDetailView({
               ? "This booking is closed."
               : "The room is charged one night at a time, so \"Charged so far\" grows during the stay."}
           </p>
+          {moneyExtra}
         </Panel>
 
         {depositLine(deposit) && <DepositPanel reservationId={b.id} guest={b.guest} deposit={deposit} canSend={isFrontOffice} now={today} />}

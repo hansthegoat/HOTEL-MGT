@@ -14,6 +14,7 @@ import type { Role } from "@/lib/operations";
 import { cn, formatCedis } from "@/lib/utils";
 import { KIND_WORDS, canSend, readBack, whyCannotDecide, whyCannotRecordBank } from "./rules";
 import { RefundStatusPill } from "./RefundStatusPill";
+import { ReceiptActions } from "@/features/receipts/ReceiptActions";
 
 type Mode = "look" | "approve" | "reject" | "send" | "bank";
 
@@ -252,6 +253,7 @@ export function RefundDialog({
                   {!bankWhy && <p className="mt-2 text-[14px] text-muted-foreground">This guest paid by bank transfer, so Finance pays it back from the bank.</p>}
                 </div>
               )}
+              {r.status === "completed" && <ReceiptActions refundId={r.id} />}
               {r.status === "sent" && (
                 <p className="flex items-start gap-2 rounded-xl bg-hover px-4 py-3 text-[14.5px] font-semibold">
                   <Wallet className="mt-0.5 size-4.5 shrink-0 text-muted-foreground" aria-hidden />
