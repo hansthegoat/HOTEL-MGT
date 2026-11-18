@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import {
   verifyTwoStepCode,
   type TwoStepState,
 } from "@/lib/auth";
-import { landingFor } from "@/lib/operations";
+import { postSignInPath } from "./redirect";
 import { cn } from "@/lib/utils";
 import { AuthFrame, authInputCls } from "./AuthFrame";
 
@@ -22,6 +22,7 @@ type Setup = { factorId: string; qrCode: string; secret: string };
 /** Second sign-in step for Owner, Manager and Finance: a 6-digit code from a phone app. */
 export function TwoStepPage() {
   const navigate = useNavigate();
+  const { redirect } = useSearch({ strict: false }) as { redirect?: string };
   const [state, setState] = useState<TwoStepState | "loading">("loading");
   const [setup, setSetup] = useState<Setup | null>(null);
   const [code, setCode] = useState("");
@@ -36,7 +37,7 @@ export function TwoStepPage() {
       navigate({ to: "/login", replace: true });
       return;
     }
-    navigate({ to: landingFor(staff.role), replace: true });
+    navigate({ href: postSignInPath(redirect, staff), replace: true });
   };
 
   useEffect(() => {
@@ -61,6 +62,11 @@ export function TwoStepPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    await verify(code);
+  };
+
+  // Six digits typed or pasted: check straight away, no button press needed
+  const verify = async (code: string) => {
     if (code.length !== 6 || busy) return;
     setBusy(true);
     setError("");
@@ -76,6 +82,11 @@ export function TwoStepPage() {
       setBusy(false);
     }
   };
+
+  useEffect(() => {
+    if (code.length === 6 && state !== "loading") void verify(code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the sixth digit arrives
+  }, [code]);
 
   const cancel = async () => {
     await signOut();
@@ -99,13 +110,13 @@ export function TwoStepPage() {
         <input
           id="code"
           inputMode="numeric"
+          pattern="[0-9]*"
           autoComplete="one-time-code"
           autoFocus
-          maxLength={6}
           value={code}
           aria-invalid={!!error}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          className={cn(authInputCls, "num h-12 text-center text-[22px] tracking-[0.4em]")}
+          onChange={(e) => !busy && setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+          className={cn(authInputCls, "num text-center text-[22px] tracking-[0.4em] md:text-[22px]")}
         />
         {error && (
           <p role="alert" className="text-[12px] text-danger">

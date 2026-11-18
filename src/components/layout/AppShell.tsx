@@ -26,6 +26,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const mobile = bp === "mobile";
   return (
     <TooltipProvider delayDuration={300}>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-shell focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-white focus:ring-2 focus:ring-[#e7c27e]"
+      >
+        Skip to main content
+      </a>
       <RouteProgress />
       {/* Tablet and PC: navy sidebar + search bar. Phone: compact header + bottom tabs. */}
       <div className="flex min-h-dvh w-full">
@@ -36,7 +42,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           ) : (
             <PageBar onSearch={() => setCmdOpen(true)} />
           )}
-          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 pb-[calc(56px+env(safe-area-inset-bottom)+24px)] md:px-6 md:py-7 lg:px-8">
+          <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 pb-[calc(56px+env(safe-area-inset-bottom)+24px)] md:px-6 md:py-7 lg:px-8">
             {children}
           </main>
         </div>

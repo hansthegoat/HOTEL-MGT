@@ -44,23 +44,31 @@ export function buildReport(error: unknown): ErrorReport {
 }
 
 let started = false;
+let endpointInUse: string | undefined;
+let sent = 0;
+
+function send(error: unknown) {
+  if (!endpointInUse || sent >= MAX_REPORTS) return;
+  sent += 1;
+  try {
+    const body = JSON.stringify(buildReport(error));
+    if (typeof navigator.sendBeacon === "function" && navigator.sendBeacon(endpointInUse, new Blob([body], { type: "text/plain" }))) return;
+    void fetch(endpointInUse, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
+  } catch {
+    /* reporting must never throw */
+  }
+}
+
+/** Report an error caught by a React error boundary. Does nothing unless monitoring is on. */
+export function reportError(error: unknown) {
+  send(error);
+}
 
 /** Safe to call anywhere on the client; returns true only if reporting was switched on. */
 export function initMonitoring(endpoint = import.meta.env["VITE_ERROR_REPORT_URL"] as string | undefined): boolean {
   if (!endpoint || started || typeof window === "undefined") return false;
   started = true;
-  let sent = 0;
-  const send = (error: unknown) => {
-    if (sent >= MAX_REPORTS) return;
-    sent += 1;
-    try {
-      const body = JSON.stringify(buildReport(error));
-      if (typeof navigator.sendBeacon === "function" && navigator.sendBeacon(endpoint, new Blob([body], { type: "text/plain" }))) return;
-      void fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
-    } catch {
-      /* reporting must never throw */
-    }
-  };
+  endpointInUse = endpoint;
   window.addEventListener("error", (ev) => send(ev.error ?? ev.message));
   window.addEventListener("unhandledrejection", (ev) => send(ev.reason));
   return true;
@@ -69,4 +77,6 @@ export function initMonitoring(endpoint = import.meta.env["VITE_ERROR_REPORT_URL
 /** Test helper. */
 export function _resetMonitoringForTests() {
   started = false;
+  endpointInUse = undefined;
+  sent = 0;
 }

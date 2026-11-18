@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import type { Operations, OperationalUnit, CleaningTask, MaintenanceIssue } from "@/lib/operations";
-import { getIssues, updateIssue, unitStatusFromDb } from "@/lib/api/maintenance";
+import { getIssues, unitStatusFromDb } from "@/lib/api/maintenance";
 import { friendlyError } from "@/lib/errors";
 import { planSave, runStep } from "./save-plan";
+import { planIssueSteps, runIssueStep, unitsCoveredByIssueSteps } from "./issue-plan";
 
 export const operationsKey = ["operations"] as const;
 
@@ -109,17 +110,16 @@ export function useSave() {
     mutationFn: async ({ next, previous }: { next: Operations; previous: Operations | undefined }) => {
       if (!previous) return next;
 
-      // 1. Tasks and units: each edit becomes one database function call (see save-plan.ts).
-      //    Stops at the first failure so the screen can roll back and say why.
-      for (const step of planSave(next, previous)) await runStep(step);
-
-      // 2. (issues below)
-      // Diff & update issues (new issues are created via reportIssue(), not here)
-      for (const issue of next.issues) {
-        const oldIssue = previous.issues.find((i) => i.id === issue.id);
-        if (oldIssue && JSON.stringify(oldIssue) !== JSON.stringify(issue)) {
-          await updateIssue(issue);
-        }
+      // Every edit becomes one database function call (see save-plan.ts and issue-plan.ts); the
+      // browser never writes these tables directly. Issues go first: blocking or returning a unit
+      // to sale is done by the issue function itself, so the matching unit step is skipped.
+      // Stops at the first failure so the screen can roll back and say why.
+      const issueSteps = planIssueSteps(next, previous);
+      const covered = unitsCoveredByIssueSteps(issueSteps);
+      for (const step of issueSteps) await runIssueStep(step);
+      for (const step of planSave(next, previous)) {
+        if (step.op === "unit" && covered.has(step.unitId)) continue;
+        await runStep(step);
       }
 
       return next;

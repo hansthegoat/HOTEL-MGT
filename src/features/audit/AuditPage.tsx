@@ -1,17 +1,250 @@
-import { useState } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
-import { subDays, format } from 'date-fns';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { PageHeader } from '@/components/shared/PageHeader';
-import { Avatar } from '@/components/layout/UserMenu';
-import { DataTable, Section, OperationalPill } from '@/components/operations/Primitives';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
-import { ConfigQueryState, ConfigEmpty, AuditDiffTable, InfoNotice } from '@/components/settings/Primitives';
-import { formatDate } from '@/lib/utils';
-import { exportRows } from '@/features/finance/export';
-import { copyText } from '@/components/finance/Primitives';
-import { useConfiguration } from '@/features/settings/use-configuration';
-export const retentionNotice='Audit entries are immutable and retained for 7 years. Entries cannot be edited or deleted.';
-export function AuditPage(){const q=useConfiguration();const [from,setFrom]=useState(format(subDays(new Date(),7),'yyyy-MM-dd'));const [until,setUntil]=useState(format(new Date(),'yyyy-MM-dd'));const [actor,setActor]=useState('All');const [action,setAction]=useState('All');const [entity,setEntity]=useState('All');const [search,setSearch]=useState('');const [page,setPage]=useState(0);const rows=(q.data?.audit??[]).filter(e=>e.at.slice(0,10)>=from&&e.at.slice(0,10)<=until&&(actor==='All'||e.actorId===actor)&&(action==='All'||e.action===action)&&(entity==='All'||e.entity===entity)&&`${e.reference} ${e.summary} ${e.actor}`.toLowerCase().includes(search.toLowerCase())).sort((a,b)=>b.at.localeCompare(a.at));return <><PageHeader title="Audit log" subtitle={`${rows.length} visible events`} actions={<Button variant="ghost" onClick={()=>exportRows('audit-filtered',rows)}>Export CSV</Button>}/><InfoNotice>{retentionNotice} This log exists for compliance and investigation.</InfoNotice><div className="sticky top-0 z-10 mb-5 flex flex-wrap gap-3 bg-background py-2"><Input aria-label="Audit from" className="num w-40" type="date" value={from} onChange={e=>{setFrom(e.target.value);setPage(0);}}/><Input aria-label="Audit until" className="num w-40" type="date" value={until} onChange={e=>{setUntil(e.target.value);setPage(0);}}/>{[{label:'Actor',value:actor,set:setActor,options:[...new Map(q.data?.audit.map(e=>[e.actorId,e.actor])??[]).entries()]},{label:'Action',value:action,set:setAction,options:[...new Set(q.data?.audit.map(e=>e.action))].map(v=>[v,v])},{label:'Entity',value:entity,set:setEntity,options:[...new Set(q.data?.audit.map(e=>e.entity))].map(v=>[v,v])}].map(f=><select key={f.label} aria-label={`Audit ${f.label}`} value={f.value} onChange={e=>{f.set(e.target.value);setPage(0);}} className="h-10 rounded-md border border-border bg-card px-3"><option value="All">All {f.label.toLowerCase()}s</option>{f.options.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select>)}<Input aria-label="Search audit" className="max-w-xs" placeholder="Search reference, actor, description" value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}}/></div><ConfigQueryState loading={q.isPending} error={q.isError} retry={()=>q.refetch()} rows={10}>{!rows.length?<ConfigEmpty title="No audit events match" clear={()=>{setActor('All');setAction('All');setEntity('All');setSearch('');}}/>:<DataTable headers={['Timestamp','Actor','Action','Entity','Summary','Reason','']}>{rows.slice(page*50,(page+1)*50).map(e=><tr key={e.id}><td className="num">{format(new Date(e.at),'EEE, d MMM yyyy · HH:mm:ss')}</td><td><span className="flex items-center gap-2"><Avatar name={e.actor}/>{e.actor}</span></td><td><OperationalPill status={e.action}/></td><td>{e.entity} · {e.reference}</td><td className="max-w-64 truncate">{e.summary}</td><td className="max-w-48 truncate text-muted-foreground">{e.reason||'—'}</td><td><Button asChild variant="ghost"><Link to="/audit/$id" params={{id:e.id}}>View details</Link></Button></td></tr>)}</DataTable>}</ConfigQueryState><div className="mt-4 flex items-center justify-end gap-3"><Button variant="ghost" disabled={page===0} onClick={()=>setPage(p=>p-1)}>Previous</Button><span className="num text-xs">{page+1} / {Math.max(1,Math.ceil(rows.length/50))}</span><Button variant="ghost" disabled={(page+1)*50>=rows.length} onClick={()=>setPage(p=>p+1)}>Next</Button></div></>;}
-export function AuditDetailPage({id}:{id:string}){const q=useConfiguration();const navigate=useNavigate();const e=q.data?.audit.find(e=>e.id===id);return <><AuditPage/><Sheet open onOpenChange={o=>!o&&navigate({to:'/audit'})}><SheetContent className="w-full overflow-y-auto sm:max-w-[720px]"><SheetHeader><SheetTitle>{e?.action??'Audit detail'} · {e?.entity}</SheetTitle><SheetDescription>{retentionNotice}</SheetDescription></SheetHeader><ConfigQueryState loading={q.isPending} error={q.isError} retry={()=>q.refetch()}>{!e?<ConfigEmpty title="Audit entry not found or outside your access"/>:<><Section title="Timestamp"><p className="num">{format(new Date(e.at),'EEE, d MMM yyyy · HH:mm:ss')} · Africa/Accra</p><p className="num mt-2 text-xs">Business date: {formatDate(new Date(e.businessDate+'T12:00:00Z'))}</p></Section><Section title="Actor"><span className="flex items-center gap-2"><Avatar name={e.actor}/>{e.actor} · {e.role}</span><p className="num mt-3 text-xs">{e.actorId} · {e.ip} · {e.session}</p></Section><Section title="Entity"><p>{e.entity} · <span className="num">{e.reference}</span></p>{e.entity==='Rate'?<Button asChild variant="link"><Link to="/settings/rates">View current rate</Link></Button>:e.entity==='User'?<Button asChild variant="link"><Link to="/staff/$id" params={{id:e.reference}}>View current staff</Link></Button>:e.entity==='Payment'?<Button asChild variant="link"><Link to="/finance/payments/$id" params={{id:e.reference}}>View current payment</Link></Button>:null}</Section><Section title="Change summary"><AuditDiffTable before={e.before} after={e.after}/></Section>{e.reason&&<Section title="Reason"><p>{e.reason}</p></Section>}<Section title="Related events">{q.data?.audit.filter(other=>other.id!==id&&other.reference===e.reference).slice(0,5).map(other=><p key={other.id} className="mb-3"><Link to="/audit/$id" params={{id:other.id}} className="text-accent">{other.summary}</Link></p>)}</Section><footer className="border-t border-border pt-4"><p className="text-xs text-muted-foreground">This entry cannot be edited. Retained for 7 years.</p><Button variant="ghost" className="mt-3" onClick={()=>copyText(`${window.location.origin}/audit/${id}`)}>Copy link</Button><Button variant="ghost" onClick={()=>copyText(id)}>Copy entry ID</Button></footer></>}</ConfigQueryState></SheetContent></Sheet></>;}
+import { useState } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { format, formatDistanceToNow } from "date-fns";
+import { ArrowRight, Banknote, BedDouble, CalendarDays, ChevronRight, History, UserCog, type LucideIcon } from "lucide-react";
+import { PageTransition } from "@/components/motion/PageTransition";
+import { Panel } from "@/components/dashboard/Dashboard";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { ErrorAlert } from "@/components/shared/ErrorAlert";
+import { Skeleton } from "@/components/shared/Skeleton";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { getAuditPage, getAuditPeople, type AuditFilters, type AuditRange } from "@/lib/api/audit";
+import { cn } from "@/lib/utils";
+import { KIND_WORD, auditChanges, describeAudit, kindOfTable, type AuditFilterKind, type AuditKind, type AuditRow } from "./describe";
+
+const KIND_ICON: Record<AuditKind, LucideIcon> = {
+  money: Banknote,
+  bookings: CalendarDays,
+  rooms: BedDouble,
+  staff: UserCog,
+  other: History,
+};
+const KIND_TILE: Record<AuditKind, string> = {
+  money: "bg-[#e3f4ec] text-[var(--verd)]",
+  bookings: "bg-[#e7ecfc] text-[var(--guest)]",
+  rooms: "bg-[#fbf0dc] text-[var(--ochre-ink)]",
+  staff: "bg-[#efe9fa] text-[var(--sand)]",
+  other: "bg-hover text-muted-foreground",
+};
+const KINDS: { id: AuditFilterKind; label: string }[] = [
+  { id: "all", label: "Everything" },
+  { id: "money", label: "Money" },
+  { id: "bookings", label: "Bookings" },
+  { id: "rooms", label: "Rooms" },
+  { id: "staff", label: "Staff" },
+];
+const RANGES: { id: AuditRange; label: string }[] = [
+  { id: "today", label: "Today" },
+  { id: "7", label: "7 days" },
+  { id: "30", label: "30 days" },
+];
+
+export function AuditPage() {
+  const [filters, setFilters] = useState<AuditFilters>({ kind: "all", range: "7", personId: null });
+  const people = useQuery({ queryKey: ["audit-people"], queryFn: getAuditPeople, staleTime: 5 * 60_000 });
+  const q = useInfiniteQuery({
+    queryKey: ["audit", filters],
+    queryFn: ({ pageParam }) => getAuditPage(filters, pageParam),
+    initialPageParam: null as Awaited<ReturnType<typeof getAuditPage>>["next"],
+    getNextPageParam: (last) => last.next,
+  });
+  return (
+    <AuditView
+      rows={q.data?.pages.flatMap((p) => p.rows)}
+      loading={q.isPending}
+      error={q.isError}
+      retry={() => q.refetch()}
+      hasMore={Boolean(q.hasNextPage)}
+      loadingMore={q.isFetchingNextPage}
+      onMore={() => q.fetchNextPage()}
+      filters={filters}
+      onFilters={setFilters}
+      people={people.data ?? []}
+    />
+  );
+}
+
+const exact = (iso: string) => format(new Date(iso), "EEE d MMM yyyy, HH:mm");
+
+function RowsSkeleton() {
+  return (
+    <div className="grid gap-2.5" aria-hidden>
+      {Array.from({ length: 6 }).map((_, i) => (
+        <Skeleton key={i} className="h-[76px] w-full rounded-xl" />
+      ))}
+    </div>
+  );
+}
+
+/** The screen itself, fed with data so it can be previewed and tested. Nothing on it can change a record. */
+export function AuditView({
+  rows,
+  loading,
+  error,
+  retry,
+  hasMore,
+  loadingMore,
+  onMore,
+  filters,
+  onFilters,
+  people,
+  initialOpen = null,
+}: {
+  rows: AuditRow[] | undefined;
+  loading: boolean;
+  error: boolean;
+  retry: () => void;
+  hasMore: boolean;
+  loadingMore: boolean;
+  onMore: () => void;
+  filters: AuditFilters;
+  onFilters: (f: AuditFilters) => void;
+  people: { id: string; name: string }[];
+  initialOpen?: number | null;
+}) {
+  const [openId, setOpenId] = useState<number | null>(initialOpen);
+  const open = rows?.find((r) => r.id === openId) ?? null;
+
+  const chip = (active: boolean) =>
+    cn(
+      "inline-flex h-11 items-center rounded-full px-4 text-[15px] font-semibold ring-1 transition-[background-color,transform] duration-150 active:scale-[0.97]",
+      active ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground ring-border hover:bg-hover",
+    );
+
+  return (
+    <PageTransition>
+      <div className="grid gap-5 pb-10">
+        <div>
+          <h1 className="font-display text-[30px] leading-tight font-bold sm:text-[36px]">Audit log</h1>
+          <p className="mt-1 text-[16px] text-muted-foreground">Who did what, and when. This is a record only: nothing here can be changed.</p>
+        </div>
+
+        <Panel title="Filter" className="grid gap-4">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Kind of change">
+            {KINDS.map((k) => (
+              <button key={k.id} type="button" aria-pressed={filters.kind === k.id} onClick={() => onFilters({ ...filters, kind: k.id })} className={chip(filters.kind === k.id)}>
+                {k.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="How far back">
+            {RANGES.map((r) => (
+              <button key={r.id} type="button" aria-pressed={filters.range === r.id} onClick={() => onFilters({ ...filters, range: r.id })} className={chip(filters.range === r.id)}>
+                {r.label}
+              </button>
+            ))}
+            {people.length > 0 && (
+              <label className="ml-auto flex w-full items-center gap-2 text-[15px] sm:w-auto">
+                <span className="font-semibold">Who</span>
+                <select
+                  value={filters.personId ?? ""}
+                  onChange={(e) => onFilters({ ...filters, personId: e.target.value || null })}
+                  className="h-11 min-w-0 flex-1 rounded-lg bg-card px-3 text-[15px] ring-1 ring-border sm:flex-none"
+                >
+                  <option value="">Everyone</option>
+                  {people.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        </Panel>
+
+        {error ? (
+          <ErrorAlert message="Couldn't load the audit log." onRetry={retry} />
+        ) : loading || !rows ? (
+          <RowsSkeleton />
+        ) : rows.length === 0 ? (
+          <div className="rounded-2xl bg-card shadow-sm ring-1 ring-border">
+            <EmptyState icon={History} title="Nothing was recorded for these filters." />
+          </div>
+        ) : (
+          <>
+            <ul className="overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border">
+              {rows.map((r, i) => {
+                const kind = kindOfTable(r.table);
+                const Icon = KIND_ICON[kind];
+                return (
+                  <li key={r.id} className="content-reveal border-t border-border first:border-t-0" style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenId(r.id)}
+                      className="flex min-h-[72px] w-full items-center gap-3.5 px-4 py-3 text-left transition-colors duration-150 hover:bg-hover active:bg-hover"
+                    >
+                      <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", KIND_TILE[kind])}>
+                        <Icon className="size-5.5" strokeWidth={1.9} aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[16px] leading-snug font-semibold">{describeAudit(r)}</span>
+                        <span className="mt-0.5 block text-[13.5px] text-muted-foreground">
+                          {r.actorName ?? "The system"} ·{" "}
+                          <time dateTime={r.at} title={exact(r.at)}>
+                            {formatDistanceToNow(new Date(r.at), { addSuffix: true })}
+                          </time>
+                        </span>
+                      </span>
+                      <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {hasMore && (
+              <Button variant="outline" size="lg" className="justify-self-center" disabled={loadingMore} onClick={onMore}>
+                {loadingMore ? "Loading…" : "Load more"}
+              </Button>
+            )}
+          </>
+        )}
+      </div>
+
+      <Sheet open={open !== null} onOpenChange={(o) => !o && setOpenId(null)}>
+        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+          {open && <AuditDetail row={open} />}
+        </SheetContent>
+      </Sheet>
+    </PageTransition>
+  );
+}
+
+export function AuditDetail({ row }: { row: AuditRow }) {
+  const changes = auditChanges(row);
+  const heading = row.action === "update" ? "What changed" : row.action === "insert" ? "What was recorded" : "What was removed";
+  return (
+    <>
+      <SheetHeader className="text-left">
+        <SheetTitle className="font-display text-[22px] leading-snug font-bold">{describeAudit(row)}</SheetTitle>
+        <SheetDescription className="text-[15px]">
+          {row.actorName ?? "The system"} · {exact(row.at)}
+        </SheetDescription>
+      </SheetHeader>
+      <h3 className="mt-6 mb-2 font-display text-[17px] font-bold">{heading}</h3>
+      {changes.length === 0 ? (
+        <p className="text-[15px] text-muted-foreground">No details were recorded for this one.</p>
+      ) : (
+        <dl className="grid gap-2.5">
+          {changes.map((c) => (
+            <div key={c.label} className="rounded-xl p-3.5 ring-1 ring-border">
+              <dt className="text-[13.5px] font-semibold text-muted-foreground">{c.label}</dt>
+              <dd className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px]">
+                {c.before !== null && c.after !== null ? (
+                  <>
+                    <span className="text-muted-foreground line-through decoration-1">{c.before}</span>
+                    <ArrowRight className="size-4 text-muted-foreground" aria-label="changed to" />
+                    <b className="font-semibold">{c.after}</b>
+                  </>
+                ) : (
+                  <b className="font-semibold">{c.after ?? c.before}</b>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </>
+  );
+}

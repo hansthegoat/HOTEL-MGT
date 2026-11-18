@@ -15,7 +15,8 @@ export async function getUnits(): Promise<Unit[]> {
 
   if (error) throw error;
 
-  return (data || []).map((u) => ({
+  // Rooms taken out of use are never offered for booking
+  return (data || []).filter((u) => (u as { active?: boolean | null }).active !== false).map((u) => ({
     id: String(u.id),
     name: u.name ?? "Unknown Unit",
     type: u.type ?? "",

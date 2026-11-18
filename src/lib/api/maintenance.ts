@@ -1,4 +1,5 @@
 import { supabase } from "../supabase";
+import { callRpc } from "./rpc";
 import {
   issueStatuses,
   priorities,
@@ -93,23 +94,43 @@ export async function reportIssue(input: IssueInput): Promise<MaintenanceIssue> 
   return toIssue(data as IssueRow);
 }
 
-/** Persists the editable fields of an existing issue. */
-export async function updateIssue(issue: MaintenanceIssue) {
-  const { error } = await supabase
-    .from("maintenance_issues")
-    .update({
-      status: toDb(issue.status),
-      priority: toDb(issue.priority),
-      category: issue.category,
-      blocking: issue.blocking,
-      description: issue.description,
-      assignee_name: issue.assignee ?? null,
-      resolution: issue.resolution ?? null,
-      resolved_at: issue.resolved ?? null,
-      notes: issue.notes,
-      photos: issue.photos,
-      activity: issue.activity,
-    })
-    .eq("id", issue.id);
-  if (error) throw error;
+/**
+ * Issue changes go through database functions only (docs/database/phase3_lockdown.sql): the server
+ * checks the role, stamps author and time, and appends the history. The browser never writes the
+ * maintenance_issues table directly.
+ */
+export interface IssueResult {
+  issue_id: string;
+  status: string;
+  changed: boolean;
 }
+const issueRpc = (fn: string, args: Record<string, unknown>) => callRpc<IssueResult>(fn, args);
+
+/** assignee undefined = unassign (managers only). */
+export const assignIssue = (id: string, assignee?: string) =>
+  issueRpc("mi_assign", { p_id: id, p_assignee_name: assignee ?? null });
+export const startIssue = (id: string) => issueRpc("mi_start", { p_id: id });
+/** The note (10+ characters) is the resolution text; the photo is an optional "after" picture. */
+export const resolveIssue = (id: string, note: string, photo?: Photo) =>
+  issueRpc("mi_resolve", { p_id: id, p_note: note, p_photo: photo ?? null });
+export const reopenIssue = (id: string, reason?: string) =>
+  issueRpc("mi_reopen", { p_id: id, p_reason: reason ?? null });
+export const addIssueNote = (id: string, text: string) =>
+  issueRpc("mi_add_note", { p_id: id, p_text: text });
+/** Fields left out stay as they are. */
+export const updateIssueDetails = (
+  id: string,
+  patch: { priority?: Priority; category?: string; description?: string },
+) =>
+  issueRpc("mi_update", {
+    p_id: id,
+    p_priority: patch.priority ? toDb(patch.priority) : null,
+    p_category: patch.category ?? null,
+    p_description: patch.description ?? null,
+  });
+export const cancelIssue = (id: string, reason: string) =>
+  issueRpc("mi_cancel", { p_id: id, p_reason: reason });
+export const blockIssueUnit = (id: string, reason: string) =>
+  issueRpc("mi_block_unit", { p_id: id, p_reason: reason });
+export const unblockIssueUnit = (id: string, reason?: string) =>
+  issueRpc("mi_unblock_unit", { p_id: id, p_reason: reason ?? null });

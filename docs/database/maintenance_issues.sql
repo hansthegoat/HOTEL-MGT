@@ -1,5 +1,5 @@
 -- Maintenance issues for Megalos Charis Inn HMS
--- Run once in the Supabase SQL editor (or ask Lovable to apply it if Lovable manages this database).
+-- Run once in the Supabase SQL editor.
 -- Safe to re-run: every statement is idempotent.
 --
 -- Assumes existing tables: properties(id), units(id, property_id, status), staff(id = auth user id, full_name, role).

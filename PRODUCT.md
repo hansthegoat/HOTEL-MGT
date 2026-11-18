@@ -10,7 +10,7 @@ Responsive web app. Staff use it on a front-desk PC or laptop, a shared front-de
 
 ## Users
 
-- **Reception**: checks guests in and out, takes walk-ins, takes payments (MoMo, card, cash), often with a guest waiting at the desk. Works on the front-desk PC or tablet.
+- **Reception**: checks guests in and out, takes walk-ins, takes payments (MoMo and card through Paystack; the inn is cashless), often with a guest waiting at the desk. Works on the front-desk PC or tablet.
 - **Housekeeping**: cleans rooms, ticks checklists, reports faults with a photo. Works on their own Android phone while moving between rooms.
 - **Maintenance**: fixes faults and closes jobs with a photo, on a phone.
 - **Manager**: runs the day, approves discounts and refunds, assigns work, reviews the night audit.
@@ -32,25 +32,27 @@ A system built for a small Ghanaian short-stay inn run by a small team: simple e
 
 - Under 15 rooms and apartments: every unit can be shown at once.
 - Walk-ins and short stays are a core business, not an exception.
-- Payments: mobile money (MTN, Telecel, AirtelTigo) and cards through Paystack (planned), plus cash handled in shifts with a blind count; bank transfer for companies.
+- Payments: **cashless**. Mobile money (MTN, Telecel, AirtelTigo) and cards through Paystack (account being set up); a guest who only has cash pays by MoMo. Bank transfer for companies, recorded by Finance against the bank statement and confirmed by a second person. No cash drawer, no cash handling.
 - Currency GHS. Ghana tax setup (VAT and levies) still to be confirmed with the accountant.
 - Night audit closes each business day.
 - Connectivity on staff phones can be unreliable.
 
 ## Capabilities and Constraints
 
-- Stack: TanStack Start + React + Tailwind v4 + shadcn on Supabase (auth, Postgres with row-level security, Edge Functions), deployed on Vercel. Repo also syncs with Lovable.
+- Stack: TanStack Start + React + Tailwind v4 + shadcn on Supabase (auth, Postgres with row-level security, Edge Functions), deployed on Vercel.
 - Built: real sign-in, roles (several per person), two-step sign-in for owner/manager/finance, staff invites and removal, permanent audit log, check-in/checkout and payment confirmation as atomic server functions, checkout with a recorded reason for any balance owed, maintenance issues.
 - Rules enforced on the server, not just hidden in the UI: no deletes, money changes only through server functions, read-back before money moves.
 - English only at launch.
-- Undecided: legal business details for invoices (TIN, VAT registration), deposit percentage and hold time, owner approval limits, cash-difference alert threshold, channel managers (Booking.com/Airbnb later).
+- Deposits (owner, 2026-11-18): advance bookings pay the first night as a deposit through a Paystack link; the booking is held for 24 hours waiting for it, then released. Walk-ins pay on arrival, no deposit. Cancelled 48 hours or more before arrival: deposit refunded; later, or a no-show: deposit kept. Refunds need a second person's approval.
+- Night audit runs by itself at 03:00 (database scheduler); a manager can still run it early. Staff are signed out after 15 minutes with no activity. A room blocked for repairs goes back on sale only when a manager or owner other than the person who fixed it approves.
+- Undecided: legal business details for invoices (TIN, VAT registration), owner approval limits, channel managers (Booking.com/Airbnb later).
 
 ## Brand Commitments
 
 - Name: **Megalos Charis Inn** (abbreviation MCI). Descriptor: "Apartment and rooms for short stay and walk-ins".
 - Tagline: "Stay Relaxed. Feel at Home."
 - Logo (binding, unchanged): maroon seal (#8B1E2D) with a cream two-building mark and "MCI", redrawn as vector in src/components/shared/Wordmark.tsx and public/favicon.svg.
-- Colours and fonts in the app: free (owner, 2026-11-17). Maroon appears only in the logo. The staff app follows the "Breeze block" direction (Accra tropical modernism: verdigris, limestone, sun-ochre; Archivo); the brand board's palette and Playfair/Montserrat no longer bind the app.
+- App look (owner, 2026-11-17): the familiar hotel dashboard in navy and gold, from the owner's reference image (navy sidebar with the logo, welcome banner, number cards, room-status ring, pastel quick actions). Archivo. Maroon appears only in the logo; the brand board's palette and fonts no longer bind the app.
 - Contact numbers on the brand board: 0543471797 / 0506737743 / 0302462311.
 - Domain: megaloscharisinn.com; email sent from mail.megaloscharisinn.com.
 

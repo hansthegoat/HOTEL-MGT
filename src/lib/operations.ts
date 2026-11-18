@@ -132,27 +132,22 @@ export function landingFor(role: Role) {
       : "/";
 }
 /**
- * Skeleton screens on mock data. Unreachable until rebuilt on Supabase; remove a prefix only
+ * Placeholder screens ("not built yet"). Unreachable from the menu until built on Supabase; remove a prefix only
  * when its screen is real. A trailing slash means "strictly beneath" (so /staff/ hides
  * /staff/:id but not /staff itself); otherwise the path itself and everything under it.
  */
 export const NOT_YET_BUILT = [
   "/finance", // dashboard only; real children are listed in REAL_PATHS
-  "/finance/payment-requests",
   "/finance/outstanding",
   "/finance/reconciliation",
   "/finance/exceptions",
-  "/finance/refunds",
   "/finance/invoices",
   "/finance/credit-notes",
   "/settings",
   "/staff/",
-  "/audit",
-  "/reports",
-  "/control-centre",
 ] as const;
 /** Real screens that sit under a NOT_YET_BUILT prefix. */
-const REAL_PATHS = ["/finance/payments", "/staff/invite"] as const;
+const REAL_PATHS = ["/finance/payments", "/finance/refunds", "/staff/invite"] as const;
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 export function isNotYetBuilt(path: string) {
   if (REAL_PATHS.some((p) => under(path, p))) return false;
@@ -168,6 +163,11 @@ export function canVisit(role: Role, path: string) {
   if (path.startsWith("/staff"))
     return ["Owner", "Manager", "Finance/Admin"].includes(role);
   if (path === "/access-denied") return true;
+  // The owner's exceptions list and the audit log: people who oversee the money and the team.
+  if (path === "/attention" || path === "/audit" || path.startsWith("/audit/"))
+    return ["Owner", "Manager", "Finance/Admin"].includes(role);
+  // Adding and editing rooms: owner and manager only (the server enforces the same rule)
+  if (path === "/units/new" || path === "/units/quick-add" || /^\/units\/[^/]+\/edit$/.test(path)) return isManager(role);
   if (role === "Finance/Admin") return true;
   if (role === "Reception")
     return (
@@ -190,6 +190,16 @@ export function canVisit(role: Role, path: string) {
 /** True when ANY of the person's roles may open the path (people can hold several roles). */
 export function canVisitAny(roles: readonly Role[], path: string) {
   return roles.some((role) => canVisit(role, path));
+}
+/**
+ * Whether room rates may be shown on screen. Owner, Manager, Reception and Finance/Admin see them;
+ * Housekeeping and Maintenance do not.
+ *
+ * This is a SCREEN rule only. The database still lets any signed-in staff member read units.rate.
+ * Hiding the column from the database would be a separate, column-level change.
+ */
+export function canSeeRates(roles: readonly Role[]) {
+  return roles.some((role) => role === "Owner" || role === "Manager" || role === "Reception" || role === "Finance/Admin");
 }
 export function visibleUnits(data: Operations, role: Role, name: string) {
   return role === "Housekeeping"

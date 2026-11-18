@@ -75,3 +75,12 @@ export function recordUnitKeys(unitId: string, keys: number, keyGuest?: string, 
     p_lost_key: lostKey ?? null,
   });
 }
+
+/** Managers only: floor and capacity. (Status, keys and blocks have their own functions.) */
+export function setUnitDetails(unitId: string, floor: number, capacity: number) {
+  return callRpc<{ unit_id: string; changed: boolean }>("set_unit_details", {
+    p_unit_id: unitId,
+    p_floor: floor,
+    p_capacity: capacity,
+  });
+}

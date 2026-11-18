@@ -14,6 +14,7 @@ import {
 import { useSingleFlight } from "@/hooks/use-single-flight";
 import { friendlyError } from "@/lib/errors";
 import { useOnline, OFFLINE_REASON } from "@/hooks/use-online";
+import { TakePaymentDialog } from "@/features/payments/TakePaymentDialog";
 import { CheckoutBalanceDialog } from "./CheckoutBalanceDialog";
 
 export type Reservation = Awaited<ReturnType<typeof getReservations>>[number];
@@ -57,6 +58,7 @@ export function CheckOutButton({
   const once = useSingleFlight();
   // Amount owed while the reason dialog is open; null when closed
   const [owedPrompt, setOwedPrompt] = useState<number | null>(null);
+  const [paying, setPaying] = useState(false);
   const m = useMutation({
     mutationFn: (balance?: { reason: BalanceReason; note?: string }) => checkoutReservation(r.id, balance),
     onSuccess: (result) => {
@@ -94,13 +96,24 @@ export function CheckOutButton({
         <TextSwap>{!online ? OFFLINE_REASON : m.isPending ? "Checking out…" : "Check out"}</TextSwap>
       </Button>
       <CheckoutBalanceDialog
-        open={owedPrompt !== null}
+        open={owedPrompt !== null && !paying}
         guest={r.guest}
+        room={r.unitName}
         owed={owedPrompt ?? 0}
         pending={m.isPending}
         offline={!online}
         onCancel={() => setOwedPrompt(null)}
+        onTakePayment={() => setPaying(true)}
         onConfirm={(reason, note) => once((done) => m.mutate({ reason, note }, { onSettled: done }))}
+      />
+      <TakePaymentDialog
+        open={paying}
+        reservationId={r.id}
+        guest={r.guest}
+        phone={r.guestPhone}
+        room={r.unitName}
+        owed={owedPrompt ?? r.balance}
+        onClose={() => setPaying(false)}
       />
     </>
   );

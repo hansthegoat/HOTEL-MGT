@@ -1,6 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ReservationsListPage } from "@/features/finance/ReservationPage";
+import { FILTERS, type BookingFilter } from "@/features/bookings/status";
 export const Route = createFileRoute("/_shell/reservations/")({
+  validateSearch: (s: Record<string, unknown>): { filter?: BookingFilter } => {
+    const f = FILTERS.find((x) => x.id === s["filter"]);
+    return f ? { filter: f.id } : {};
+  },
   head: () => ({
     meta: [
       { title: "Reservations and folios — Megalos Charis Inn" },

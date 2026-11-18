@@ -1,105 +1,37 @@
-# Megalos Charis Inn — Hotel & Serviced Apartment Management
+# Megalos Charis Inn staff app
 
-Phase 1: design system, mock sign-in, app frame, Overview, Front Desk, Calendar.
-Property name is configurable with `VITE_PROPERTY_NAME` (default "Megalos Charis Inn").
+Back-office app for Megalos Charis Inn, a small serviced-apartment hotel in Ghana. Staff use it for bookings, the front desk, housekeeping, maintenance, payments (cashless: MoMo and card through Paystack, bank transfer for companies). What it should do is in `PRODUCT.md`; how it should look is in `DESIGN.md`.
 
-## Design system
-- **Color** (`src/styles.css`): warm off-white/ink, one accent (deep brass). Semantic success (forest), warning (amber), danger (brick), info (slate). Dark mode has its own designed values. No purple/indigo, no gradients.
-- **Status pills**: tone at 10% bg, 100% text, 20% 1px border (`components/shared/StatusPill.tsx`).
-- **Type**: Instrument Serif for titles (28–40px, -0.02em), Geist for UI (13–14px), Geist Mono + tabular-nums via `num` utility for every number. `label-caps` = 12px uppercase 0.06em muted.
-- **Formats**: `formatCurrency` → "GHS 1,250.00", `formatDate` → "Tue, 10 Nov 2026".
-- **Radii**: 6 buttons, 8 cards, 10 modals, 12 large surfaces. **Shadows**: only `shadow-sm` and `shadow-md`.
-- **Motion** (`src/lib/motion.ts`): snappy / smooth / gentle springs. Buttons scale 0.98 on tap only. Tab indicators and the active nav bar use `layoutId`. `MotionConfig reducedMotion="user"` + CSS media query honor reduced motion.
-- **Loading**: wordmark splash (≤1400ms), 2px accent route bar, skeletons (`skeleton` utility, 2.5s pulse). No spinners; pending buttons use text.
-- **Focus**: brass ring on keyboard focus only (`:focus-visible`).
+## Stack
 
-## Units, Housekeeping and Maintenance
-Nine operational URLs now provide units board/grid/table, unit detail, read-only unit types, housekeeping board/list, My Tasks, task detail, maintenance board/table, report issue, and issue detail.
+TanStack Start (React 19, TanStack Router and Query), Tailwind CSS v4, shadcn/ui, Supabase (auth, Postgres with row-level security, edge functions). Deployed on Vercel.
 
-### Shared design system
-Existing Button, PageHeader, EmptyState, Skeleton, ErrorAlert, reservation StatusPill, Avatar, Sheet, Dialog, tooltip, date/currency utilities and springs are reused. New shared operational primitives are UnitStatusPill, PriorityPill, ConfirmDialog, DataTable, Checklist, Timer, PhotoUploader, TaskCard, AssignDialog and OperationalBoard. Phase 1 did not contain ConfirmDialog, DataTable or PriceBreakdown; the first two are added, and no unnecessary price component is duplicated.
+## Run it
 
-### Verification and non-negotiables
-- Verified in Chromium: Units table contains all 11 units; Board/Grid/Table switching; issue creation with blocking produces an Out of Service unit; cleaner screen fits 375px without horizontal overflow; checklist changes; restricted Front Desk URL redirects housekeeping to My Tasks; no runtime exceptions during these checks.
-- Tested: 11-unit/7-task/3-issue seed, six-item checklist with initial 3/6 completion, report validation, blocking inventory impact, exact return-to-service phrase and reason, manager-only unblocking, assigned-unit filtering, cleaner financial-page exclusions, and save-failure retention.
-- Implemented: dnd-kit pointer/keyboard boards; reduced-motion status-select fallback; 44px checklist/phone actions; shared visibility-aware task clock; compressed JPG/PNG previews with square reserved space; destructive-action confirmations; optimistic query updates with rollback; four-second undo toasts; five-second nav polling; semantic tokens only; no new fonts, colors, emojis, gradients or spinners.
-- Skeleton, empty, error and populated patterns are present, but exact layout-shift parity for every board/form/history is not fully verified. Housekeeping skeleton currently uses the generic four-column pattern, not the requested five-column layout.
-- Remaining verification: actual drag-drop gestures, keyboard dragging, reduced-motion rendering, photo-camera flow, offline reconnection, undo/error UI recovery, and cross-navigation calendar block readback.
+```
+npm install
+cp .env.example .env.local   # then fill in the values
+npm run dev
+```
 
-### Important limitations
-This phase remains mock-only: client-side personas and guards are not security boundaries. Use `hms_mock_role` only for local testing (Manager, Owner, Housekeeping, Maintenance); Phase 7 must enforce server authorization. Data and offline queues are held in memory and do not survive reload; there is no durable offline sync or real manager notification. Existing reservations remain Phase 0 mock data and are not fully reconciled with operational occupancy. Counts derive from the supplied 11-unit/7-task/3-issue seeds, rather than contradictory example headers. Unit-type reference rows preserve the requested 5/3/3 counts although physical inventory categories total 6/3/2. Housekeeper issue reporting returns to the related task instead of allowing access to the general maintenance detail page. Embedded task detail opens its own clock while its parent is mounted; consolidation into one clock context remains necessary to strictly satisfy the single-clock-per-page requirement. Notes have author/date but no per-save edit history. House-use end dates, per-reservation transfers and real inspection/notification integration remain future work.
+Environment variables (see `.env.example`):
 
-### Files
-Created: `src/lib/operations.ts`, `src/features/operations/{use-operations,UnitsPage,UnitDetailPage,UnitTypesPage,HousekeepingPage,MyTasksPage,TaskDetailPage,MaintenancePage,ReportIssuePage,IssueDetailPage}`, `src/components/operations/{Primitives,PhotoUploader,OperationalBoard,TaskCard}`, nine operational route files, explicit placeholder routes for existing sections, `src/test/operations.test.ts`, `roadmap.md`.
-Modified: mock data, mock staff helper, shell guard, login, sidebar/nav/mobile nav/command menu/user menu, calendar blocking display, Spinner compatibility slot, dependencies, AGENTS and this README. The generated route tree updates automatically.
+- `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`: the Supabase project the app talks to.
+- `VITE_ERROR_REPORT_URL` (optional): where scrubbed error reports are sent. Monitoring is off when unset.
+- `VITE_APP_VERSION` (optional): label attached to error reports.
 
-## Finance and Payments — mock phase
-All 16 requested Finance URLs are present. Dashboard, payments, requests, refunds, outstanding, reconciliation, exceptions, invoices and credit notes reuse the established shell and design system. Totals derive from the supplied transactions and existing reservation folios rather than inconsistent example KPI totals. Business dates are relative to today.
+## Tests and checks
 
-### Hostile audit
-1. **Manual request amount:** `NewRequestPage` displays a locked AmountDisplay, not an input. `createRequest` accepts no amount and recomputes from the folio. A forged amount of GHS 1 still produces the GHS 1,152 balance in the test.
-2. **Different refund destination:** `NewRefundPage` shows MaskedAccount with Lock, no destination control. `requestRefund` binds beneficiary and provider reference to the payment even when forged extra fields are supplied. Owner-only unsupported-provider exceptions require evidence, reason, responsibility checkbox and exact `REFUND EXCEPTION`; they remain pending independent finance review.
-3. **Paid without webhook:** no Mark paid or Record payment action exists. Isolated DEV gateway outcomes wait 3 seconds before the mock service verifies reference, amount and currency, then posts and appends the seven-event trail. Browser readback verified the signature event and confirmed payment. These are synthetic events, not real signed webhooks.
-4. **Edit after confirmation:** paid reservation Edit is disabled with the requested tooltip; `updateReservation` rejects total, dates and unit changes. The browser confirmed Edit was disabled on the paid Akosua reservation. No posted amount editor exists.
-5. **Close with variance:** `ReconciliationPage` disables close for variance or unmatched transactions; `closeDay` independently rejects both. Closing requires exact `close business day`. Browser verified unmatched-day close stayed disabled; unit test injected GHS 1 variance and proved the day remained open.
+```
+npx vitest run
+npx tsc --noEmit
+npx vite build --mode development
+```
 
-### Non-negotiable checklist
-- Verified: no Mark paid action; read-only request amount; source-bound locked refund destination; source-confirmation checkbox; owner exception phrase; DEV simulation; 3-second mock webhook; typed close phrase; full completed-payment timeline; GHS and mono/tabular amounts; copy references with 1.2-second Copied toast; negative green refunds; visible immutable invoice sequence; unmatched-first reconciliation and disabled close; restricted Finance routes and navigation.
-- Implemented: invoice/credit/receipt print containers with A4 print CSS and light-paper/ink semantics in dark mode; skeleton, error, unfiltered/filtered empty and populated patterns for Finance lists; status pills; existing fonts/colors; no spinners/emojis/gradients; no timeline pulse or status pop, so reduced motion has no financial animation to suppress.
-- Tests: 19 passing across Finance, operations and routing. Browser verified a gateway payment and GHS 400 source refund through final UI readback, paid term lock, unmatched close lock, Access Denied for housekeeping, and 375px request form with no page overflow. No runtime errors in that flow.
-- Not fully verified: exact skeleton layout parity on every form, all filter combinations, multi-page printing, every historical day and provider-import branch. Print PDF remains browser Print / Save as PDF, not a generated download.
+## Database
 
-### Boundaries and remaining scope
-This is intentionally **mock-only**, not safe for production money: in-memory state resets on reload, role personas are client-side, gateway signatures are synthetic, email is a preview/mock send, provider CSV import only simulates a review summary. Phase 7 must implement durable server ledger, authorization, real signed webhooks, idempotency and provider-refund integrations. Approval records exist, but approval queue execution is Phase 4. Owner adjustment currently requests review without changing posted terms. Reception ownership is explicitly mocked by Direct/Walk-in source until real assignment exists. Exception review supports investigation and verified provider recheck, not fabricated HMS payment entries. Provider failures remain retryable requests. No real guest profiles, MFA beneficiary reveal, snooze/assignment notifications or automatic invoice-at-checkout integration were added. Invoice charges are summarized in one aggregate accommodation row; actual folio line items and current Ghana tax validation remain necessary. Property address/TIN/VAT registration are deliberately not fabricated and show Not configured; provide real settings before legal invoice use.
+Schema changes live as SQL scripts in `docs/database/`. They are applied by hand, after the owner approves, and tested first in a dry run that is rolled back. Edge function sources are in `edge-functions/`.
 
-### Finance files
-Created: `src/lib/finance.ts`; `src/features/finance/{FinanceLayout,DashboardPage,PaymentsPage,PaymentDetailPage,RequestsPage,RefundsPage,OutstandingPage,ReconciliationPage,ExceptionsPage,InvoicesPage,ReservationPage,use-finance,export}.tsx/ts`; `src/components/finance/{Primitives,InvoiceLayout}.tsx`; 16 Finance leaf routes; reservation index/detail and Access Denied routes; `src/test/finance.test.ts`.
-Modified: finance/reservation parent layouts, shell guard, mock data/API, auth/roles/nav, calendar and front-desk payment/reservation links, Overview pending state, shared ConfirmDialog, print styles, dependencies (QR library), AGENTS, roadmap and README. Route tree regenerated automatically.
-Shared with earlier phases: Button, PageHeader, Skeleton, EmptyState, ErrorAlert, Avatar, Sheet, Dialog, Tooltip, ConfirmDialog, DataTable, Section, Field, Segments, OpsMenu, date/currency utilities and the app frame. New Finance shared primitives: PaymentStatusPill, AmountDisplay, PaymentTimeline, MaskedAccount, ApprovalBadge, CopyReference, InvoiceLayout and ReconciliationRow.
+## Deploy
 
-
-## Settings, Staff & Access and Audit — configuration mock phase
-
-### Delivered
-- Searchable 12-card Settings hub and all requested subpages, plus Security. Structured per-section save forms; effective dates on financial settings; nightly/weekly/monthly rate editor, proration previews, immutable rate history; four tax lines with accountant confirmation and password gate; structured cancellation range editor with live refund preview; numeric refund/discount/escalation controls; enforced reopen policy; cash-disabled provider references.
-- Staff list, invite, detail Profile/Sessions/Permissions/Audit tabs, self-action protection, typed suspension with reason, session removal, role list and grouped permission editor/compare matrix. Financial and audit actions unavailable by design stay locked. Permission saves create one audit event per changed capability and remove affected mock sessions.
-- Scoped audit filters, 50-row pagination, filtered CSV export, URL-addressable detail, before/after comparisons, copy links, seven-year retention notice, no edit/delete command. Refund approval routing now consumes effective-dated thresholds; existing invoice tax calculation is intentionally unchanged to avoid rewriting historical charges.
-
-### Hostile configuration checks
-1. Free-text cancellation: `RangeTierTable` contains only numeric day bounds/refund percentages; `saveTiers` rejects free text and gaps/overlaps. Passed unit test.
-2. Past rate: `RateSheet` creates a new version with today-or-future date; history is read-only; `saveRate` rejects backdating. Passed unit test; Chromium saved GHS 490 and read it back.
-3. Tax without reauth: `TaxesPage` shows `ReauthDialog` before exposing the editor; `saveSection` also requires a short-lived mock proof. Passed unit test and Chromium gate check.
-4. Manager refund above owner threshold: owner-above display derives from manager limit, so cannot disagree; manager limit above dual threshold is rejected by validation. Passed unit test.
-5. Reception approve refund: `PermissionCheckbox` locks the capability as unavailable by design; `savePermissions` rejects granting it. Passed unit test.
-6. Audit editing/deletion: no UI actions or adapter commands exist; scoped reads are detached copies. Passed copy-isolation unit test.
-7. Owner invitation: invite options omit Owner; `inviteStaff` rejects a forged Owner value. Passed unit test.
-8. Owner self-suspension: detail actions are absent/disabled for self; `staffCommand` rejects self-suspension and self-access mutation. Passed unit test.
-
-### Checklist status and verification
-Implemented: hub grid; breadcrumbs/back links; independent save footers with last editor on editable section forms; dated tiers/rates/taxes/thresholds; GHS/tabular numbers; four-line computed tax; tax password gate; structured cancellation slider; numeric approval controls; configurable close and auto-run references; locked reopen rules; cash exclusion; staff skeleton/empty/filter/populated patterns; reason plus typed suspension; sessions; explicit MFA warning pills; grouped permission controls; unavailable capabilities; sensitive red warning; typed permission save; mock session invalidation; audit filters/diffs/retention/immutability; per-command audit event plus toast; role-filtered reads; beforeunload warning on shared setting/rate/profile/permission/invite forms; no new design tokens, fonts, spinners, gradients or emojis. Three failed reauth attempts lock for exactly 30 seconds (unit tested). Reduced-motion uses the existing app motion policy, while slider changes remain immediate.
-Verified: 31 tests across configuration, finance, operations and routing. Chromium owner sign-in, rate save/readback, new rate audit entry via client navigation, password gate before tax edit, audit desktop rendering, and settings at 375px without horizontal overflow.
-Not fully verified: every form and empty/error state, exact skeleton layout parity, every role through browser navigation, full suspension and role-save dialog sequence, photo/logo upload, PDF export, every cross-module rule, and the requested five-second role sign-out countdown.
-
-### Explicit limitations
-This phase follows the existing mock architecture; no Cloud backend was enabled. Data resets on hard reload; mock password verification works only within the current sign-in page session and never stores the password in browser storage. Reauthentication, permissions, session removal and seven-year retention are UI/mock behaviours, NOT security guarantees. Production requires Phase 7 server authorization, durable versioned configuration/append-only audit storage and real MFA/session revocation. Real staff invitations/notifications, automatic night audit, media uploads, provider configuration are not connected. Property address, phone and legal identifiers are deliberately blank. Provider status is not fabricated as live/healthy. Notifications and payment methods are read-only references. Rate repricing is omitted to preserve confirmed-payment locks. Custom-role identity editing, full operational inventory synchronization, booking-time policy snapshots, automated approval escalation and tax posting snapshots remain unimplemented. Existing operational rate/age/discount consumers are not all connected to configuration.
-
-### Files and shared components
-Created: `src/lib/configuration.ts`; `src/components/settings/Primitives.tsx`; `src/features/settings/{use-configuration,SettingsHub,ConfigurationForm,SettingsSections,RatesPage,TaxesPage,PoliciesPage,InventorySettings}`; `src/features/staff/{StaffPage,StaffDetailPage,InvitePage,RolesPage}`; `src/features/audit/AuditPage.tsx`; 20 new settings/staff/audit route files; `src/test/configuration.test.ts`.
-Modified: settings parent, auth/login, role guards, nav/user menu, finance refund routing/payment audit link, shared ConfirmDialog optional prop, AGENTS, roadmap, README; route tree regenerated automatically.
-Reused: Button, Input, Textarea, PageHeader, Avatar, Sheet, Dialog, ConfirmDialog, DataTable, Section, Field, Segments, OperationalPill, Skeleton, EmptyState, ErrorAlert, currency/date helpers, existing CSS/motion tokens. New shared settings primitives: SettingsCard, EffectiveDateField, NumericField, RangeTierTable, PermissionCheckbox, MFA/staff pills, SessionRow, AuditDiffTable, ReauthDialog, UnsavedBanner.
-
-## Phase 5.5–6: communications, guests, portal and reports
-- `/settings/notifications`: six Email/SMS templates, supported merge tags, GSM-7/UCS-2 and multipart counters, desktop/mobile email and SMS previews, owner-only audited saves, test recipient simulation, eight channel-specific event rules and filtered outbox/detail drawer.
-- `/guests` and `/guests/:id`: search and loyalty filters, contact/identity profile, stay history, completed-stay lifetime statistics, preferences, authored notes, booking creation and manual message confirmation. Reception/Manager/Owner only; caution changes require Manager/Owner.
-- `/portal/:token`: standalone guest reservation, registration (arrival, companion names, special requests and filename-only ID upload), folio and delayed Phase 3 gateway simulation. Open a demo portal from reservation detail or stay history; `/portal/demo-reservation-r11` is the seeded unpaid example.
-- `/reports`: Manager/Owner KPIs with equal prior-period comparisons, trailing-30-day occupancy, room-type revenue, lead-time distribution, source share and Ghana tax CSV export. Booking creation dates are synthetic seed data. Revenue is allocated per occupied night; Pending Payment/no-show records are excluded. Tax reports preserve the original fixed posted invoice basis rather than rewriting history from new tax settings.
-- Automatic simulated messages follow booking creation, payment requests, verified mock payment confirmations, check-in/check-out and refunds. Pre-arrival processing runs when staff load guest/notification data, not through a background scheduler. Cancellation rule is configurable; there is no reservation cancellation command in the existing mock workflow, so that event remains integration-ready rather than a fabricated cancellation button.
-
-### Verification
-- `bunx vitest run src/test/hospitality.test.ts src/test/finance.test.ts src/test/configuration.test.ts src/test/operations.test.ts src/test/app-routing.test.tsx`: **47 tests passed**, including 16 guest/communications/KPI checks.
-- Playwright: owner searched a guest, saved and read back an authored note, manually dispatched a simulated message, saved a template and simulated a test send; tax CSV downloaded successfully.
-- Signed-out public portal: registration saved and delayed mock gateway confirmation settled its folio. At 375px, portal and Reception directory had no horizontal page overflow. Reception reports and Housekeeping CRM redirected to their allowed screens. No browser runtime errors recorded. Charts inspected after the welcome splash dismissed.
-- Loading/error/empty states are implemented, including offline fetch errors, filtered empty directories/outbox, empty report periods and invalid portal links; not every error state was driven through the browser.
-
-### Boundaries before production
-All data, staff guards, messaging, tokens, registration and gateway behavior remain browser-side/in-memory scaffolding. No real messages, funds, ID documents or digital keys are transmitted. Demo tokens are predictable and intentionally labelled; do not use for sensitive real guest information. Refresh resets edited mock records. Phase 7 requires Lovable Cloud authentication/authorization, private uploads, durable audit/data, non-guessable expiring guest tokens, background scheduling and verified delivery/payment webhooks. Property phone, street address and WiFi have not been provided; the portal identifies those gaps instead of inventing details. Quiet hours and no-smoking rules are explicitly demo examples pending owner rules. Full historical CRM is not fabricated: lifetime spend counts completed stays present in the shared reservation model.
+Vercel builds and deploys from the `main` branch.

@@ -1,7 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ShieldAlert } from "lucide-react";
-import { EmptyState } from "@/components/shared/EmptyState";
-import { Button } from "@/components/ui/button";
+import { createFileRoute } from "@tanstack/react-router";
+import { AccessDeniedPage } from "@/components/system/SystemPages";
+import { rolesPhrase } from "@/components/system/access";
 import { getStaff } from "@/lib/auth";
 import { landingFor } from "@/lib/operations";
 export const Route = createFileRoute("/_shell/access-denied")({
@@ -15,18 +14,13 @@ export const Route = createFileRoute("/_shell/access-denied")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  validateSearch: (s: Record<string, unknown>): { from?: string } => {
+    const from = s["from"];
+    return typeof from === "string" && from.startsWith("/") ? { from } : {};
+  },
   component: Page,
 });
 function Page() {
-  return (
-    <EmptyState
-      icon={ShieldAlert}
-      title="Access denied"
-      action={
-        <Button asChild variant="outline">
-          <Link to={landingFor(getStaff().role)}>Return to your workspace</Link>
-        </Button>
-      }
-    />
-  );
+  const { from } = Route.useSearch();
+  return <AccessDeniedPage roles={rolesPhrase(from)} homeTo={landingFor(getStaff().role)} />;
 }

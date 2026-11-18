@@ -6,11 +6,20 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-const money = new Intl.NumberFormat("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const cedis = new Intl.NumberFormat("en-GH", { maximumFractionDigits: 2 });
 
-/** "GHS 1,250.00" */
+/** The one money format: "GH₵ 1,250" for whole cedis, "GH₵ 12.50" when there are pesewas. */
+export function formatCedis(amount: number) {
+  const whole = Math.round(amount * 100) % 100 === 0;
+  const n = whole
+    ? cedis.format(Math.round(amount))
+    : new Intl.NumberFormat("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
+  return `GH₵ ${n}`;
+}
+
+/** Same as formatCedis (kept so every caller switches at once). */
 export function formatCurrency(amount: number) {
-  return `GHS ${money.format(amount)}`;
+  return formatCedis(amount);
 }
 
 /** "Tue, 10 Nov 2026" */

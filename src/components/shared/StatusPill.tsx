@@ -1,25 +1,31 @@
 import { cn } from "@/lib/utils";
-import type { ReservationStatus } from "@/lib/mock-data";
+import { KIND, kindOf } from "@/features/bookings/status";
 
-const tone: Record<ReservationStatus, string> = {
-  Confirmed: "bg-info/10 text-info border-info/20",
-  "Checked In": "bg-success/10 text-success border-success/20",
-  "Checked Out": "bg-foreground/[0.06] text-muted-foreground border-foreground/10",
-  "Pending Payment": "bg-warning/10 text-warning border-warning/20",
-  "No-show": "bg-danger/10 text-danger border-danger/20",
+type ReservationStatus =
+  "Confirmed" | "Checked In" | "Checked Out" | "Pending Payment" | "No-show";
+
+/** Soft tones, the same set the Bookings tags use. Calendar blocks read these. */
+export const statusBlockTone: Record<ReservationStatus, string> = {
+  Confirmed: `${KIND.booked.tone} border-transparent`,
+  "Checked In": `${KIND.staying.tone} border-transparent`,
+  "Checked Out": `${KIND.left.tone} border-transparent`,
+  "Pending Payment": `${KIND.pending.tone} border-transparent`,
+  "No-show": `${KIND.no_show.tone} border-transparent`,
 };
 
-export const statusBlockTone = tone;
-
+/** Icon plus word, soft tone: the same look as the Bookings status tag. */
 export function StatusPill({ status, className }: { status: ReservationStatus; className?: string }) {
+  const k = KIND[kindOf(status === "Pending Payment" ? "pending" : status)];
+  const Icon = k.icon;
   return (
     <span
       className={cn(
-        "inline-flex h-[22px] items-center rounded-full border px-2 text-[12px] font-medium whitespace-nowrap",
-        tone[status],
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-bold whitespace-nowrap",
+        k.tone,
         className,
       )}
     >
+      <Icon className="size-3.5" strokeWidth={2.2} aria-hidden />
       {status}
     </span>
   );

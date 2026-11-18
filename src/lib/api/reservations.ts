@@ -1,6 +1,12 @@
 import { supabase } from "../supabase";
-import { callRpc, isMissingFunction } from "./rpc";
+import { callRpc, isMissingFunction, NeedsDatabaseUpdateError } from "./rpc";
 import { format, parseISO } from "date-fns";
+import { readDeposit, type DepositStatus } from "@/features/bookings/deposit";
+
+function depositFields(row: Record<string, unknown>): { depositStatus?: DepositStatus; depositDue?: number | null; depositDueBy?: string | null } {
+  const d = readDeposit(row);
+  return { depositStatus: d.status, depositDue: d.due, depositDueBy: d.dueBy };
+}
 
 export async function getReservations() {
   const { data, error } = await supabase
@@ -30,6 +36,8 @@ export async function getReservations() {
       checkOut: r.check_out,
       status: displayStatus,
       balance: r.balance,
+      // Deposit columns arrive with phase3_deposits.sql; until then they are missing and mean "no deposit".
+      ...depositFields(r),
       // The UI expects an arrivalTime string. We'll format the check-in date.
       arrivalTime: "15:00", 
       departureTime: "11:00",
@@ -118,6 +126,7 @@ export async function getReservation(id: string) {
     checkOut: data.check_out,
     status: displayStatus,
     balance: data.balance,
+    ...depositFields(data),
     arrivalTime: "15:00",
     departureTime: "11:00",
   };
@@ -143,6 +152,10 @@ export interface CreateReservationResult {
   guest_id: string;
   folio_id: string | null;
   changed: boolean;
+  /** After phase3_deposits.sql: "waiting" for an advance booking, "not_needed" for a same-day one. */
+  deposit_status?: string;
+  deposit_due?: number | null;
+  deposit_due_by?: string | null;
 }
 
 function bookingError(error: { code?: string; message?: string }) {
@@ -152,7 +165,6 @@ function bookingError(error: { code?: string; message?: string }) {
 /**
  * Creates a booking through ONE database function: role check, date check, no double booking,
  * guest + reservation + empty folio. It posts NO room charges (the night audit charges nightly).
- * Falls back to the old client-side inserts when the function is not installed yet.
  */
 export async function createReservation(input: CreateReservationInput): Promise<CreateReservationResult> {
   const { data, error } = await supabase.rpc("create_reservation", {
@@ -166,36 +178,8 @@ export async function createReservation(input: CreateReservationInput): Promise<
     p_guest_email: input.guestEmail ?? null,
   });
   if (!error) return data as CreateReservationResult;
-  if (!isMissingFunction(error)) throw bookingError(error);
-
-  console.warn("create_reservation is not installed - using the old booking path. Apply docs/database/phase2_bookings.sql");
-  return legacyCreateReservation(input);
-}
-
-/** Old path, kept only until phase2_bookings.sql is applied. Posts NO full-stay charge. */
-async function legacyCreateReservation(input: CreateReservationInput): Promise<CreateReservationResult> {
-  if (!input.guestId) throw new Error("This needs a database update. Ask the owner to apply the latest database changes.");
-  if (!(input.checkOut > input.checkIn)) throw new Error("Check-out must be after check-in.");
-
-  const { data: overlaps } = await supabase.from("reservations").select("id")
-    .eq("unit_id", input.unitId)
-    .not("status", "in", "(cancelled,no_show)")
-    .gt("check_out", input.checkIn)
-    .lt("check_in", input.checkOut);
-  if (overlaps && overlaps.length > 0) throw new Error("This unit is already booked for those dates.");
-
-  const { data: property, error: pError } = await supabase.from("properties").select("id").limit(1).single();
-  if (pError) throw pError;
-  const { data: res, error: rError } = await supabase.from("reservations").insert({
-    property_id: property.id, guest_id: input.guestId, unit_id: input.unitId,
-    check_in: input.checkIn, check_out: input.checkOut, status: "confirmed", balance: 0,
-  }).select().single();
-  if (rError) throw rError;
-  const { data: folio, error: fError } = await supabase.from("folios").insert({
-    reservation_id: res.id, balance: 0, status: "open",
-  }).select().single();
-  if (fError) throw fError;
-  return { reservation_id: res.id, guest_id: input.guestId, folio_id: folio?.id ?? null, changed: true };
+  if (isMissingFunction(error)) throw new NeedsDatabaseUpdateError("create_reservation");
+  throw bookingError(error);
 }
 
 export interface BookingActionResult {
@@ -204,9 +188,11 @@ export interface BookingActionResult {
   changed: boolean;
   /** Money still on the folio; finance must review it when cancelling. */
   folio_balance?: number;
+  /** After phase3_deposits.sql: where the deposit stands after this action. */
+  deposit_status?: string;
 }
 
-/** Cancel a confirmed booking. Records the reason and who did it. */
+/** Cancel a booking that has not arrived (confirmed, or waiting for its deposit). Records the reason and who did it. */
 export async function cancelReservation(id: string, reason: string): Promise<BookingActionResult> {
   return callRpc<BookingActionResult>("cancel_reservation", { p_reservation_id: id, p_reason: reason });
 }
@@ -232,4 +218,61 @@ export async function changeReservation(
   } catch (e) {
     throw bookingError(e as { code?: string });
   }
+}
+
+export interface BookingMoney {
+  /** Room and other charges posted so far (nightly, so this grows during the stay). */
+  charged: number;
+  /** Confirmed payments only. */
+  paid: number;
+  /** What the guest still owes: the folio balance(s). */
+  balance: number;
+}
+
+/** Charges, confirmed payments and balance across the booking's folio(s). Read only. */
+export async function getBookingMoney(reservationId: string): Promise<BookingMoney> {
+  const { data, error } = await supabase
+    .from("folios")
+    .select("balance, charges(amount), payments(amount, status)")
+    .eq("reservation_id", reservationId);
+  if (error) throw error;
+  const sum = (xs: { amount: number | string }[] | null | undefined) => (xs ?? []).reduce((s, x) => s + Number(x.amount), 0);
+  let charged = 0;
+  let paid = 0;
+  let balance = 0;
+  for (const f of (data ?? []) as unknown as {
+    balance: number | string;
+    charges: { amount: number }[] | null;
+    payments: { amount: number; status: string }[] | null;
+  }[]) {
+    charged += sum(f.charges);
+    paid += sum((f.payments ?? []).filter((p) => p.status === "confirmed"));
+    balance += Number(f.balance);
+  }
+  return { charged, paid, balance };
+}
+
+export interface BookingEvent {
+  id: number;
+  event: "created" | "cancelled" | "no_show" | "changed" | "deposit_paid" | "hold_released" | "deposit_refund_due";
+  reason: string;
+  by: string;
+  at: string;
+}
+
+/** What happened to a booking, newest first (booked, changed, cancelled, no-show). */
+export async function getBookingEvents(reservationId: string): Promise<BookingEvent[]> {
+  const { data, error } = await supabase
+    .from("reservation_events")
+    .select("id, event, reason, actor_name, at")
+    .eq("reservation_id", reservationId)
+    .order("at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((e) => ({
+    id: Number(e.id),
+    event: e.event as BookingEvent["event"],
+    reason: e.reason ?? "",
+    by: e.actor_name ?? "",
+    at: e.at as string,
+  }));
 }

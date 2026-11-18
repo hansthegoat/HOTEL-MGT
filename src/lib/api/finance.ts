@@ -1,8 +1,11 @@
 import { supabase } from "../supabase";
-import type { Method } from "../finance";
+export type PaymentMethod = "Cash" | "MoMo" | "Card" | "Bank Transfer";
+type Method = PaymentMethod;
 
-const toMethod = (m: string): Method =>
-  m === "bank_transfer" ? "Bank Transfer" : m === "momo" ? "MoMo" : "Card";
+const toMethod = (m: string): Method => {
+  const k = String(m ?? "").trim().toLowerCase();
+  return k === "bank_transfer" ? "Bank Transfer" : k === "momo" ? "MoMo" : k === "cash" ? "Cash" : "Card";
+};
 
 export async function getPayments() {
   const { data, error } = await supabase
@@ -37,12 +40,15 @@ export async function getPayments() {
       status: isConfirmed ? "Confirmed" : "Pending Verification",
       reference: p.reference || "N/A",
       transactionId: p.reference || "N/A",
-      fee: 0, // Mocked for now
-      before: p.amount, // Mocked: assumed balance was equal to amount before payment
       at: p.created_at,
       businessDate: p.created_at.split("T")[0],
       idempotencyKey: p.id,
-      verified: isConfirmed ? "Verified gateway webhook" : "Awaiting webhook",
+      // Present only once phase3_bank_transfer.sql is applied; absent before that.
+      recordedBy: (p.recorded_by as string | null | undefined) ?? null,
+      receiptNo: (p.receipt_no as string | null | undefined) ?? "",
+      payerName: (p.payer_name as string | null | undefined) ?? "",
+      paidOn: (p.paid_on as string | null | undefined) ?? "",
+      verified: isConfirmed ? "Confirmed" : p.method === "bank_transfer" ? "Waiting for a second person" : "Awaiting Paystack",
       supportsSource: true,
       
       folioId: p.folio?.id,
@@ -53,14 +59,13 @@ export async function getPayments() {
       guestEmail: guest?.email || "",
       unitName: res?.unit?.name || "Unknown Unit",
       
-      // Mocked events for the timeline UI
+      // Only facts the payment row holds: when it was recorded and whether it is confirmed.
       events: [
-        { label: "Initiated", at: p.created_at, status: "done" },
-        { label: "Redirected to gateway", at: p.created_at, status: "done" },
-        { label: "Webhook received", at: p.created_at, status: isConfirmed ? "done" : "pending" },
-        { label: "Amount matched", at: p.created_at, status: isConfirmed ? "done" : "pending" },
-        { label: "Posted to folio", at: p.created_at, status: isConfirmed ? "done" : "pending" },
-      ]
+        { text: p.receipt_no ? `Payment recorded, receipt ${p.receipt_no}` : "Payment recorded", at: p.created_at, note: toMethod(p.method) },
+        isConfirmed
+          ? { text: "Confirmed and added to the bill" }
+          : { text: p.method === "bank_transfer" ? "Waiting for a second person to confirm" : "Waiting to be confirmed", pending: true },
+      ] as { text: string; at?: string; note?: string; pending?: boolean }[],
     };
   });
 }

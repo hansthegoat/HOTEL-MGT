@@ -1,20 +1,12 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { Construction } from "lucide-react";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { EmptyState } from "@/components/shared/EmptyState";
+import { createFileRoute } from "@tanstack/react-router";
+import { NotBuiltYet } from "@/components/shared/NotBuiltYet";
+
 export const Route = createFileRoute("/_shell/settings")({
-  head: () => ({
-    meta: [
-      { title: "Settings — Megalos Charis Inn" },
-      { name: "description", content: "Settings for Megalos Charis Inn." },
-      { property: "og:title", content: "Settings — Megalos Charis Inn" },
-      { property: "og:description", content: "Settings for Megalos Charis Inn." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
-  component: Page,
+  head: () => ({ meta: [{ title: "Settings — Megalos Charis Inn" }] }),
+  component: () => (
+    <NotBuiltYet
+      title="Settings"
+      what="Settings will hold the rooms, rates and hotel details the owner manages."
+    />
+  ),
 });
-function Page() {
-  return <Outlet />;
-}
