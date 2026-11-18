@@ -9,6 +9,7 @@ import {
   Wrench,
   Wallet,
   BarChart3,
+  Undo2,
   type LucideIcon,
   Moon,
 } from "lucide-react";
@@ -32,6 +33,7 @@ export const navItems: NavItem[] = [
   { title: "Maintenance", to: "/maintenance", icon: Wrench, built: true },
   { title: "Rooms", to: "/units", icon: BedDouble, built: true },
   { title: "Payments", to: "/finance/payments", icon: Wallet, built: true },
+  { title: "Refunds", to: "/finance/refunds", icon: Undo2, built: true },
   { title: "Guests", to: "/guests", icon: Users },
   { title: "Staff", to: "/staff", icon: Users, built: true },
   { title: "Night audit", to: "/night-audit", icon: Moon },

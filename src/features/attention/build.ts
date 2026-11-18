@@ -14,7 +14,8 @@ export type AttentionLink =
   | { to: "/maintenance/$id"; params: { id: string } }
   | { to: "/units/$id"; params: { id: string } }
   | { to: "/night-audit" }
-  | { to: "/staff" };
+  | { to: "/staff" }
+  | { to: "/finance/refunds" };
 
 export interface AttentionItem {
   /** Stable: the same situation always has the same id, so "Seen" sticks. */
@@ -205,9 +206,28 @@ export function buildAttentionItems(input: AttentionInputs, now: Date = new Date
     });
   }
 
+  // 5b. Refunds waiting for a second person
+  const refundedBookings = new Set((input.refunds ?? []).filter((r) => r.kind === "deposit").map((r) => r.reservationId));
+  for (const r of input.refunds ?? []) {
+    if (r.status !== "requested") continue;
+    out.push({
+      id: `refund:${r.id}`,
+      group: "money",
+      icon: "owing",
+      urgent: true,
+      sentence: `Refund waiting for approval: ${formatCedis(r.amount)} back to ${r.guest}.`,
+      who: first(r.by),
+      at: r.at,
+      linkLabel: "Open refunds",
+      link: { to: "/finance/refunds" },
+    });
+  }
+
   // 6. Deposits: money owed back, and holds that were released
   for (const d of input.deposits ?? []) {
     const link: AttentionLink = { to: "/reservations/$id", params: { id: d.id } };
+    // A deposit with its own refund is covered by the "Refund waiting for approval" item above.
+    if (d.kind === "refund" && refundedBookings.has(d.id)) continue;
     if (d.kind === "refund") {
       out.push({
         id: `deposit-refund:${d.id}`,

@@ -104,6 +104,8 @@ function ActLink({ link, children }: { link: AttentionLink; children: ReactNode 
       return <Link to="/night-audit" className={cls}>{inner}</Link>;
     case "/staff":
       return <Link to="/staff" className={cls}>{inner}</Link>;
+    case "/finance/refunds":
+      return <Link to="/finance/refunds" className={cls}>{inner}</Link>;
   }
 }
 
