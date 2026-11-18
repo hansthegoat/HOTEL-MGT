@@ -10,7 +10,7 @@ Responsive web app. Staff use it on a front-desk PC or laptop, a shared front-de
 
 ## Users
 
-- **Reception**: checks guests in and out, takes walk-ins, takes payments (MoMo, card, cash), often with a guest waiting at the desk. Works on the front-desk PC or tablet.
+- **Reception**: checks guests in and out, takes walk-ins, takes payments (MoMo and card through Paystack; the inn is cashless), often with a guest waiting at the desk. Works on the front-desk PC or tablet.
 - **Housekeeping**: cleans rooms, ticks checklists, reports faults with a photo. Works on their own Android phone while moving between rooms.
 - **Maintenance**: fixes faults and closes jobs with a photo, on a phone.
 - **Manager**: runs the day, approves discounts and refunds, assigns work, reviews the night audit.
@@ -32,7 +32,7 @@ A system built for a small Ghanaian short-stay inn run by a small team: simple e
 
 - Under 15 rooms and apartments: every unit can be shown at once.
 - Walk-ins and short stays are a core business, not an exception.
-- Payments: mobile money (MTN, Telecel, AirtelTigo) and cards through Paystack (planned), plus cash handled in shifts with a blind count; bank transfer for companies.
+- Payments: **cashless**. Mobile money (MTN, Telecel, AirtelTigo) and cards through Paystack (account being set up); a guest who only has cash pays by MoMo. Bank transfer for companies, recorded by Finance against the bank statement and confirmed by a second person. No cash drawer, no cash handling.
 - Currency GHS. Ghana tax setup (VAT and levies) still to be confirmed with the accountant.
 - Night audit closes each business day.
 - Connectivity on staff phones can be unreliable.
@@ -43,7 +43,7 @@ A system built for a small Ghanaian short-stay inn run by a small team: simple e
 - Built: real sign-in, roles (several per person), two-step sign-in for owner/manager/finance, staff invites and removal, permanent audit log, check-in/checkout and payment confirmation as atomic server functions, checkout with a recorded reason for any balance owed, maintenance issues.
 - Rules enforced on the server, not just hidden in the UI: no deletes, money changes only through server functions, read-back before money moves.
 - English only at launch.
-- Undecided: legal business details for invoices (TIN, VAT registration), deposit percentage and hold time, owner approval limits, cash-difference alert threshold, channel managers (Booking.com/Airbnb later).
+- Undecided: legal business details for invoices (TIN, VAT registration), deposit percentage and hold time, owner approval limits, channel managers (Booking.com/Airbnb later).
 
 ## Brand Commitments
 
