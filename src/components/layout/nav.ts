@@ -12,6 +12,7 @@ import {
   Undo2,
   type LucideIcon,
   Moon,
+  Settings,
 } from "lucide-react";
 import { getStaff } from "@/lib/auth";
 import { canVisitAny, type Role } from "@/lib/operations";
@@ -38,6 +39,7 @@ export const navItems: NavItem[] = [
   { title: "Staff", to: "/staff", icon: Users, built: true },
   { title: "Night audit", to: "/night-audit", icon: Moon },
   { title: "Reports", to: "/reports", icon: BarChart3, built: true },
+  { title: "Settings", to: "/settings", icon: Settings, built: true },
 ];
 /** Navigation for front-line roles; a person with several of them sees the combined list. */
 function frontLineNav(role: Role): NavItem[] {

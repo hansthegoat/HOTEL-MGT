@@ -143,11 +143,9 @@ export const NOT_YET_BUILT = [
   "/finance/exceptions",
   "/finance/invoices",
   "/finance/credit-notes",
-  "/settings",
-  "/staff/",
 ] as const;
 /** Real screens that sit under a NOT_YET_BUILT prefix. */
-const REAL_PATHS = ["/finance/payments", "/finance/refunds", "/staff/invite"] as const;
+const REAL_PATHS = ["/finance/payments", "/finance/refunds"] as const;
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 export function isNotYetBuilt(path: string) {
   if (REAL_PATHS.some((p) => under(path, p))) return false;
@@ -160,8 +158,10 @@ export function canVisit(role: Role, path: string) {
   if (path.startsWith("/night-audit")) return isManager(role);
   if (path === "/guests" || path.startsWith("/guests/"))
     return ["Owner", "Manager", "Reception"].includes(role);
-  if (path.startsWith("/staff"))
-    return ["Owner", "Manager", "Finance/Admin"].includes(role);
+  // The team list needs owner or manager (the staff-admin function refuses anyone else); changes are owner only.
+  if (path === "/staff" || path.startsWith("/staff/")) return isManager(role);
+  // Inn details (owner edits), room prices (owner and manager edit) and the money rules.
+  if (path === "/settings" || path.startsWith("/settings/")) return isManager(role);
   if (path === "/access-denied") return true;
   // The owner's exceptions list and the audit log: people who oversee the money and the team.
   if (path === "/attention" || path === "/audit" || path.startsWith("/audit/"))
