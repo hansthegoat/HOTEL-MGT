@@ -24,13 +24,14 @@ import {
   visibleUnits,
   validateIssue,
   type Priority,
-  type Photo,
   type UnitStatus,
 } from "@/lib/operations";
-import { reportIssue } from "@/lib/api/maintenance";
 import { useQueryClient } from "@tanstack/react-query";
 import { useOperations, operationsKey } from "./use-operations";
-import { PhotoUploader } from "@/components/operations/PhotoUploader";
+import { PhotoPicker, type PickedPhoto } from "@/components/operations/PhotoPicker";
+import { enqueue, flushQueue, getQueue, loadQueue, newSeq, queueUsable } from "@/lib/offline/queue";
+import { sendEntry } from "@/lib/offline/send";
+import { WAITING_WORDS, type ReportEntry } from "@/lib/offline/queue-logic";
 import { BIG_BUTTON, TAP } from "./phone-parts";
 import { cn } from "@/lib/utils";
 
@@ -77,7 +78,7 @@ export function ReportIssuePage({ initialUnit }: { initialUnit?: string | undefi
   const [priority, setPriority] = useState<Priority>("Normal");
   const [blocking, setBlocking] = useState(false);
   const [note, setNote] = useState("");
-  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [saving, setSaving] = useState(false);
 
   const allowed = data ? visibleUnits(data, staff.role, staff.name) : [];
@@ -91,34 +92,77 @@ export function ReportIssuePage({ initialUnit }: { initialUnit?: string | undefi
     priority,
     blocking,
     description,
-    photos,
+    photos: [], // photos travel separately (issue_photos), see send()
   };
   const valid = Boolean(validateIssue(input));
   const missing = !unit ? "Pick a room first." : !category ? "Now pick what is wrong." : null;
 
+  const goOn = (issueId: string | undefined) => {
+    if (!data || !unit) return;
+    if (staff.role === "Housekeeping") {
+      const task = data.tasks.find((t) => t.unitId === unit.id && t.assignee === staff.name);
+      if (task) navigate({ to: "/housekeeping/tasks/$id", params: { id: task.id } });
+      else navigate({ to: "/housekeeping/my-tasks" });
+    } else if (issueId) navigate({ to: "/maintenance/$id", params: { id: issueId } });
+    else navigate({ to: "/maintenance" });
+  };
+
+  /**
+   * The report goes into the phone's waiting list first (with its photos), then is sent: at once
+   * when there is signal, otherwise by itself when the signal comes back. The server makes one
+   * issue per report however many times it is sent.
+   */
   const send = async () => {
     if (!data || !unit || !valid || saving) return;
     setSaving(true);
+    const now = Date.now();
+    await loadQueue();
+    const entry: ReportEntry = {
+      kind: "report",
+      id: crypto.randomUUID(),
+      seq: newSeq(now),
+      staffId: staff.id,
+      createdAt: now,
+      attempts: 0,
+      nextAt: now,
+      label: `${unit.name}: fault reported${photos.length ? ` with ${photos.length} ${photos.length === 1 ? "photo" : "photos"}` : ""}`,
+      unitId: unit.id,
+      input: { category, priority: priority.toLowerCase(), blocking, description },
+      photos: photos.map((p) => ({ id: p.id, blob: p.blob })),
+    };
     try {
-      // Server creates the issue and blocks the unit (if requested) in one transaction
-      const issue = await reportIssue(input);
-      const nextId = issue.id;
+      let queued = false;
+      if (queueUsable()) {
+        try {
+          await enqueue([entry]);
+          queued = true;
+        } catch {
+          // storage full or blocked: send straight away below
+        }
+      }
+      if (queued) {
+        // give a good signal a moment to send it before moving on
+        if (navigator.onLine) await Promise.race([flushQueue(), new Promise((r) => setTimeout(r, 10_000))]);
+        const waiting = getQueue().find((e) => e.id === entry.id);
+        if (waiting) toast.success(`Saved on this phone · ${unit.name}`, { description: WAITING_WORDS, duration: 6000 });
+        goOn(waiting?.kind === "report" ? waiting.issueId : entry.issueId);
+        return;
+      }
+      const outcome = await sendEntry(entry, async () => {});
+      if (outcome.type === "retry") {
+        toast.error("No signal. The fault was not sent.", {
+          description: "This phone cannot keep it. Try again where there is signal.",
+        });
+        return;
+      }
+      if (outcome.type !== "done") {
+        toast.error("Could not send.", { description: outcome.message });
+        return;
+      }
       await client.invalidateQueries({ queryKey: operationsKey });
       toast.success(`Sent to maintenance · ${unit.name}`);
-      navigate({
-        to: staff.role === "Housekeeping" ? "/housekeeping/tasks/$id" : "/maintenance/$id",
-        params: {
-          id:
-            staff.role === "Housekeeping"
-              ? (data.tasks.find((t) => t.unitId === unit.id && t.assignee === staff.name)?.id ?? "")
-              : nextId,
-        },
-      });
-    } catch (error) {
-      console.error("reportIssue failed", error);
-      toast.error("Could not send. Please try again.", {
-        description: error instanceof Error ? error.message : undefined,
-      });
+      if (outcome.skipped?.length) toast.error("A photo was not kept.", { description: outcome.skipped[0] });
+      goOn(outcome.issueId);
     } finally {
       setSaving(false);
     }
@@ -309,8 +353,8 @@ export function ReportIssuePage({ initialUnit }: { initialUnit?: string | undefi
               placeholder="Optional. For example: the cold air does not come out."
             />
             <div className="mt-4">
-              <p className="mb-2 text-[14px] font-semibold text-muted-foreground">Photo (optional)</p>
-              <PhotoUploader photos={photos} onChange={setPhotos} />
+              <p className="mb-2 text-[14px] font-semibold text-muted-foreground">Photos (optional, up to 3)</p>
+              <PhotoPicker photos={photos} onChange={setPhotos} />
             </div>
           </Panel>
 
