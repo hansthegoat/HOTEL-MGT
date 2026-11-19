@@ -12,6 +12,8 @@ import {
   Undo2,
   type LucideIcon,
   Moon,
+  Coffee,
+  ClipboardList,
 } from "lucide-react";
 import { getStaff } from "@/lib/auth";
 import { canVisitAny, type Role } from "@/lib/operations";
@@ -37,6 +39,8 @@ export const navItems: NavItem[] = [
   { title: "Guests", to: "/guests", icon: Users },
   { title: "Staff", to: "/staff", icon: Users, built: true },
   { title: "Night audit", to: "/night-audit", icon: Moon },
+  { title: "Guest register", to: "/guest-register", icon: ClipboardList, built: true },
+  { title: "Extras price list", to: "/extras", icon: Coffee, built: true },
   { title: "Reports", to: "/reports", icon: BarChart3, built: true },
 ];
 /** Navigation for front-line roles; a person with several of them sees the combined list. */

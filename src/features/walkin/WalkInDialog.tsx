@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DoorOpen } from "lucide-react";
+import { ArrowLeft, DoorOpen } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,6 +13,9 @@ import { friendlyError } from "@/lib/errors";
 import { useOnline } from "@/hooks/use-online";
 import { useSingleFlight } from "@/hooks/use-single-flight";
 import { getUnits } from "@/lib/api/operations";
+import { canOverrideNoId, emptyIdDraft, idTypeLabel, maskIdNumber, resolveCheckInId, type CheckInId, type IdDraft } from "@/features/guest-id/id-rules";
+import { GuestIdFields, IdOnFileCard, NoIdOverride } from "@/features/guest-id/GuestIdFields";
+import { safeRoles, useIdOnFile } from "@/features/guest-id/CheckInDialog";
 import { WalkInDone, WalkInGuestStep, WalkInReadBack, WalkInRoomStep, type GuestHit } from "./WalkInViews";
 import {
   bookThenCheckIn,
@@ -28,12 +31,13 @@ import {
   roomWords,
 } from "./walkin-logic";
 
-type Step = "room" | "guest" | "confirm" | "done";
+type Step = "room" | "guest" | "id" | "confirm" | "done";
 
 const TITLES: Record<Step, { title: string; hint: string }> = {
-  room: { title: "Walk-in: pick a room", hint: "Step 1 of 3" },
-  guest: { title: "Who is staying?", hint: "Step 2 of 3" },
-  confirm: { title: "Check it, then check in", hint: "Step 3 of 3" },
+  room: { title: "Walk-in: pick a room", hint: "Step 1 of 4" },
+  guest: { title: "Who is staying?", hint: "Step 2 of 4" },
+  id: { title: "Guest ID", hint: "Step 3 of 4" },
+  confirm: { title: "Check it, then check in", hint: "Step 4 of 4" },
   done: { title: "Checked in", hint: "All done" },
 };
 
@@ -81,7 +85,15 @@ export function WalkInDialog({ open, onClose }: { open: boolean; onClose: () => 
   const [problem, setProblem] = useState<string>();
   const [bookingId, setBookingId] = useState<string>();
   const [paying, setPaying] = useState(false);
+  const [idDraft, setIdDraft] = useState<IdDraft>(emptyIdDraft);
+  const [changeId, setChangeId] = useState(false);
+  const [noId, setNoId] = useState(false);
+  const [noIdReason, setNoIdReason] = useState("");
+  const [idTouched, setIdTouched] = useState(false);
+  const [idProblem, setIdProblem] = useState<string>();
+  const [checkInId, setCheckInId] = useState<CheckInId>();
   const requestId = useRef(crypto.randomUUID());
+  const canOverride = canOverrideNoId(safeRoles());
 
   // A fresh walk-in every time the dialog opens
   useEffect(() => {
@@ -99,6 +111,13 @@ export function WalkInDialog({ open, onClose }: { open: boolean; onClose: () => 
     setProblem(undefined);
     setBookingId(undefined);
     setPaying(false);
+    setIdDraft(emptyIdDraft());
+    setChangeId(false);
+    setNoId(false);
+    setNoIdReason("");
+    setIdTouched(false);
+    setIdProblem(undefined);
+    setCheckInId(undefined);
   }, [open]);
 
   const today = new Date();
@@ -119,6 +138,9 @@ export function WalkInDialog({ open, onClose }: { open: boolean; onClose: () => 
   const match = found && found.id !== declined ? found : undefined;
   const using = match && usingId === match.id ? match : undefined;
   const guestName = using ? using.name : name.trim();
+  // A past guest may already have an ID on file: then nothing needs typing
+  const onFile = useIdOnFile(using?.id, open && (step === "id" || step === "confirm"));
+  const useOnFile = Boolean(onFile.data) && !changeId;
 
   const phoneCheck = phone.trim() ? normalisePhone(phone) : undefined;
   const phoneError = touched && phoneCheck && !phoneCheck.ok ? phoneCheck.message : undefined;
@@ -152,7 +174,7 @@ export function WalkInDialog({ open, onClose }: { open: boolean; onClose: () => 
               ? { guestId: using.id }
               : { guestName: guestName, ...(phoneCheck?.ok ? { guestPhone: phoneCheck.value } : {}) }),
           }),
-        checkIn: (id) => checkInReservation(id),
+        checkIn: (id) => checkInReservation(id, checkInId),
       });
     },
     retry: 0,
@@ -195,8 +217,30 @@ export function WalkInDialog({ open, onClose }: { open: boolean; onClose: () => 
     if (guestName.length < 2) return;
     if (phoneCheck && !phoneCheck.ok) return;
     setProblem(undefined);
+    setStep("id");
+  };
+
+  const nextFromId = () => {
+    setIdTouched(true);
+    const r = resolveCheckInId({ useOnFile, draft: idDraft, noId, reason: noIdReason, canOverride });
+    if (!r.ok) {
+      setIdProblem(r.message);
+      shake();
+      return;
+    }
+    setIdProblem(undefined);
+    setCheckInId(r.value);
     setStep("confirm");
   };
+
+  const idLine =
+    checkInId?.kind === "new"
+      ? `${idTypeLabel(checkInId.type)} ${maskIdNumber(checkInId.type, checkInId.number)} · ${checkInId.nationality}`
+      : checkInId?.kind === "on_file" && onFile.data
+        ? `${idTypeLabel(onFile.data.idType)} ${onFile.data.idMasked} (on file)`
+        : checkInId?.kind === "none"
+          ? "No ID: manager's reason recorded"
+          : undefined;
 
   const t = TITLES[step];
   const owed = reservation.data?.balance;
@@ -257,6 +301,41 @@ export function WalkInDialog({ open, onClose }: { open: boolean; onClose: () => 
                 onNext={next}
               />
             )}
+            {step === "id" && unit && (
+              <div ref={shakeRef}>
+                <form
+                  className="space-y-4 px-6 pb-6"
+                  noValidate
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    nextFromId();
+                  }}
+                >
+                  <p className="text-[15px] font-semibold text-muted-foreground">{guestName}</p>
+                  {noId ? null : useOnFile && onFile.data ? (
+                    <IdOnFileCard id={onFile.data} onChange={() => setChangeId(true)} />
+                  ) : (
+                    <GuestIdFields draft={idDraft} onChange={setIdDraft} touched={idTouched} askPhone={false} idPrefix="wi-id" />
+                  )}
+                  {canOverride && (
+                    <NoIdOverride on={noId} onToggle={setNoId} reason={noIdReason} onReason={setNoIdReason} touched={idTouched} />
+                  )}
+                  {idProblem && (
+                    <p role="alert" className="rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14.5px] font-semibold text-[var(--danger)]">
+                      {idProblem}
+                    </p>
+                  )}
+                  <div className="grid grid-cols-[1fr_1.6fr] gap-2.5 pt-1">
+                    <Button type="button" size="lg" variant="outline" onClick={() => setStep("guest")}>
+                      <ArrowLeft aria-hidden /> Back
+                    </Button>
+                    <Button type="submit" size="lg">
+                      Next
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            )}
             {step === "confirm" && unit && (
               <div ref={shakeRef}>
                 <WalkInReadBack
@@ -265,11 +344,12 @@ export function WalkInDialog({ open, onClose }: { open: boolean; onClose: () => 
                   leaves={leaves}
                   nights={nights}
                   rate={unit.rate ?? null}
+                  idLine={idLine}
                   pending={m.isPending}
                   offline={!online}
                   problem={problem}
                   booked={Boolean(bookingId)}
-                  onBack={() => setStep("guest")}
+                  onBack={() => setStep("id")}
                   onConfirm={() => once((done) => m.mutate(undefined, { onSettled: done }))}
                 />
               </div>

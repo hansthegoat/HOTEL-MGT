@@ -1,6 +1,6 @@
 -- DRY RUN for phase4_guest_id.sql. Everything below runs in ONE transaction and is ROLLED BACK: nothing is kept.
 -- It applies the script, creates pretend staff (one per role), rooms, guests and stays, and prints PASS/FAIL
--- notices. Every line should say PASS. Built from phase4_guest_id.sql (its begin/commit removed) plus the tests below;
+-- rows (selected at the end, before the rollback). Every row should say PASS. Built from phase4_guest_id.sql (its begin/commit removed) plus the tests below;
 -- rebuild it if the script changes.
 
 begin;
@@ -355,9 +355,13 @@ begin
     json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 end $$;
 
+create temp table dryrun_results (n serial, result text, check_name text) on commit drop;
+grant all on dryrun_results to authenticated;
+grant usage on sequence dryrun_results_n_seq to authenticated;
+
 create or replace function pg_temp.check(p_name text, p_ok boolean) returns void language plpgsql as $$
 begin
-  raise notice '% %', case when p_ok then 'PASS' else 'FAIL' end, p_name;
+  insert into dryrun_results (result, check_name) values (case when p_ok then 'PASS' else 'FAIL' end, p_name);
 end $$;
 
 do $$
@@ -527,5 +531,13 @@ begin
   select count(*) into v_n from audit_log where table_name in ('guest_identity', 'guest_register') and at >= now() - interval '1 minute';
   perform pg_temp.check('ID changes are still audited (' || v_n || ')', v_n >= 4);
 end $$;
+
+-- The results, as rows (the last row counts the failures)
+select n, result, check_name from dryrun_results
+union all
+select 9999, case when count(*) filter (where result = 'FAIL') = 0 and count(*) > 0 then 'ALL PASS' else 'FAILURES' end,
+       count(*) filter (where result = 'FAIL') || ' failed of ' || count(*)
+  from dryrun_results
+order by n;
 
 rollback;

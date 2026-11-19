@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils";
@@ -15,6 +15,8 @@ import { friendlyError } from "@/lib/errors";
 import { useOnline, OFFLINE_REASON } from "@/hooks/use-online";
 import { TakePaymentDialog } from "@/features/payments/TakePaymentDialog";
 import { CheckInDialog } from "@/features/guest-id/CheckInDialog";
+import { BillSummary } from "@/features/extras/BillLines";
+import { getBillCharges } from "@/lib/api/extras";
 import { CheckoutBalanceDialog } from "./CheckoutBalanceDialog";
 
 export type Reservation = Awaited<ReturnType<typeof getReservations>>[number];
@@ -53,6 +55,12 @@ export function CheckOutButton({
   // Amount owed while the reason dialog is open; null when closed
   const [owedPrompt, setOwedPrompt] = useState<number | null>(null);
   const [paying, setPaying] = useState(false);
+  const bill = useQuery({
+    queryKey: ["reservation", r.id, "bill"],
+    queryFn: () => getBillCharges(r.id),
+    enabled: owedPrompt !== null,
+    retry: 0,
+  });
   const m = useMutation({
     mutationFn: (balance?: { reason: BalanceReason; note?: string }) => checkoutReservation(r.id, balance),
     onSuccess: (result) => {
@@ -98,6 +106,7 @@ export function CheckOutButton({
         offline={!online}
         onCancel={() => setOwedPrompt(null)}
         onTakePayment={() => setPaying(true)}
+        bill={<BillSummary charges={bill.data} />}
         onConfirm={(reason, note) => once((done) => m.mutate({ reason, note }, { onSettled: done }))}
       />
       <TakePaymentDialog

@@ -25,6 +25,7 @@ export function CheckoutBalanceDialog({
   onCancel,
   onConfirm,
   onTakePayment,
+  bill,
 }: {
   open: boolean;
   guest: string;
@@ -36,6 +37,8 @@ export function CheckoutBalanceDialog({
   onConfirm: (reason: BalanceReason, note: string) => void;
   /** Opens the Take payment dialog; when given, paying now is offered before the reason rows. */
   onTakePayment?: () => void;
+  /** The bill in short (room nights and extras), shown under the amount owed. */
+  bill?: React.ReactNode;
 }) {
   const [reason, setReason] = useState<BalanceReason>();
   const [note, setNote] = useState("");
@@ -80,6 +83,8 @@ export function CheckoutBalanceDialog({
             </>
           )}
         </dl>
+
+        {bill && <div className="mx-6 mt-3">{bill}</div>}
 
         {onTakePayment && (
           <div className="mx-6 mt-4">

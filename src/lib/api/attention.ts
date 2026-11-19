@@ -16,7 +16,9 @@ export type SourceId =
   | "night_audit"
   | "staff_changes"
   | "deposits"
-  | "refunds";
+  | "refunds"
+  | "extras"
+  | "id_overrides";
 
 export interface CheckoutRow {
   id: string;
@@ -112,6 +114,36 @@ export interface RefundAttentionRow {
   at: string;
 }
 
+/** An extra the owner should know about: a changed price, a custom line, one added after check-out, or a void. */
+export interface ExtraAttentionRow {
+  id: string;
+  reservationId: string;
+  guest: string;
+  room: string;
+  description: string;
+  amount: number;
+  listPrice: number | null;
+  unitPrice: number | null;
+  priceOverride: boolean;
+  afterCheckout: boolean;
+  reason: string | null;
+  by: string | null;
+  at: string;
+  voidedAt: string | null;
+  voidedBy: string | null;
+  voidReason: string | null;
+}
+
+/** A guest checked in without an ID (manager override). */
+export interface IdOverrideRow {
+  reservationId: string;
+  guest: string;
+  room: string;
+  reason: string | null;
+  by: string | null;
+  at: string;
+}
+
 export interface AttentionInputs {
   today: string;
   checkouts: CheckoutRow[];
@@ -125,6 +157,10 @@ export interface AttentionInputs {
   deposits?: DepositAttentionRow[];
   /** Open refunds. Optional: absent before phase3_refunds.sql. */
   refunds?: RefundAttentionRow[];
+  /** Flagged extras. Optional: absent before phase4_extras.sql. */
+  extras?: ExtraAttentionRow[];
+  /** Check-ins without an ID. Optional: absent before phase4_guest_id.sql. */
+  idOverrides?: IdOverrideRow[];
   /** Sources that could not be read (table missing, no access). Left out quietly, never a failure. */
   skipped: SourceId[];
   /** Staff names by id, when this person may read them. */
@@ -158,7 +194,7 @@ export async function getAttentionInputs(): Promise<AttentionInputs> {
   const today = format(new Date(), "yyyy-MM-dd");
   const from = subDays(new Date(), HISTORY_DAYS).toISOString();
 
-  const [staffRows, checkouts, bookingEvents, stays, faults, units, nightAudits, staffChanges, deposits, refunds] = await Promise.all([
+  const [staffRows, checkouts, bookingEvents, stays, faults, units, nightAudits, staffChanges, deposits, refunds, extras, idOverrides] = await Promise.all([
     supabase
       .from("staff")
       .select("id, full_name")
@@ -338,12 +374,69 @@ export async function getAttentionInputs(): Promise<AttentionInputs> {
         }),
       );
     }),
+    // Skipped quietly before phase4_extras.sql
+    guarded("extras", skipped, [] as ExtraAttentionRow[], async () => {
+      const rows = must(
+        await supabase
+          .from("charges")
+          .select(
+            "id, description, amount, list_price, unit_price, price_override, after_checkout, price_reason, created_by_name, created_at, voided_at, voided_by_name, void_reason, folio:folios(reservation_id, reservation:reservations(guest:guests(full_name), unit:units(name)))",
+          )
+          .eq("kind", "extra")
+          .or("price_override.eq.true,after_checkout.eq.true,voided_at.not.is.null")
+          .gte("created_at", from)
+          .order("created_at", { ascending: false })
+          .limit(100),
+      );
+      return rows.map((r): ExtraAttentionRow => {
+        const folio = one(r["folio"]);
+        const res = one(folio["reservation"]);
+        return {
+          id: String(r["id"]),
+          reservationId: String(folio["reservation_id"] ?? ""),
+          guest: str(one(res["guest"])["full_name"]) ?? "A guest",
+          room: str(one(res["unit"])["name"]) ?? "a room",
+          description: String(r["description"] ?? ""),
+          amount: num(r["amount"]),
+          listPrice: r["list_price"] == null ? null : num(r["list_price"]),
+          unitPrice: r["unit_price"] == null ? null : num(r["unit_price"]),
+          priceOverride: r["price_override"] === true,
+          afterCheckout: r["after_checkout"] === true,
+          reason: str(r["price_reason"]),
+          by: str(r["created_by_name"]),
+          at: String(r["created_at"]),
+          voidedAt: str(r["voided_at"]),
+          voidedBy: str(r["voided_by_name"]),
+          voidReason: str(r["void_reason"]),
+        };
+      });
+    }),
+    // Skipped quietly before phase4_guest_id.sql (and for roles that may not read the register)
+    guarded("id_overrides", skipped, [] as IdOverrideRow[], async () => {
+      const rows = must(
+        await supabase
+          .from("guest_register")
+          .select("reservation_id, guest_name, unit_name, no_id_reason, checked_in_by_name, checked_in_at")
+          .not("no_id_reason", "is", null)
+          .gte("checked_in_at", from)
+          .order("checked_in_at", { ascending: false })
+          .limit(100),
+      );
+      return rows.map((r): IdOverrideRow => ({
+        reservationId: String(r["reservation_id"]),
+        guest: str(r["guest_name"]) ?? "A guest",
+        room: str(r["unit_name"]) ?? "a room",
+        reason: str(r["no_id_reason"]),
+        by: str(r["checked_in_by_name"]),
+        at: String(r["checked_in_at"]),
+      }));
+    }),
   ]);
 
   const names: Record<string, string> = {};
   for (const s of staffRows) names[String(s["id"])] = String(s["full_name"] ?? "");
 
-  return { today, checkouts, bookingEvents, stays, faults, units, nightAudits, staffChanges, deposits, refunds, skipped, names };
+  return { today, checkouts, bookingEvents, stays, faults, units, nightAudits, staffChanges, deposits, refunds, extras, idOverrides, skipped, names };
 }
 
 const rolesOf = (d: Rec | null | undefined): string[] => (Array.isArray(d?.["roles"]) ? (d["roles"] as unknown[]).map(String) : []);

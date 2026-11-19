@@ -166,6 +166,8 @@ export function canVisit(role: Role, path: string) {
   // The owner's exceptions list and the audit log: people who oversee the money and the team.
   if (path === "/attention" || path === "/audit" || path.startsWith("/audit/"))
     return ["Owner", "Manager", "Finance/Admin"].includes(role);
+  // The extras price list and the guest register (ID numbers): owner and manager only
+  if (path === "/extras" || path === "/guest-register") return isManager(role);
   // Adding and editing rooms: owner and manager only (the server enforces the same rule)
   if (path === "/units/new" || path === "/units/quick-add" || /^\/units\/[^/]+\/edit$/.test(path)) return isManager(role);
   if (role === "Finance/Admin") return true;
