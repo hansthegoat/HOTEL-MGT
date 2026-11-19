@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { format, formatDistanceToNow } from "date-fns";
+import { format } from "date-fns";
 import {
   Ban,
   BedDouble,
@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AttentionIcon, AttentionItem, AttentionLink } from "./build";
+import { timeAgo } from "./time-words";
 
 const ICONS: Record<AttentionIcon, LucideIcon> = {
   owing: Wallet,
@@ -85,7 +86,7 @@ export function When({ iso, className }: { iso: string; className?: string }) {
   const d = new Date(iso);
   return (
     <time dateTime={iso} title={format(d, "EEE d MMM yyyy, HH:mm")} className={className}>
-      {formatDistanceToNow(d, { addSuffix: true })}
+      {timeAgo(d, new Date())}
     </time>
   );
 }
@@ -134,14 +135,14 @@ export function AttentionRow({ item, isNew, onSeen, delay = 0 }: { item: Attenti
         <div className="min-w-0 flex-1">
           <p className={cn("text-[15px] leading-snug", isNew ? "font-semibold" : "text-muted-foreground")}>{item.sentence}</p>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-muted-foreground">
-            {item.urgent && isNew && (
-              <span className="inline-flex items-center gap-1 font-bold text-danger">
-                <TriangleAlert className="size-3.5" strokeWidth={2.2} aria-hidden />
-                Act soon
-              </span>
-            )}
+            {/* Urgency is said once: the red icon chip plus this word (never colour alone, so it stays after Seen) */}
+            {item.urgent && <span className="font-bold text-danger">Act soon</span>}
             {item.who && <span>{item.who}</span>}
-            <When iso={item.at} />
+            {item.when ? (
+              <time dateTime={item.at}>{item.when}</time>
+            ) : (
+              <When iso={item.at} />
+            )}
           </p>
         </div>
       </div>
@@ -154,7 +155,7 @@ export function AttentionRow({ item, isNew, onSeen, delay = 0 }: { item: Attenti
             className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-card px-3.5 text-[14px] font-semibold text-foreground shadow-xs transition-[background-color,transform] duration-150 ease-out hover:bg-hover active:scale-[0.97]"
           >
             <Eye className="size-4" strokeWidth={2} aria-hidden />
-            Seen
+            Mark as seen
           </button>
         ) : (
           <span className="inline-flex h-10 items-center gap-1 px-2 text-[13px] font-semibold text-muted-foreground">

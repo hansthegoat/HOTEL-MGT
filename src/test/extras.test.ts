@@ -169,7 +169,7 @@ describe("attention items for extras and check-ins without an ID", () => {
     const items = buildAttentionItems({ ...base, extras: [extra] });
     expect(items).toHaveLength(1);
     expect(items[0]!.sentence).toBe(
-      "Akosua Mensah (201) was charged GH₵ 5 for 1 × Bottled water, at GH₵ 5 each instead of the list price GH₵ 10 — reason: Regular guest.",
+      "Akosua Mensah (201) was charged GH₵ 5 for 1 × Bottled water, at GH₵ 5 each instead of the list price GH₵ 10. Reason: Regular guest.",
     );
     expect(items[0]!.who).toBe("Ama");
     expect(items[0]!.group).toBe("money");
@@ -181,7 +181,7 @@ describe("attention items for extras and check-ins without an ID", () => {
       extras: [{ ...extra, priceOverride: false, voidedAt: "2026-11-18T11:00:00Z", voidedBy: "Kofi Boateng", voidReason: "Wrong room" }],
     });
     expect(items.map((i) => i.id)).toEqual(["extra-void:c1"]);
-    expect(items[0]!.sentence).toMatch(/voided\) — reason: Wrong room/);
+    expect(items[0]!.sentence).toMatch(/voided\)\. Reason: Wrong room/);
     expect(items[0]!.who).toBe("Kofi");
   });
 
@@ -191,6 +191,6 @@ describe("attention items for extras and check-ins without an ID", () => {
       idOverrides: [{ reservationId: "r2", guest: "Yaw", room: "202", reason: "Passport at embassy", by: "Kofi Boateng", at: "2026-11-18T12:00:00Z" }],
     });
     expect(items[0]!.urgent).toBe(true);
-    expect(items[0]!.sentence).toBe("Yaw was checked in to 202 without an ID — reason: Passport at embassy.");
+    expect(items[0]!.sentence).toBe("Yaw was checked in to 202 without an ID. Reason: Passport at embassy.");
   });
 });

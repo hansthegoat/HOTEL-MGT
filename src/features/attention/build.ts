@@ -3,6 +3,7 @@ import type { AttentionInputs, StayDates } from "@/lib/api/attention";
 import { formatCedis } from "@/lib/utils";
 import type { Role } from "@/lib/operations";
 import { reconcile, type ProblemKind } from "@/features/reconciliation/match";
+import { daysLatePhrase } from "./time-words";
 
 /** A room blocked or out of order for this many days is no longer "just a repair". */
 export const BLOCKED_LONG_DAYS = 3;
@@ -45,6 +46,8 @@ export interface AttentionItem {
   who: string | null;
   /** ISO time the thing happened (or the date it was due). */
   at: string;
+  /** Shown instead of "how long ago" when lateness is the point: "1 day late". */
+  when?: string;
   linkLabel: string;
   link: AttentionLink;
 }
@@ -153,19 +156,20 @@ export function buildAttentionItems(input: AttentionInputs, now: Date = new Date
         sentence: `${s.guest} was due ${dayWord(s.checkIn)} for ${s.room} and has not checked in.`,
         who: null,
         at: parseISO(s.checkIn).toISOString(),
+        when: daysLatePhrase(s.checkIn, today),
         linkLabel: "Open booking",
         link,
       });
     } else {
-      const days = Math.max(differenceInCalendarDays(parseISO(today), parseISO(s.checkOut)), 1);
       out.push({
         id: `overstay:${s.id}:${s.checkOut}`,
         group: "bookings",
         icon: "late",
         urgent: true,
-        sentence: `${s.guest} in ${s.room} should have left ${dayWord(s.checkOut)} (${days === 1 ? "1 day" : `${days} days`} ago) and is still in.`,
+        sentence: `${s.guest} in ${s.room} was due to leave ${dayWord(s.checkOut)} and is still in.`,
         who: null,
         at: parseISO(s.checkOut).toISOString(),
+        when: daysLatePhrase(s.checkOut, today),
         linkLabel: "Open booking",
         link,
       });
@@ -378,7 +382,7 @@ export function buildAttentionItems(input: AttentionInputs, now: Date = new Date
   // 6b. Extras: a changed price, a line not on the price list, one added after check-out, or a void
   for (const x of input.extras ?? []) {
     const link: AttentionLink = { to: "/reservations/$id", params: { id: x.reservationId } };
-    const why = x.reason ? ` — reason: ${x.reason}` : "";
+    const why = x.reason ? `. Reason: ${x.reason}` : "";
     if (x.priceOverride || x.afterCheckout) {
       const what = x.afterCheckout
         ? "after check-out"
@@ -403,7 +407,7 @@ export function buildAttentionItems(input: AttentionInputs, now: Date = new Date
         group: "money",
         icon: "cancelled",
         urgent: false,
-        sentence: `${formatCedis(x.amount)} for ${x.description} was taken off ${x.guest}'s bill (voided)${x.voidReason ? ` — reason: ${x.voidReason}` : ""}.`,
+        sentence: `${formatCedis(x.amount)} for ${x.description} was taken off ${x.guest}'s bill (voided)${x.voidReason ? `. Reason: ${x.voidReason}` : ""}.`,
         who: first(x.voidedBy),
         at: x.voidedAt,
         linkLabel: "Open booking",
@@ -419,7 +423,7 @@ export function buildAttentionItems(input: AttentionInputs, now: Date = new Date
       group: "bookings",
       icon: "staff",
       urgent: true,
-      sentence: `${o.guest} was checked in to ${o.room} without an ID${o.reason ? ` — reason: ${o.reason}` : ""}.`,
+      sentence: `${o.guest} was checked in to ${o.room} without an ID${o.reason ? `. Reason: ${o.reason}` : ""}.`,
       who: first(o.by),
       at: o.at,
       linkLabel: "Open booking",

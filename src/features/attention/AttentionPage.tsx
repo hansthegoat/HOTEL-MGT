@@ -18,7 +18,7 @@ const SOURCE_WORD: Partial<Record<SourceId, string>> = {
 
 export function AttentionPage({
   title = "Needs your attention",
-  intro = "Everything unusual, in one list. Tap Seen when you know about it or have dealt with it.",
+  intro = "Everything unusual, in one list. Tap Mark as seen when you know about it or have dealt with it.",
   only,
 }: {
   title?: string;
@@ -47,7 +47,7 @@ export function AttentionPage({
 
 export function AttentionView({
   title = "Needs your attention",
-  intro = "Everything unusual, in one list. Tap Seen when you know about it or have dealt with it.",
+  intro = "Everything unusual, in one list. Tap Mark as seen when you know about it or have dealt with it.",
   items,
   loading,
   error,

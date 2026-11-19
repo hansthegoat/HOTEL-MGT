@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { BellRing, CircleCheck } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import { Panel } from "@/components/dashboard/Dashboard";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { Skeleton } from "@/components/shared/Skeleton";
@@ -7,7 +7,8 @@ import type { AttentionItem } from "./build";
 import { AttentionList, useSeenItems } from "./AttentionList";
 import { useAttention } from "./use-attention";
 
-const SHOWN = 4;
+/** Overview shows the top three; the attention page shows everything. */
+const SHOWN = 3;
 
 export function CountBadge({ n }: { n: number }) {
   return (
@@ -27,7 +28,7 @@ export function AllClear({ seen = 0 }: { seen?: number }) {
         <CircleCheck className="size-7" strokeWidth={1.9} aria-hidden />
       </span>
       <p className="font-display text-[17px] font-bold">Nothing needs you right now</p>
-      <p className="text-[14.5px] text-muted-foreground">
+      <p className="text-[14px] text-muted-foreground">
         {seen > 0 ? `${seen} you have already seen are still open.` : "Anything unusual will show up here."}
       </p>
     </div>
@@ -55,7 +56,6 @@ export function AttentionPanelView({
   return (
     <Panel
       title="Needs your attention"
-      icon={BellRing}
       action={
         <span className="flex items-center gap-3">
           {fresh.length > 0 && <CountBadge n={fresh.length} />}

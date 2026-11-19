@@ -167,8 +167,6 @@ export function OverviewView({
       <div className="grid gap-5 pb-10">
         <WelcomeBanner name={name} line={line} />
 
-        <AttentionPanel />
-
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {units.error ? (
             cardError(units, "Couldn't load the rooms.")
@@ -236,6 +234,8 @@ export function OverviewView({
             </div>
           )}
         </div>
+
+        <AttentionPanel />
 
         <div className="grid items-start gap-5 xl:grid-cols-[1.4fr_1fr]">
           <Panel
