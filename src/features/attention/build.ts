@@ -375,6 +375,58 @@ export function buildAttentionItems(input: AttentionInputs, now: Date = new Date
     }
   }
 
+  // 6b. Extras: a changed price, a line not on the price list, one added after check-out, or a void
+  for (const x of input.extras ?? []) {
+    const link: AttentionLink = { to: "/reservations/$id", params: { id: x.reservationId } };
+    const why = x.reason ? ` — reason: ${x.reason}` : "";
+    if (x.priceOverride || x.afterCheckout) {
+      const what = x.afterCheckout
+        ? "after check-out"
+        : x.listPrice != null
+          ? `at ${formatCedis(x.unitPrice ?? 0)} each instead of the list price ${formatCedis(x.listPrice)}`
+          : "not on the price list";
+      out.push({
+        id: `extra:${x.id}`,
+        group: "money",
+        icon: "changed",
+        urgent: x.afterCheckout,
+        sentence: `${x.guest} (${x.room}) was charged ${formatCedis(x.amount)} for ${x.description}, ${what}${why}.`,
+        who: first(x.by),
+        at: x.at,
+        linkLabel: "Open booking",
+        link,
+      });
+    }
+    if (x.voidedAt) {
+      out.push({
+        id: `extra-void:${x.id}`,
+        group: "money",
+        icon: "cancelled",
+        urgent: false,
+        sentence: `${formatCedis(x.amount)} for ${x.description} was taken off ${x.guest}'s bill (voided)${x.voidReason ? ` — reason: ${x.voidReason}` : ""}.`,
+        who: first(x.voidedBy),
+        at: x.voidedAt,
+        linkLabel: "Open booking",
+        link,
+      });
+    }
+  }
+
+  // 6c. Guests checked in without an ID (manager override)
+  for (const o of input.idOverrides ?? []) {
+    out.push({
+      id: `no-id:${o.reservationId}`,
+      group: "bookings",
+      icon: "staff",
+      urgent: true,
+      sentence: `${o.guest} was checked in to ${o.room} without an ID${o.reason ? ` — reason: ${o.reason}` : ""}.`,
+      who: first(o.by),
+      at: o.at,
+      linkLabel: "Open booking",
+      link: { to: "/reservations/$id", params: { id: o.reservationId } },
+    });
+  }
+
   // 7. Staff access changes
   for (const c of input.staffChanges) {
     const added = c.added.map(roleWord).join(", ");

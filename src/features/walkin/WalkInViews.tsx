@@ -286,6 +286,7 @@ export function WalkInReadBack({
   leaves,
   nights,
   rate,
+  idLine,
   pending,
   offline,
   problem,
@@ -298,6 +299,8 @@ export function WalkInReadBack({
   leaves: string;
   nights: number;
   rate: number | null;
+  /** "Ghana Card GHA-•••••••89-0 · Ghanaian" */
+  idLine?: string | undefined;
   pending: boolean;
   offline: boolean;
   problem?: string | undefined;
@@ -327,6 +330,12 @@ export function WalkInReadBack({
           <>
             <dt className="border-t border-border py-2.5 pr-5 text-muted-foreground">Room rate</dt>
             <dd className="num border-t border-border py-2.5 font-bold">{formatCedis(rate)} a night</dd>
+          </>
+        )}
+        {idLine && (
+          <>
+            <dt className="border-t border-border py-2.5 pr-5 text-muted-foreground">ID</dt>
+            <dd className="num border-t border-border py-2.5 font-bold">{idLine}</dd>
           </>
         )}
       </dl>

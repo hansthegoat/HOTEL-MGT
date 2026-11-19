@@ -29,6 +29,20 @@ import { TakePaymentButton } from "@/features/payments/TakePaymentButton";
 import { depositOutcomeNote } from "@/features/bookings/deposit";
 import { EditReservationDialog } from "./EditReservationDialog";
 import { BookingMail } from "@/features/receipts/BookingMail";
+import { getBillCharges } from "@/lib/api/extras";
+import { BillLines } from "@/features/extras/BillLines";
+import { AddExtraButton } from "@/features/extras/AddExtraDialog";
+import { MaskedId } from "@/features/guest-id/GuestIdFields";
+import { safeRoles, useIdOnFile } from "@/features/guest-id/CheckInDialog";
+import { canSeeGuestIds } from "@/features/guest-id/id-rules";
+
+const safeUserId = () => {
+  try {
+    return getStaff().id;
+  } catch {
+    return "";
+  }
+};
 
 const isFrontOffice = () => getStaff().roles.some((x) => (FRONT_OFFICE as readonly string[]).includes(x));
 
@@ -43,6 +57,10 @@ export function ReservationPage({ id }: { id: string }) {
   const res = useQuery({ queryKey: ["reservation", id], queryFn: () => getReservation(id) });
   const money = useQuery({ queryKey: ["reservation", id, "money"], queryFn: () => getBookingMoney(id) });
   const events = useQuery({ queryKey: ["reservation", id, "events"], queryFn: () => getBookingEvents(id) });
+  const bill = useQuery({ queryKey: ["reservation", id, "bill"], queryFn: () => getBillCharges(id) });
+  const roles = safeRoles();
+  const seesIds = canSeeGuestIds(roles);
+  const idOnFile = useIdOnFile(res.data?.guestId, seesIds);
 
   const act = useMutation({
     mutationFn: ({ kind, reason }: { kind: BookingActionKind; reason: string }) =>
@@ -94,6 +112,27 @@ export function ReservationPage({ id }: { id: string }) {
           canTakePayment ? <TakePaymentButton reservationId={id} guest={r.guest} phone={r.guestPhone} room={r.unitName} owed={owedNow} /> : undefined
         }
         moneyExtra={<BookingMail reservationId={id} />}
+        extraAction={
+          k === "staying" || k === "left" ? (
+            <AddExtraButton size="lg" target={{ reservationId: id, guest: r.guest, room: r.unitName, status: r.status }} />
+          ) : undefined
+        }
+        bill={
+          <BillLines
+            charges={bill.data}
+            loading={bill.isPending}
+            error={bill.isError}
+            retry={() => void bill.refetch()}
+            roles={roles}
+            userId={safeUserId()}
+            reservationId={id}
+          />
+        }
+        guestIdLine={
+          seesIds && idOnFile.data ? (
+            <MaskedId guestId={idOnFile.data.guestId} type={idOnFile.data.idType} masked={idOnFile.data.idMasked} canReveal />
+          ) : undefined
+        }
         onCancel={() => setAction("cancel")}
         onNoShow={() => setAction("no_show")}
       />

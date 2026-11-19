@@ -21,8 +21,10 @@ import { Route as ShellAccountRouteImport } from './routes/_shell.account'
 import { Route as ShellAttentionRouteImport } from './routes/_shell.attention'
 import { Route as ShellCalendarRouteImport } from './routes/_shell.calendar'
 import { Route as ShellDesignRouteImport } from './routes/_shell.design'
+import { Route as ShellExtrasRouteImport } from './routes/_shell.extras'
 import { Route as ShellFinanceRouteImport } from './routes/_shell.finance'
 import { Route as ShellFrontDeskRouteImport } from './routes/_shell.front-desk'
+import { Route as ShellGuestRegisterRouteImport } from './routes/_shell.guest-register'
 import { Route as ShellGuestsRouteImport } from './routes/_shell.guests'
 import { Route as ShellNightAuditRouteImport } from './routes/_shell.night-audit'
 import { Route as ShellReportsRouteImport } from './routes/_shell.reports'
@@ -115,6 +117,11 @@ const ShellDesignRoute = ShellDesignRouteImport.update({
   path: '/design',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellExtrasRoute = ShellExtrasRouteImport.update({
+  id: '/extras',
+  path: '/extras',
+  getParentRoute: () => ShellRoute,
+} as any)
 const ShellFinanceRoute = ShellFinanceRouteImport.update({
   id: '/finance',
   path: '/finance',
@@ -123,6 +130,11 @@ const ShellFinanceRoute = ShellFinanceRouteImport.update({
 const ShellFrontDeskRoute = ShellFrontDeskRouteImport.update({
   id: '/front-desk',
   path: '/front-desk',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellGuestRegisterRoute = ShellGuestRegisterRouteImport.update({
+  id: '/guest-register',
+  path: '/guest-register',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellGuestsRoute = ShellGuestsRouteImport.update({
@@ -305,8 +317,10 @@ export interface FileRoutesByFullPath {
   '/attention': typeof ShellAttentionRoute
   '/calendar': typeof ShellCalendarRoute
   '/design': typeof ShellDesignRoute
+  '/extras': typeof ShellExtrasRoute
   '/finance': typeof ShellFinanceRouteWithChildren
   '/front-desk': typeof ShellFrontDeskRoute
+  '/guest-register': typeof ShellGuestRegisterRoute
   '/guests': typeof ShellGuestsRoute
   '/night-audit': typeof ShellNightAuditRoute
   '/reports': typeof ShellReportsRoute
@@ -351,7 +365,9 @@ export interface FileRoutesByTo {
   '/attention': typeof ShellAttentionRoute
   '/calendar': typeof ShellCalendarRoute
   '/design': typeof ShellDesignRoute
+  '/extras': typeof ShellExtrasRoute
   '/front-desk': typeof ShellFrontDeskRoute
+  '/guest-register': typeof ShellGuestRegisterRoute
   '/guests': typeof ShellGuestsRoute
   '/night-audit': typeof ShellNightAuditRoute
   '/reports': typeof ShellReportsRoute
@@ -398,8 +414,10 @@ export interface FileRoutesById {
   '/_shell/attention': typeof ShellAttentionRoute
   '/_shell/calendar': typeof ShellCalendarRoute
   '/_shell/design': typeof ShellDesignRoute
+  '/_shell/extras': typeof ShellExtrasRoute
   '/_shell/finance': typeof ShellFinanceRouteWithChildren
   '/_shell/front-desk': typeof ShellFrontDeskRoute
+  '/_shell/guest-register': typeof ShellGuestRegisterRoute
   '/_shell/guests': typeof ShellGuestsRoute
   '/_shell/night-audit': typeof ShellNightAuditRoute
   '/_shell/reports': typeof ShellReportsRoute
@@ -448,8 +466,10 @@ export interface FileRouteTypes {
     | '/attention'
     | '/calendar'
     | '/design'
+    | '/extras'
     | '/finance'
     | '/front-desk'
+    | '/guest-register'
     | '/guests'
     | '/night-audit'
     | '/reports'
@@ -494,7 +514,9 @@ export interface FileRouteTypes {
     | '/attention'
     | '/calendar'
     | '/design'
+    | '/extras'
     | '/front-desk'
+    | '/guest-register'
     | '/guests'
     | '/night-audit'
     | '/reports'
@@ -540,8 +562,10 @@ export interface FileRouteTypes {
     | '/_shell/attention'
     | '/_shell/calendar'
     | '/_shell/design'
+    | '/_shell/extras'
     | '/_shell/finance'
     | '/_shell/front-desk'
+    | '/_shell/guest-register'
     | '/_shell/guests'
     | '/_shell/night-audit'
     | '/_shell/reports'
@@ -671,6 +695,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellDesignRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/extras': {
+      id: '/_shell/extras'
+      path: '/extras'
+      fullPath: '/extras'
+      preLoaderRoute: typeof ShellExtrasRouteImport
+      parentRoute: typeof ShellRoute
+    }
     '/_shell/finance': {
       id: '/_shell/finance'
       path: '/finance'
@@ -683,6 +714,13 @@ declare module '@tanstack/react-router' {
       path: '/front-desk'
       fullPath: '/front-desk'
       preLoaderRoute: typeof ShellFrontDeskRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/guest-register': {
+      id: '/_shell/guest-register'
+      path: '/guest-register'
+      fullPath: '/guest-register'
+      preLoaderRoute: typeof ShellGuestRegisterRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/guests': {
@@ -960,8 +998,10 @@ interface ShellRouteChildren {
   ShellAttentionRoute: typeof ShellAttentionRoute
   ShellCalendarRoute: typeof ShellCalendarRoute
   ShellDesignRoute: typeof ShellDesignRoute
+  ShellExtrasRoute: typeof ShellExtrasRoute
   ShellFinanceRoute: typeof ShellFinanceRouteWithChildren
   ShellFrontDeskRoute: typeof ShellFrontDeskRoute
+  ShellGuestRegisterRoute: typeof ShellGuestRegisterRoute
   ShellGuestsRoute: typeof ShellGuestsRoute
   ShellNightAuditRoute: typeof ShellNightAuditRoute
   ShellReportsRoute: typeof ShellReportsRoute
@@ -993,8 +1033,10 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellAttentionRoute: ShellAttentionRoute,
   ShellCalendarRoute: ShellCalendarRoute,
   ShellDesignRoute: ShellDesignRoute,
+  ShellExtrasRoute: ShellExtrasRoute,
   ShellFinanceRoute: ShellFinanceRouteWithChildren,
   ShellFrontDeskRoute: ShellFrontDeskRoute,
+  ShellGuestRegisterRoute: ShellGuestRegisterRoute,
   ShellGuestsRoute: ShellGuestsRoute,
   ShellNightAuditRoute: ShellNightAuditRoute,
   ShellReportsRoute: ShellReportsRoute,

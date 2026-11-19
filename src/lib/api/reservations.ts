@@ -2,6 +2,7 @@ import { supabase } from "../supabase";
 import { callRpc, isMissingFunction, NeedsDatabaseUpdateError } from "./rpc";
 import { format, parseISO } from "date-fns";
 import { readDeposit, type DepositStatus } from "@/features/bookings/deposit";
+import type { CheckInId } from "@/features/guest-id/id-rules";
 
 function depositFields(row: Record<string, unknown>): { depositStatus?: DepositStatus; depositDue?: number | null; depositDueBy?: string | null } {
   const d = readDeposit(row);
@@ -27,6 +28,7 @@ export async function getReservations() {
     
     return {
       id: r.id,
+      guestId: (r.guest_id as string | undefined) ?? "",
       guest: r.guest?.full_name || "Unknown Guest",
       guestPhone: r.guest?.phone || "",
       unitId: r.unit_id,
@@ -54,11 +56,44 @@ export interface FrontDeskResult {
   outstanding_balance?: number;
 }
 
-/** Atomic server-side check-in: validates status, marks the unit occupied, ensures a folio. */
-export async function checkInReservation(id: string): Promise<FrontDeskResult> {
-  const { data, error } = await supabase.rpc("check_in_reservation", { p_reservation_id: id });
-  if (error) throw error;
-  return data as FrontDeskResult;
+/** Set when the database is older than phase4_guest_id.sql: the guest was checked in but the ID was not saved. */
+export interface CheckInResult extends FrontDeskResult {
+  idNotSaved?: boolean;
+}
+
+/**
+ * Atomic server-side check-in: validates status, marks the unit occupied, ensures a folio and (after
+ * phase4_guest_id.sql) records the lead guest's ID in the guest register. Without `id` only the
+ * reservation id is sent (the old call). If the database has not been updated yet, a call with an ID
+ * falls back to the old one so the desk is never blocked, and says the ID was not saved.
+ */
+export async function checkInReservation(id: string, guestId?: CheckInId): Promise<CheckInResult> {
+  if (!guestId) {
+    const { data, error } = await supabase.rpc("check_in_reservation", { p_reservation_id: id });
+    if (error) throw error;
+    return data as FrontDeskResult;
+  }
+  const args =
+    guestId.kind === "new"
+      ? {
+          p_id_type: guestId.type,
+          p_id_number: guestId.number,
+          p_nationality: guestId.nationality,
+          p_phone: guestId.phone || null,
+          p_address: guestId.address || null,
+          p_no_id_reason: null,
+        }
+      : guestId.kind === "on_file"
+        ? { p_id_type: null, p_id_number: null, p_nationality: null, p_phone: guestId.phone || null, p_address: null, p_no_id_reason: null }
+        : { p_id_type: null, p_id_number: null, p_nationality: null, p_phone: null, p_address: null, p_no_id_reason: guestId.reason };
+  const { data, error } = await supabase.rpc("check_in_reservation", { p_reservation_id: id, ...args });
+  if (!error) return data as CheckInResult;
+  if (isMissingFunction(error)) {
+    const old = await supabase.rpc("check_in_reservation", { p_reservation_id: id });
+    if (old.error) throw old.error;
+    return { ...(old.data as FrontDeskResult), idNotSaved: true };
+  }
+  throw error;
 }
 
 export const balanceReasons = [
@@ -116,6 +151,7 @@ export async function getReservation(id: string) {
 
   return {
     id: data.id,
+    guestId: (data.guest_id as string | undefined) ?? "",
     guest: data.guest?.full_name || "Unknown Guest",
     guestPhone: data.guest?.phone || "",
     guestEmail: data.guest?.email || "",

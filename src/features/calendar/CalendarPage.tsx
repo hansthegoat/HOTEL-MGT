@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { addDays, differenceInCalendarDays, format, isSameDay, isWeekend, startOfDay, parseISO } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { motion } from "motion/react";
-import { toast } from "sonner";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { StatusPill, statusBlockTone } from "@/components/shared/StatusPill";
@@ -13,10 +12,9 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { springs } from "@/lib/motion";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { Link } from '@tanstack/react-router';
-import { useSingleFlight } from "@/hooks/use-single-flight";
-import { friendlyError } from "@/lib/errors";
 import { useOnline, OFFLINE_REASON } from "@/hooks/use-online";
-import { getReservations, checkInReservation } from "@/lib/api/reservations";
+import { getReservations } from "@/lib/api/reservations";
+import { CheckInDialog } from "@/features/guest-id/CheckInDialog";
 import { getUnits } from "@/lib/api/operations";
 
 const VIEWS = { week: { label: "Week", days: 15, col: 72 }, month: { label: "Month", days: 31, col: 48 } } as const;
@@ -132,19 +130,8 @@ export function CalendarPage() {
 }
 
 function ReservationSheet({ r, onClose }: { r: any | null; onClose: () => void }) {
-  const qc = useQueryClient();
   const online = useOnline();
-  const once = useSingleFlight();
-  const m = useMutation({
-    mutationFn: () => checkInReservation(r.id),
-    onSuccess: () => {
-      toast.success(`${r.guest} checked in`);
-      qc.invalidateQueries({ queryKey: ["reservations"] });
-      qc.invalidateQueries({ queryKey: ["units"] });
-      onClose();
-    },
-    onError: (err: unknown) => toast.error("Check-in failed", { description: friendlyError(err) }),
-  });
+  const [checkingIn, setCheckingIn] = useState(false);
 
   const nights = r ? differenceInCalendarDays(parseISO(r.checkOut), parseISO(r.checkIn)) : 0;
 
@@ -178,8 +165,8 @@ function ReservationSheet({ r, onClose }: { r: any | null; onClose: () => void }
             </dl>
             <div className="mt-auto flex gap-2 border-t border-border pt-4">
               {r.status !== "Checked In" && r.status !== "Checked Out" && (
-                <Button className="flex-1" disabled={m.isPending || !online} onClick={() => once((done) => m.mutate(undefined, { onSettled: done }))}>
-                  {!online ? OFFLINE_REASON : m.isPending ? "Checking in..." : "Check in"}
+                <Button className="flex-1" disabled={!online} onClick={() => setCheckingIn(true)}>
+                  {!online ? OFFLINE_REASON : "Check in"}
                 </Button>
               )}
               <Button variant="ghost" onClick={onClose}>Close</Button>
@@ -187,6 +174,16 @@ function ReservationSheet({ r, onClose }: { r: any | null; onClose: () => void }
           </div>
         )}
       </SheetContent>
+      {r && (
+        <CheckInDialog
+          open={checkingIn}
+          r={r}
+          onClose={() => {
+            setCheckingIn(false);
+            onClose();
+          }}
+        />
+      )}
     </Sheet>
   );
 }

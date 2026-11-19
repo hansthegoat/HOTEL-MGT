@@ -18,8 +18,8 @@ export type AuditFilterKind = AuditKind | "all";
 
 /** Which tables belong to which filter chip. */
 export const KIND_TABLES: Record<Exclude<AuditKind, "other">, string[]> = {
-  money: ["payments", "folios", "charges"],
-  bookings: ["reservations", "reservation_events", "guests"],
+  money: ["payments", "folios", "charges", "services"],
+  bookings: ["reservations", "reservation_events", "guests", "guest_identity", "guest_register", "guest_id_view"],
   rooms: ["units", "housekeeping_tasks", "maintenance_issues"],
   staff: ["staff", "staff_admin"],
 };
@@ -71,6 +71,8 @@ export function describeAudit(r: Pick<AuditRow, "action" | "table" | "oldData" |
     }
     case "charges": {
       const amount = n(row?.["amount"]);
+      if (action === "insert" && row?.["kind"] === "extra_void") return `Voided ${formatCedis(-amount)} (${text(row?.["description"])?.replace(/^Void: /, "") ?? "an extra"})`;
+      if (action === "insert" && row?.["kind"] === "extra") return `Added ${text(row?.["description"]) ?? "an extra"} for ${formatCedis(amount)}`;
       if (action === "insert" && amount < 0) return `Reversed a ${formatCedis(-amount)} charge`;
       if (action === "insert") return `Added a ${formatCedis(amount)} charge`;
       return "Changed a charge";
@@ -141,6 +143,16 @@ export function describeAudit(r: Pick<AuditRow, "action" | "table" | "oldData" |
     case "night_audits":
       if (action === "insert") return `Started the night audit for ${dateWord(row?.["business_date"])}`;
       return d?.["status"] === "closed" ? `Closed the night audit for ${dateWord(row?.["business_date"])}` : "Changed a night audit";
+    case "services":
+      if (action === "insert") return `Added ${text(row?.["name"]) ?? "an extra"} to the price list`;
+      if (changed(o, d, "active")) return `${d?.["active"] ? "Switched on" : "Switched off"} ${text(row?.["name"]) ?? "an extra"}`;
+      return `Changed ${text(row?.["name"]) ?? "an extra"} on the price list`;
+    case "guest_identity":
+      return action === "insert" ? "Recorded a guest's ID" : "Changed a guest's ID";
+    case "guest_register":
+      return d?.["no_id_reason"] ? "Checked a guest in without an ID" : "Wrote a guest register entry";
+    case "guest_id_view":
+      return d?.["event"] === "printed_register" ? "Opened the guest register with full ID numbers" : "Looked at a guest's full ID number";
     case "screen_lock":
       return d?.["event"] === "unlock" ? "Unlocked the screen" : "Locked the screen";
     case "properties":

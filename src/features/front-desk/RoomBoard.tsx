@@ -10,6 +10,7 @@ import { OPENING, RoomOpening, StateTag, StateWord, type OpeningState } from "@/
 import type { OperationalUnit, UnitStatus } from "@/lib/operations";
 import { cn, formatCurrency } from "@/lib/utils";
 import { CheckInButton, CheckOutButton, type Reservation } from "./FrontDeskActions";
+import { AddExtraButton } from "@/features/extras/AddExtraDialog";
 
 const openingFor: Record<UnitStatus, OpeningState> = {
   Ready: "ready",
@@ -164,6 +165,7 @@ function RoomCard({
             </Link>
           </Button>
         ) : null}
+        {inHouse && <AddExtraButton target={{ reservationId: inHouse.id, guest: inHouse.guest, room: unit.name, status: inHouse.status }} />}
       </div>
     </li>
   );

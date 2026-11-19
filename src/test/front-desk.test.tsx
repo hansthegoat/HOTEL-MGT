@@ -20,7 +20,7 @@ import type { OperationalUnit } from "@/lib/operations";
 
 const day = (n: number) => format(addDays(new Date(), n), "yyyy-MM-dd");
 const res = (o: Partial<Reservation>): Reservation => ({
-  id: "r", guest: "Guest", guestPhone: "", unitId: "u1", unitName: "Room 1", unitType: "Room",
+  id: "r", guestId: "g", guest: "Guest", guestPhone: "", unitId: "u1", unitName: "Room 1", unitType: "Room",
   checkIn: day(0), checkOut: day(1), status: "Confirmed", balance: 0, arrivalTime: "15:00", departureTime: "11:00", ...o,
 });
 const unit = (id: string, status: OperationalUnit["status"]): OperationalUnit => ({
@@ -81,29 +81,48 @@ describe("CheckOutButton", () => {
 });
 
 describe("double clicks and failures", () => {
+  // Check-in opens the guest-ID step first; the money-safe single-flight lives on its green button
+  const openAndFillId = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Check in Guest" }));
+    fireEvent.change(await screen.findByLabelText("Ghana Card number"), { target: { value: "GHA 123456789 0" } });
+    return screen.getAllByRole("button", { name: "Check in Guest" }).at(-1)!;
+  };
+
   it("runs check-in once however many times it is clicked while pending", async () => {
     let finish: (v: unknown) => void = () => {};
     rpc.mockReturnValue(new Promise((r) => (finish = r)));
     wrap(<CheckInButton r={res({})} />);
-    const btn = screen.getByRole("button");
+    const btn = await openAndFillId();
     fireEvent.click(btn);
     fireEvent.click(btn);
     fireEvent.click(btn);
     await vi.waitFor(() => expect(rpc).toHaveBeenCalledTimes(1));
+    expect(rpc).toHaveBeenCalledWith("check_in_reservation", expect.objectContaining({
+      p_reservation_id: "r",
+      p_id_type: "ghana_card",
+      p_id_number: "GHA-123456789-0",
+      p_nationality: "Ghanaian",
+    }));
     fireEvent.click(btn);
     await new Promise((r) => setTimeout(r, 30));
     expect(rpc).toHaveBeenCalledTimes(1);
     await act(async () => finish({ data: { changed: true }, error: null }));
   });
 
+  it("does not check in without an ID and says what is missing", async () => {
+    wrap(<CheckInButton r={res({})} />);
+    fireEvent.click(screen.getByRole("button", { name: "Check in Guest" }));
+    await screen.findByLabelText("Ghana Card number");
+    fireEvent.click(screen.getAllByRole("button", { name: "Check in Guest" }).at(-1)!);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(screen.getAllByText("Type the ID number.").length).toBeGreaterThan(0);
+  });
+
   it("does not retry a failed money action and shows a plain message", async () => {
     rpc.mockRejectedValue(new TypeError("Failed to fetch"));
     wrap(<CheckInButton r={res({})} />);
-    fireEvent.click(screen.getByRole("button"));
-    await vi.waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(toast.error).toHaveBeenCalledWith("Check-in failed", {
-      description: "Couldn't reach the server. Nothing was saved. Try again.",
-    });
+    fireEvent.click(await openAndFillId());
+    await vi.waitFor(() => expect(screen.getByText("Couldn't reach the server. Nothing was saved. Try again.")).toBeInTheDocument());
     await new Promise((r) => setTimeout(r, 50));
     expect(rpc).toHaveBeenCalledTimes(1);
   });

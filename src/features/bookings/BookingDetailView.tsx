@@ -149,6 +149,9 @@ export function BookingDetailView({
   checkInAction,
   paymentAction,
   moneyExtra,
+  extraAction,
+  bill,
+  guestIdLine,
   onCancel,
   onNoShow,
   today = new Date(),
@@ -165,6 +168,12 @@ export function BookingDetailView({
   paymentAction?: ReactNode;
   /** Under the money figures: receipts and guest emails. */
   moneyExtra?: ReactNode;
+  /** Outline "Add extra" (button + dialog), given only to people who may add one now. */
+  extraAction?: ReactNode;
+  /** The bill line by line (room nights, extras, voids). */
+  bill?: ReactNode;
+  /** The lead guest's ID, masked, for roles allowed to see it. */
+  guestIdLine?: ReactNode;
   onCancel: () => void;
   onNoShow: () => void;
   today?: Date;
@@ -176,7 +185,7 @@ export function BookingDetailView({
   const showNoShow = isFrontOffice && canNoShow(b, today);
   const passed = arrivalPassed(b, today);
   const owed = money.data?.balance ?? b.balance;
-  const hasActions = canEdit || showCancel || showNoShow || Boolean(checkInAction) || Boolean(paymentAction);
+  const hasActions = canEdit || showCancel || showNoShow || Boolean(checkInAction) || Boolean(paymentAction) || Boolean(extraAction);
   const deposit: DepositInfo = { status: b.depositStatus ?? "not_needed", due: b.depositDue ?? null, dueBy: b.depositDueBy ?? null };
   const ended = k === "cancelled" || k === "no_show" || k === "left";
 
@@ -222,6 +231,13 @@ export function BookingDetailView({
             </Fact>
           </dl>
 
+          {guestIdLine && (
+            <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-border pt-5 text-[15px]">
+              <span className="text-muted-foreground">Guest ID</span>
+              <span className="font-bold">{guestIdLine}</span>
+            </div>
+          )}
+
           {(b.guestPhone || b.guestEmail) && (
             <div className="mt-5 grid gap-3 border-t border-border pt-5 sm:flex sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto">
               {b.guestPhone && (
@@ -264,8 +280,9 @@ export function BookingDetailView({
           <p className="mt-3 text-[14px] text-muted-foreground">
             {ended
               ? "This booking is closed."
-              : "The room is charged one night at a time, so \"Charged so far\" grows during the stay."}
+              : "The room is charged one night at a time, so \"Charged so far\" grows during the stay. Extras are included."}
           </p>
+          {bill && <div className="mt-5 border-t border-border pt-5">{bill}</div>}
           {moneyExtra}
         </Panel>
 
@@ -276,6 +293,7 @@ export function BookingDetailView({
             <div className="grid gap-3 sm:flex sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto">
               {paymentAction}
               {checkInAction}
+              {extraAction}
               {canEdit && editAction}
               {showNoShow && (
                 <Button size="lg" variant="outline" onClick={onNoShow} className="text-[var(--danger)] hover:text-[var(--danger)]">
