@@ -246,6 +246,7 @@ export function TakePaymentDialog({
             )}
             <p className="mt-4 text-[15px] text-muted-foreground">
               The bill does not go down until someone else opens this payment under Payments and confirms the money is in the bank.
+              Then the receipt is made and emailed to the guest by itself.
             </p>
             <Button size="lg" className="mt-6 w-full" onClick={onClose}>
               Done

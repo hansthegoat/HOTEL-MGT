@@ -23,6 +23,7 @@ import { friendlyError } from "@/lib/errors";
 import { useOnline, OFFLINE_REASON } from "@/hooks/use-online";
 import { formatCedis } from "@/lib/utils";
 import { shortRef, type PaymentRow } from "./PaymentsPage";
+import { ReceiptActions } from "@/features/receipts/ReceiptActions";
 
 const CONFIRMERS = ["Owner", "Manager", "Finance/Admin"];
 
@@ -285,6 +286,11 @@ export function PaymentDetailView({
           </Panel>
 
           <div className="grid gap-5">
+            {!isPending && (
+              <Panel title="Receipt" icon={Receipt}>
+                <ReceiptActions paymentId={p.id} />
+              </Panel>
+            )}
             <Panel title="What happened" icon={History}>
               <PaymentTimeline events={p.events} />
             </Panel>

@@ -28,6 +28,7 @@ import { FRONT_OFFICE, kindOf, type BookingFilter } from "@/features/bookings/st
 import { TakePaymentButton } from "@/features/payments/TakePaymentButton";
 import { depositOutcomeNote } from "@/features/bookings/deposit";
 import { EditReservationDialog } from "./EditReservationDialog";
+import { BookingMail } from "@/features/receipts/BookingMail";
 
 const isFrontOffice = () => getStaff().roles.some((x) => (FRONT_OFFICE as readonly string[]).includes(x));
 
@@ -92,6 +93,7 @@ export function ReservationPage({ id }: { id: string }) {
         paymentAction={
           canTakePayment ? <TakePaymentButton reservationId={id} guest={r.guest} phone={r.guestPhone} room={r.unitName} owed={owedNow} /> : undefined
         }
+        moneyExtra={<BookingMail reservationId={id} />}
         onCancel={() => setAction("cancel")}
         onNoShow={() => setAction("no_show")}
       />
