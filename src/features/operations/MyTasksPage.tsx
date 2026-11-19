@@ -8,7 +8,10 @@ import { SeenMark, useHeldChanges } from "@/components/shared/Changed";
 import { getStaff } from "@/lib/auth";
 import { applyTask, type CleaningTask, type OperationalUnit } from "@/lib/operations";
 import { cn } from "@/lib/utils";
-import { useOperations, useSave, useOnline } from "./use-operations";
+import { useOperations, useSave } from "./use-operations";
+import { WaitingBadge, WaitingList } from "@/components/operations/Waiting";
+import { useQueue } from "@/lib/offline/use-queue";
+import { waitingTaskIds } from "@/lib/offline/queue-logic";
 import { Saving } from "@/components/operations/Primitives";
 import { BIG_BUTTON, KIND, Reveal, RoomCardsSkeleton, openingFor } from "./phone-parts";
 
@@ -41,7 +44,7 @@ export function MyTasksPage() {
   const staff = getStaff();
   const name = staff.role === "Manager" ? "Abena Frimpong" : staff.name;
   const { save, saving } = useSave();
-  const online = useOnline();
+  const waiting = waitingTaskIds(useQueue());
   const navigate = useNavigate();
 
   const rows = useMemo<Row[]>(() => {
@@ -83,12 +86,7 @@ export function MyTasksPage() {
 
   return (
     <div className="mx-auto max-w-[640px] md:max-w-3xl">
-      {!online && (
-        <div className="mb-4 flex gap-2 rounded-2xl bg-[var(--ochre-tint)] p-3 text-[14px] font-medium text-[var(--ochre-ink)]">
-          <Clock className="size-5 shrink-0" aria-hidden />
-          No internet. Changes can't be saved until you're back online.
-        </div>
-      )}
+      <WaitingList className="mb-4" />
       <header className="mb-5">
         <h1 className="font-display text-[28px] leading-tight font-extrabold">My rooms</h1>
         <p className="mt-1 text-[15px] text-muted-foreground">
@@ -128,7 +126,7 @@ export function MyTasksPage() {
               const done = task.checks.filter(Boolean).length;
               const changed = held.isChanged(task.id);
               const started = task.status === "In Progress";
-              const waiting = task.status === "Cleaned";
+              const waitingCheck = task.status === "Cleaned";
               const inspection = Boolean(data?.inspectionRequired);
               return (
                 <li
@@ -164,14 +162,15 @@ export function MyTasksPage() {
                     <Icon className="size-4 shrink-0" aria-hidden />
                     {n.text}
                   </p>
+                  {waiting.has(task.id) && <WaitingBadge className="mt-3" />}
                   {changed && <SeenMark className="mt-3" onSeen={() => held.seen(task.id)} />}
                   <Button
-                    variant={waiting ? "outline" : "default"}
+                    variant={waitingCheck ? "outline" : "default"}
                     className={cn(BIG_BUTTON, "mt-4")}
-                    disabled={waiting && inspection}
-                    onClick={() => (waiting ? open(task.id) : go(row))}
+                    disabled={waitingCheck && inspection}
+                    onClick={() => (waitingCheck ? open(task.id) : go(row))}
                   >
-                    {waiting
+                    {waitingCheck
                       ? inspection
                         ? "Waiting for a check"
                         : "Mark room ready"

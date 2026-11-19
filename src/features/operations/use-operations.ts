@@ -7,6 +7,29 @@ import { getIssues, unitStatusFromDb } from "@/lib/api/maintenance";
 import { friendlyError } from "@/lib/errors";
 import { planSave, runStep } from "./save-plan";
 import { planIssueSteps, runIssueStep, unitsCoveredByIssueSteps } from "./issue-plan";
+import { getStaff } from "@/lib/auth";
+import {
+  enqueue,
+  getQueue,
+  loadQueue,
+  newSeq,
+  queueUsable,
+  setQueueEvents,
+  setQueueUser,
+  startQueue,
+} from "@/lib/offline/queue";
+import { WAITING_WORDS, mine, overlayPending, stepsToEntries } from "@/lib/offline/queue-logic";
+
+/** The signed-in person's id, or undefined outside the signed-in shell (tests, sign-in screens). */
+function currentStaffId(): string | undefined {
+  try {
+    return getStaff().id;
+  } catch {
+    return undefined;
+  }
+}
+
+let warnedNoStorage = false;
 
 export const operationsKey = ["operations"] as const;
 
@@ -87,15 +110,32 @@ async function fetchOperations(): Promise<Operations> {
 
   const issues = await issuesPromise;
 
-  return {
-    units,
-    tasks,
-    issues,
-    inspectionRequired: false,
-  };
+  // Work still waiting on this phone is shown on top, so a refresh never undoes the screen.
+  await loadQueue();
+  return overlayPending({ units, tasks, issues, inspectionRequired: false }, mine(getQueue(), currentStaffId()));
 }
 
 export function useOperations() {
+  const client = useQueryClient();
+  useEffect(() => {
+    setQueueUser(currentStaffId());
+    setQueueEvents({
+      onSent: (entry, outcome) => {
+        void client.invalidateQueries({ queryKey: operationsKey });
+        if (entry.kind !== "task") void client.invalidateQueries({ queryKey: ["issue-photos"] });
+        if (entry.kind === "report") toast.success("Fault sent to maintenance", { description: entry.label });
+        if (outcome.skipped?.length) toast.error("A photo was not kept.", { description: outcome.skipped[0] });
+      },
+      onRefused: (entry, message) => {
+        void client.invalidateQueries({ queryKey: operationsKey });
+        toast.error(entry.kind === "task" ? "Your change was not kept." : "This could not be sent.", {
+          description: message,
+          duration: 12000,
+        });
+      },
+    });
+    startQueue();
+  }, [client]);
   return useQuery({ 
     queryKey: operationsKey, 
     queryFn: fetchOperations, 
@@ -107,22 +147,54 @@ export function useSave() {
   const client = useQueryClient();
   
   const mutation = useMutation({
+    networkMode: "always",
     mutationFn: async ({ next, previous }: { next: Operations; previous: Operations | undefined }) => {
-      if (!previous) return next;
+      if (!previous) return { next, queued: false };
+
+      // Starting, ticking, notes and finishing go through the phone's waiting list: shown at once,
+      // sent in order with a request id the server remembers (safe to repeat), and kept on the
+      // phone while there is no signal. Anything else needs signal and is sent straight away.
+      const issueSteps = planIssueSteps(next, previous);
+      const taskSteps = planSave(next, previous);
+      const staffId = currentStaffId();
+      if (!issueSteps.length && staffId) {
+        await loadQueue();
+        const now = Date.now();
+        const entries = stepsToEntries(taskSteps, previous, {
+          staffId,
+          now,
+          seqFrom: newSeq(now),
+          newId: () => crypto.randomUUID(),
+        });
+        if (entries && queueUsable()) {
+          try {
+            await enqueue(entries);
+            return { next, queued: true };
+          } catch {
+            // storage full or blocked: send straight away below
+          }
+        }
+        if (entries && !warnedNoStorage) {
+          warnedNoStorage = true;
+          toast.warning("This phone cannot keep work without signal.", {
+            description: "Stay where there is signal until each change says it is saved.",
+            duration: 10000,
+          });
+        }
+      }
 
       // Every edit becomes one database function call (see save-plan.ts and issue-plan.ts); the
       // browser never writes these tables directly. Issues go first: blocking or returning a unit
       // to sale is done by the issue function itself, so the matching unit step is skipped.
       // Stops at the first failure so the screen can roll back and say why.
-      const issueSteps = planIssueSteps(next, previous);
       const covered = unitsCoveredByIssueSteps(issueSteps);
       for (const step of issueSteps) await runIssueStep(step);
-      for (const step of planSave(next, previous)) {
+      for (const step of taskSteps) {
         if (step.op === "unit" && covered.has(step.unitId)) continue;
         await runStep(step);
       }
 
-      return next;
+      return { next, queued: false };
     },
     onMutate: async ({ next }) => {
       await client.cancelQueries({ queryKey: operationsKey });
@@ -142,9 +214,10 @@ export function useSave() {
     save: (next: Operations, message: string, undo = true) => {
       const previous = client.getQueryData<Operations>(operationsKey);
       mutation.mutate({ next, previous }, {
-        onSuccess: () =>
+        onSuccess: ({ queued }) =>
           toast.success(message, {
             duration: 4000,
+            ...(queued && typeof navigator !== "undefined" && !navigator.onLine ? { description: WAITING_WORDS } : {}),
             action:
               undo && previous
                 ? {

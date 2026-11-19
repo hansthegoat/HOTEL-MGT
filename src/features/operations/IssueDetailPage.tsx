@@ -17,6 +17,13 @@ import { getStaff } from "@/lib/auth";
 import { isManager, categories, priorities, type MaintenanceIssue } from "@/lib/operations";
 import { formatDate } from "@/lib/utils";
 import { useOperations, useSave } from "./use-operations";
+import { IssuePhotos } from "@/components/operations/IssuePhotos";
+import { PhotoPicker, releasePhotos, type PickedPhoto } from "@/components/operations/PhotoPicker";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { enqueue, loadQueue, newSeq, queueUsable } from "@/lib/offline/queue";
+import { sendEntry } from "@/lib/offline/send";
+import { WAITING_WORDS, type PhotosEntry } from "@/lib/offline/queue-logic";
 import {
   QueryState,
   Section,
@@ -44,6 +51,52 @@ export function IssueDetailPage({ id }: { id: string }) {
   const [edit, setEdit] = useState(false);
   const [description, setDescription] = useState("");
   const [photo, setPhoto] = useState<number>();
+  const [fixedPhotos, setFixedPhotos] = useState<PickedPhoto[]>([]);
+  const client = useQueryClient();
+  const manager = isManager(staff.role);
+
+  /** Repair photos go through the phone's waiting list, so a weak signal never loses them. */
+  const sendFixedPhotos = async (picked: PickedPhoto[]) => {
+    if (!issue || !picked.length) return;
+    if (!issue.propertyId) {
+      toast.error("The photos could not be sent.", { description: "Refresh the screen and add them again." });
+      return;
+    }
+    const now = Date.now();
+    await loadQueue();
+    const entry: PhotosEntry = {
+      kind: "photos",
+      id: crypto.randomUUID(),
+      seq: newSeq(now),
+      staffId: staff.id,
+      createdAt: now,
+      attempts: 0,
+      nextAt: now,
+      label: `${unit?.name ?? "Room"}: ${picked.length === 1 ? "photo" : `${picked.length} photos`} of the repair`,
+      issueId: issue.id,
+      propertyId: issue.propertyId,
+      photoKind: "fixed",
+      photos: picked.map((p) => ({ id: p.id, blob: p.blob })),
+    };
+    if (queueUsable()) {
+      try {
+        await enqueue([entry]);
+        if (!navigator.onLine) toast.success("Repair photos saved on this phone", { description: WAITING_WORDS });
+        return;
+      } catch {
+        // storage blocked: send straight away below
+      }
+    }
+    const outcome = await sendEntry(entry, async () => {});
+    if (outcome.type === "done") {
+      void client.invalidateQueries({ queryKey: ["issue-photos", issue.id] });
+      if (outcome.skipped?.length) toast.error("A photo was not kept.", { description: outcome.skipped[0] });
+    } else {
+      toast.error("The repair photos were not sent.", {
+        description: outcome.type === "retry" ? "No signal. Add them again where there is signal." : outcome.message,
+      });
+    }
+  };
   const update = (patch: Partial<MaintenanceIssue>, message: string, undo = true) => {
     if (!data || !issue) return;
     save(
@@ -156,6 +209,9 @@ export function IssueDetailPage({ id }: { id: string }) {
                 </Section>
                 <Section title="Description">
                   <p className="whitespace-pre-wrap text-[13px]">{issue.description}</p>
+                  <div className="mt-4">
+                    <IssuePhotos issueId={issue.id} kinds={["report"]} canHide={manager} />
+                  </div>
                   {issue.photos.length > 0 && (
                     <div className="mt-4 grid grid-cols-3 gap-3">
                       {issue.photos.map((p, i) => (
@@ -220,6 +276,13 @@ export function IssueDetailPage({ id }: { id: string }) {
                       {issue.assignee} ·{" "}
                       {issue.resolved ? formatDate(new Date(issue.resolved)) : ""}
                     </p>
+                    <h4 className="mt-4 mb-2 text-[13px] font-bold text-muted-foreground">Photo of the repair</h4>
+                    <IssuePhotos
+                      issueId={issue.id}
+                      kinds={["fixed"]}
+                      canHide={manager}
+                      emptyText="No photo of the repair was added."
+                    />
                     {issue.blocking && (
                       <p className="mt-3 text-danger">
                         Repair resolved; unit remains blocked until manager approval.
@@ -372,6 +435,16 @@ export function IssueDetailPage({ id }: { id: string }) {
         unblock={confirm === "unblock"}
         role={staff.role}
         requireReason={confirm === "block"}
+        {...(confirm === "unblock" && issue
+          ? {
+              children: (
+                <div>
+                  <p className="mb-2 text-[13px] font-bold">Check the repair photo first</p>
+                  <IssuePhotos issueId={issue.id} kinds={["fixed"]} emptyText="No photo of the repair was added." />
+                </div>
+              ),
+            }
+          : {})}
         onConfirm={(reason) => {
           if (!data || !unit || !issue) return;
           if (["unblock", "block"].includes(confirm)) {
@@ -437,9 +510,17 @@ export function IssueDetailPage({ id }: { id: string }) {
               onChange={(e) => setResolution(e.target.value)}
             />
           </Field>
+          <div className="flex flex-col gap-2 text-[13px] font-medium">
+            Photo of the repair (up to 3)
+            <PhotoPicker photos={fixedPhotos} onChange={setFixedPhotos} label="Take a photo of the repair" />
+          </div>
           <Button
+            className="h-12"
             disabled={resolution.trim().length < 10}
             onClick={() => {
+              void sendFixedPhotos(fixedPhotos);
+              releasePhotos(fixedPhotos);
+              setFixedPhotos([]);
               update(
                 {
                   status: "Resolved",

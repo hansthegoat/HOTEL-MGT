@@ -288,7 +288,10 @@ export function ConfirmDialog({
   requireReason = false,
   confirmationPhrase,
   freeReason = false,
+  children,
 }: {
+  /** Extra content shown above the reason (e.g. the repair photo for the approver). */
+  children?: ReactNode;
   open: boolean;
   onClose: () => void;
   title: string;
@@ -321,6 +324,7 @@ export function ConfirmDialog({
         <AlertDialogDescription>
           {description ?? "This change affects unit operations. Please confirm before continuing."}
         </AlertDialogDescription>
+        {children}
         {(requireReason || unblock) && (
           <Field label="Reason">
             {freeReason ? <Textarea aria-label="Reason" value={reason} onChange={e=>setReason(e.target.value)} /> :

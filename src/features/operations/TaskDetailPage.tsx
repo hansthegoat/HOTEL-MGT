@@ -24,6 +24,9 @@ import {
   Saving,
 } from "@/components/operations/Primitives";
 import { PhotoUploader } from "@/components/operations/PhotoUploader";
+import { WaitingBadge } from "@/components/operations/Waiting";
+import { useQueue } from "@/lib/offline/use-queue";
+import { waitingTaskIds } from "@/lib/offline/queue-logic";
 import { BIG_BUTTON, KIND, TAP, TickBox, SuccessCheck, openingFor } from "./phone-parts";
 
 export function TaskDetailPage({ id, embedded = false }: { id: string; embedded?: boolean }) {
@@ -37,6 +40,7 @@ export function TaskDetailPage({ id, embedded = false }: { id: string; embedded?
   const [cancel, setCancel] = useState(false);
   const [noteOpen, setNoteOpen] = useState<number[]>([]);
   const [finished, setFinished] = useState<"clean" | "ready" | null>(null);
+  const waitingHere = waitingTaskIds(useQueue()).has(id);
   const task = data?.tasks.find(
     (t) => t.id === id && (isManager(staff.role) || t.assignee === staff.name),
   );
@@ -179,6 +183,7 @@ export function TaskDetailPage({ id, embedded = false }: { id: string; embedded?
                 <Saving saving={saving} />
               </div>
             </div>
+            {waitingHere && <WaitingBadge className="mt-3" />}
             <div className="mt-4">
               <p className="flex items-baseline justify-between">
                 <span className="font-display text-[22px] font-extrabold tabular-nums">
