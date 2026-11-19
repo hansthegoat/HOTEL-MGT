@@ -388,7 +388,12 @@ begin
   perform set_config('request.jwt.claim.sub', who::text, true);
   set local role authenticated;
   begin
-    execute 'select (' || expr || ')::text' into v;
+    -- A (with x as (insert/update/delete ...) select ...) test must run at the top level
+    if left(expr, 5) = '(with' then
+      execute substr(expr, 2, length(expr) - 2) into v;
+    else
+      execute 'select (' || expr || ')::text' into v;
+    end if;
     insert into _ids values (k, v) on conflict (k) do update set v = excluded.v;
   exception when others then
     insert into _ids values (k || '_err', sqlstate || ': ' || sqlerrm) on conflict (k) do update set v = excluded.v;
