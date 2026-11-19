@@ -83,5 +83,7 @@ export function staffNav(): NavItem[] {
 
 export function titleForPath(path: string) {
   if (path === "/") return "Overview";
+  // The finance landing is "Money overview" in the menu; the pages beneath it keep the plain "Money".
+  if (path.startsWith("/finance/") && !navItems.some((n) => n.to !== "/finance" && path.startsWith(n.to))) return "Money";
   return navItems.find((n) => n.to !== "/" && path.startsWith(n.to))?.title ?? "";
 }
