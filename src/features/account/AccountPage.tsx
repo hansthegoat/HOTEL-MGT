@@ -13,6 +13,7 @@ import { Avatar } from "@/components/layout/UserMenu";
 import { getStaff, setNewPassword, signOutEverywhere } from "@/lib/auth";
 import { friendlyError } from "@/lib/errors";
 import { IDLE_SIGN_OUT_MINUTES } from "@/hooks/use-idle-signout";
+import { PinCard } from "./SetPin";
 import { PasswordField, PasswordRules } from "@/features/auth/PasswordField";
 import { PASSWORD_MIN, passwordRules } from "@/features/auth/password-rules";
 import { passwordChangeErrorMessage } from "@/features/auth/auth-errors";
@@ -70,13 +71,15 @@ export function AccountView({ name, email, roles }: { name: string; email: strin
           </div>
         </section>
 
+        <PinCard />
         <ChangePassword />
         <SignOutEverywhere />
 
         <p className="px-1 text-[14px] text-muted-foreground">
           Need help? Ask your manager.
           <span className="mt-1 block text-[12px]">
-            Signed out automatically after {IDLE_SIGN_OUT_MINUTES} minutes with no activity. App version{" "}
+            The screen locks (or signs you out, without a PIN) after {IDLE_SIGN_OUT_MINUTES} minutes with no activity. App
+            version{" "}
             <span className="num">{APP_VERSION}</span>
           </span>
         </p>

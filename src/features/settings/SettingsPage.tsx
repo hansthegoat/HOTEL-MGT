@@ -452,8 +452,8 @@ const RULES: { icon: typeof Wallet; title: string; detail: string }[] = [
   },
   {
     icon: Timer,
-    title: `Signed out after ${IDLE_SIGN_OUT_MINUTES} minutes with no activity`,
-    detail: "So nobody can use a screen someone else left open.",
+    title: `Screen locks after ${IDLE_SIGN_OUT_MINUTES} minutes with no activity`,
+    detail: "A short PIN opens it (5 wrong tries sign the person out). Password, and the phone code where needed, once a day.",
   },
   {
     icon: Moon,

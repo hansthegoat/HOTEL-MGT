@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LoginPage } from "@/features/auth/LoginPage";
+import { SIGNED_OUT_REASONS, type SignedOutReason } from "@/features/account/quick-lock";
 
 export const Route = createFileRoute("/login")({
-  // Where to go after sign-in, and why the person is here (signed out for being idle)
-  validateSearch: (s: Record<string, unknown>): { redirect?: string; reason?: "idle" } => ({
+  // Where to go after sign-in, and why the person is here (idle, too many wrong PINs, the once-a-day sign-in)
+  validateSearch: (s: Record<string, unknown>): { redirect?: string; reason?: SignedOutReason } => ({
     ...(typeof s["redirect"] === "string" ? { redirect: s["redirect"] } : {}),
-    ...(s["reason"] === "idle" ? { reason: "idle" as const } : {}),
+    ...(SIGNED_OUT_REASONS.includes(s["reason"] as SignedOutReason) ? { reason: s["reason"] as SignedOutReason } : {}),
   }),
   head: () => ({
     meta: [

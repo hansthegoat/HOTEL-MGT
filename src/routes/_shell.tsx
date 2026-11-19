@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { getTwoStepState, isAuthed, loadStaff, needsTwoStep, type Staff } from "@/lib/auth";
-import { IdleGuard } from "@/features/account/IdleGuard";
+import { QuickLock } from "@/features/account/QuickLock";
 import { ALWAYS_ALLOWED_PATHS, redirectSearch } from "@/features/auth/redirect";
 import { accessDecision } from "@/components/system/access";
 import { Skeleton } from "@/components/shared/Skeleton";
@@ -82,9 +82,11 @@ function ShellLayout() {
   if (!allowed) return null;
 
   return (
-    <AppShell>
-      <Outlet />
-      <IdleGuard />
-    </AppShell>
+    // Locks the screen (or signs out) when idle; while locked the shell and page are not rendered at all
+    <QuickLock staff={staff}>
+      <AppShell>
+        <Outlet />
+      </AppShell>
+    </QuickLock>
   );
 }

@@ -6,7 +6,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { AlertCircle, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signIn, loadStaff, signOut, needsTwoStep } from "@/lib/auth";
-import { IDLE_SIGN_OUT_MINUTES } from "@/hooks/use-idle-signout";
+import { SIGNED_OUT_REASONS, signedOutMessage, type SignedOutReason } from "@/features/account/quick-lock";
 import { useShake } from "@/components/motion/useShake";
 import { TextSwap } from "@/components/motion/TextSwap";
 import { AuthFrame, authInputCls } from "./AuthFrame";
@@ -59,10 +59,10 @@ export function LoginPage() {
 
   return (
     <AuthFrame title="Sign in" subtitle="Use your staff account to continue.">
-      {reason === "idle" && (
+      {SIGNED_OUT_REASONS.includes(reason as SignedOutReason) && (
         <p role="status" className="mb-5 flex gap-2.5 rounded-lg border border-border bg-card p-3 text-[14px]">
           <Clock aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
-          You were signed out after {IDLE_SIGN_OUT_MINUTES} minutes with no activity.
+          {signedOutMessage(reason as SignedOutReason)}
         </p>
       )}
       <form ref={formRef} onSubmit={handleSubmit(onSubmit, shake)} noValidate className="flex flex-col gap-5">
