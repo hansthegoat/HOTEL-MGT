@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from "motion/react";
+import { SuccessCheck as SharedSuccessCheck } from "@/components/motion/SuccessCheck";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { UnitStatus, CleaningTask } from "@/lib/operations";
@@ -61,33 +62,7 @@ export function TickBox({ checked, className }: { checked: boolean; className?: 
 
 /** The success moment: a green disc pops in, then the check draws. Runs once on mount. */
 export function SuccessCheck({ size = 112 }: { size?: number }) {
-  const reduced = useReducedMotion();
-  const d = (s: number, delay = 0) => ({ duration: reduced ? 0 : s, delay: reduced ? 0 : delay, ease: [0.23, 1, 0.32, 1] as const });
-  return (
-    <svg viewBox="0 0 112 112" width={size} height={size} aria-hidden>
-      <motion.circle
-        cx="56"
-        cy="56"
-        r="52"
-        fill="var(--verd)"
-        initial={{ scale: reduced ? 1 : 0.6, opacity: reduced ? 1 : 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={d(0.32)}
-        style={{ transformOrigin: "56px 56px" }}
-      />
-      <motion.path
-        d="M32 58l16 16 32-34"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        initial={{ pathLength: reduced ? 1 : 0 }}
-        animate={{ pathLength: 1 }}
-        transition={d(0.3, 0.2)}
-      />
-    </svg>
-  );
+  return <SharedSuccessCheck size={size} />;
 }
 
 /** Skeleton cards shaped like the real ones, so the list does not jump when it arrives. */

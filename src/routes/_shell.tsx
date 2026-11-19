@@ -5,6 +5,7 @@ import { getTwoStepState, isAuthed, loadStaff, needsTwoStep, type Staff } from "
 import { IdleGuard } from "@/features/account/IdleGuard";
 import { ALWAYS_ALLOWED_PATHS, redirectSearch } from "@/features/auth/redirect";
 import { accessDecision } from "@/components/system/access";
+import { Skeleton } from "@/components/shared/Skeleton";
 
 export const Route = createFileRoute("/_shell")({ component: ShellLayout });
 
@@ -59,10 +60,19 @@ function ShellLayout() {
 
   if (!staff) {
     return (
-      <div className="flex h-screen w-full items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-accent border-t-transparent" />
-          Loading workspace…
+      // The shell's own shape while the profile loads: navy rail, search bar, page blocks
+      <div className="flex min-h-dvh w-full bg-background" role="status">
+        <span className="sr-only">Loading</span>
+        <div aria-hidden className="surface-brand hidden h-dvh shrink-0 md:block md:w-[92px] lg:w-[248px]" />
+        <div aria-hidden className="mx-auto w-full max-w-[1440px] flex-1 space-y-5 px-4 pt-5 md:px-6 lg:px-8">
+          <Skeleton className="h-11 w-full max-w-[420px] rounded-xl" />
+          <Skeleton className="h-9 w-48" />
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-[120px] rounded-2xl" />
+            ))}
+          </div>
+          <Skeleton className="h-72 rounded-2xl" />
         </div>
       </div>
     );

@@ -40,7 +40,7 @@ describe("deposit words", () => {
     expect(depositLine({ status: "paid", due: 480, dueBy: stamp })?.label).toBe("Deposit paid");
     expect(depositLine({ status: "refund_due", due: 480, dueBy: stamp })?.label).toBe("Deposit to refund");
     expect(depositLine({ status: "kept", due: 480, dueBy: stamp })?.label).toBe("Deposit kept");
-    expect(depositLine({ status: "released", due: 480, dueBy: stamp })?.label).toBe("Hold released — no deposit");
+    expect(depositLine({ status: "released", due: 480, dueBy: stamp })?.label).toBe("Hold released, no deposit");
   });
   it("shows nothing for a booking with no deposit", () => {
     expect(depositLine({ status: "not_needed", due: null, dueBy: null })).toBeNull();

@@ -96,7 +96,7 @@ export function depositLine(d: DepositInfo): DepositLine | null {
     case "kept":
       return make("quiet", "Deposit kept", money);
     case "released":
-      return make("quiet", "Hold released — no deposit", null);
+      return make("quiet", "Hold released, no deposit", null);
     default:
       return null;
   }

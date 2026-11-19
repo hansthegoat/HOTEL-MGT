@@ -15,7 +15,7 @@ const buttonVariants = cva(
         outline: "border border-input bg-card shadow-xs hover:bg-hover hover:border-foreground/20",
         secondary: "bg-hover text-foreground hover:bg-foreground/[0.07]",
         ghost: "text-foreground hover:bg-hover",
-        link: "text-accent underline-offset-4 hover:underline h-auto px-0 active:scale-100",
+        link: "text-[var(--guest)] underline-offset-4 hover:underline active:scale-100",
       },
       size: {
         default: "h-10 px-4",
@@ -25,6 +25,8 @@ const buttonVariants = cva(
         "icon-sm": "h-9 w-9",
       },
     },
+    // A link-styled button lines up with the text around it but keeps a full-height tap target
+    compoundVariants: [{ variant: "link", className: "px-0" }],
     defaultVariants: { variant: "default", size: "default" },
   },
 );

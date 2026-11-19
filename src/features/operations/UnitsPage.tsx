@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ListPlus, Plus, BrushCleaning, SlidersHorizontal, Wrench } from "lucide-react";
+import { ListPlus, Plus, SearchX, SlidersHorizontal, Wrench } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -233,11 +233,12 @@ export function UnitsPage() {
             <Button
               key={f}
               variant={filter === f ? "secondary" : "ghost"}
-              className="min-h-11 px-3"
+              aria-pressed={filter === f}
+              className={cn("min-h-11 px-3", filter === f ? "ring-1 ring-border" : "text-muted-foreground")}
               onClick={() => setFilter(f)}
             >
               {f}
-              <span className="num text-xs text-muted-foreground">
+              <span className="num text-[12px] font-medium text-muted-foreground">
                 {all.filter((u) => matches(u, f)).length}
               </span>
             </Button>
@@ -250,7 +251,7 @@ export function UnitsPage() {
           <input
             aria-label="Search units"
             placeholder="Search unit or type"
-            className="h-11 rounded-md border border-border bg-card px-3"
+            className="h-11 w-full max-w-sm rounded-lg border border-input bg-card px-3 text-base shadow-xs placeholder:text-subtle hover:border-foreground/25 focus-visible:border-[var(--shell)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--shell)]/15 md:text-[15px]"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -269,7 +270,7 @@ export function UnitsPage() {
           <RoomsView rooms={roomsShown} statusOf={(id) => statusById.get(id)} canEdit={canEdit} filtered={!plain} />
         ) : list.length === 0 ? (
           <EmptyState
-            icon={BrushCleaning}
+            icon={SearchX}
             title="No units match these filters"
             action={
               <Button

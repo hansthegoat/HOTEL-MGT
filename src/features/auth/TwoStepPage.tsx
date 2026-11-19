@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Skeleton } from "@/components/shared/Skeleton";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Smartphone } from "lucide-react";
 import { toast } from "sonner";
@@ -96,7 +97,11 @@ export function TwoStepPage() {
   if (state === "loading") {
     return (
       <AuthFrame title="Two-step sign-in" subtitle="One moment…">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+        <div className="space-y-3" role="status">
+          <span className="sr-only">Loading</span>
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
       </AuthFrame>
     );
   }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SuccessCheck } from "@/components/motion/SuccessCheck";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, Smartphone, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -149,6 +150,7 @@ export function PaystackPayment({
   if (paid) {
     return (
       <div className="content-reveal text-center" aria-live="polite">
+        <SuccessCheck size={72} className="mx-auto mb-3" />
         <p className="font-display text-[22px] font-bold text-[var(--verd)]">Paid</p>
         <p className="mt-1 text-[15px] text-muted-foreground">{formatCedis(start.amount)} from {guest} has arrived. The bill is updated.</p>
         {receipt && <p className="font-display num mt-4 rounded-xl bg-hover px-4 py-3 text-[26px] font-extrabold tracking-[0.02em]">{receipt}</p>}

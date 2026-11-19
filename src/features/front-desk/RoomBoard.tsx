@@ -113,7 +113,7 @@ function RoomCard({
   return (
     <li
       className={cn(
-        "change-fade flex min-w-0 flex-col gap-3 rounded-2xl bg-card p-4 shadow-sm ring-1 ring-border",
+        "change-fade flex min-w-0 flex-col gap-3 rounded-xl bg-card p-4 ring-1 ring-border",
         changed && "changed",
       )}
     >

@@ -152,7 +152,7 @@ export function OverviewView({
   const dateWords = format(new Date(), "EEEE d MMMM");
   const line = day
     ? `It's ${dateWords}: ${plural(day.arriving.length, "guest arrives", "guests arrive")} and ${plural(day.leaving.length, "leaves", "leave")} today.`
-    : `Here's what's happening at Megalos Charis Inn on ${dateWords}.`;
+    : `It's ${dateWords}.`;
 
   const cardError = (s: Source<unknown>, msg: string) => (
     <div className="flex items-center">

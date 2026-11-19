@@ -118,12 +118,12 @@ export function TodayView({
     <PageTransition>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
-          <h1 className="font-display text-[34px] leading-none font-bold">Today</h1>
-          <p className="mt-2 text-[15px] text-muted-foreground">{format(now, "EEEE d MMMM yyyy")}</p>
+          <h1 className="font-display text-[26px] leading-tight font-bold tracking-[-0.02em] sm:text-[30px]">Today</h1>
+          <p className="mt-1 text-[15px] text-muted-foreground">{format(now, "EEEE d MMMM yyyy")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         {canWalkIn && <WalkInButton open={walkInOpen} onOpenChange={onWalkInOpenChange} />}
-        <ul aria-label="Today in numbers" className="flex flex-wrap gap-2.5">
+        <ul aria-label="Today in numbers" className="flex flex-wrap gap-2">
           <CountChip icon={LogIn} tone="bg-[#e3f4ec] text-[var(--verd)]" value={reservations ? arriving.length : undefined} label="arriving" />
           <CountChip icon={LogOut} tone="bg-[#fbf0dc] text-[var(--ochre-ink)]" value={reservations ? leaving.length : undefined} label="leaving" />
           <CountChip icon={Users} tone="bg-[#e7ecfc] text-[var(--guest)]" value={reservations ? inHouse.length : undefined} label="staying" />
@@ -181,7 +181,7 @@ export function TodayView({
           />
           <Link
             to="/reservations"
-            className="inline-flex items-center gap-1.5 self-start rounded-md text-[14px] font-semibold text-accent underline-offset-4 hover:underline md:col-span-2 xl:col-span-1"
+            className="inline-flex h-10 items-center gap-1.5 self-start rounded-md text-[14px] font-semibold text-[var(--guest)] underline-offset-4 hover:underline md:col-span-2 xl:col-span-1"
           >
             All bookings <ArrowRight className="size-4" aria-hidden />
           </Link>
@@ -192,7 +192,7 @@ export function TodayView({
             {loading ? (
               <div aria-hidden className="grid grid-cols-[repeat(auto-fill,minmax(min(210px,100%),1fr))] gap-3">
                 {Array.from({ length: 6 }).map((_, i) => (
-                  <Skeleton key={i} className="h-[196px] rounded-2xl" />
+                  <Skeleton key={i} className="h-[196px] rounded-xl" />
                 ))}
               </div>
             ) : error && !units ? (
@@ -212,12 +212,12 @@ export function TodayView({
 
 function CountChip({ icon: Icon, tone, value, label }: { icon: LucideIcon; tone: string; value: number | undefined; label: string }) {
   return (
-    <li className="flex items-center gap-3 rounded-2xl bg-card py-2 pr-5 pl-2 shadow-sm ring-1 ring-border">
-      <span className={cn("grid size-10 place-items-center rounded-xl", tone)}>
-        <Icon className="size-5" strokeWidth={2} aria-hidden />
+    <li className="flex h-12 items-center gap-2.5 rounded-xl bg-card pr-4 pl-1.5 shadow-xs ring-1 ring-border">
+      <span className={cn("grid size-9 place-items-center rounded-lg", tone)}>
+        <Icon className="size-[18px]" strokeWidth={2} aria-hidden />
       </span>
       <span className="flex items-baseline gap-1.5">
-        <b className="font-display num text-[24px] leading-none font-bold">{value ?? "–"}</b>
+        <b className="font-display num text-[22px] leading-none font-bold">{value ?? "–"}</b>
         <span className="text-[14px] text-muted-foreground">{label}</span>
       </span>
     </li>
@@ -257,7 +257,7 @@ function GuestList({
       <Panel
         title={title}
         icon={icon}
-        action={!loading && !failed ? <span className="num rounded-full bg-hover px-2.5 py-0.5 text-[14px] font-bold">{rows.length}</span> : undefined}
+        action={!loading && !failed ? <span className="num rounded-md bg-hover px-2 py-0.5 text-[13px] font-semibold text-muted-foreground">{rows.length}</span> : undefined}
       >
         {loading ? (
           <div aria-hidden className="space-y-2.5">

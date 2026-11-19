@@ -8,6 +8,7 @@ import { Avatar } from "@/components/layout/UserMenu";
 import { Checklist, OperationalPill, Progress, RelativeTime, Timer, OpsMenu } from "./Primitives";
 import { PhotoUploader } from "./PhotoUploader";
 import { taskStatuses, type CleaningTask } from "@/lib/operations";
+import { cn } from "@/lib/utils";
 import { springs } from "@/lib/motion";
 export function TaskCard({
   task,
@@ -53,20 +54,20 @@ export function TaskCard({
     <article
       className={
         phone
-          ? "mb-3 rounded-xl border border-border bg-card p-5"
-          : "rounded-lg border border-border bg-card p-3 transition-shadow hover:bg-hover/30 hover:shadow-sm"
+          ? "mb-3 rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border"
+          : "rounded-xl bg-card p-3 shadow-xs ring-1 ring-border transition-shadow duration-150 hover:shadow-md"
       }
     >
       <div className="flex items-start justify-between gap-2">
         <Button
           variant="link"
-          className={phone ? "text-lg font-medium" : "text-sm font-medium"}
+          className={cn("h-auto min-h-8 px-0 font-display font-bold text-foreground", phone ? "text-[19px]" : "text-[16px]")}
           onClick={onOpen}
         >
           {unitName}
         </Button>
         {task.priority && (
-          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-warning">
+          <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-warning">
             <span className="size-1.5 rounded-full bg-warning" />
             {phone ? "Arrival today" : "Priority"}
           </span>
@@ -82,10 +83,10 @@ export function TaskCard({
           {task.assignee ? (
             <>
               <Avatar name={task.assignee} className="size-6" />
-              <span className="text-xs">{task.assignee.split(" ")[0]}</span>
+              <span className="text-[13px]">{task.assignee.split(" ")[0]}</span>
             </>
           ) : (
-            <span className="text-xs text-muted-foreground">Unassigned</span>
+            <span className="text-[13px] text-muted-foreground">Unassigned</span>
           )}
           <div className="ml-auto">
             <OpsMenu
@@ -100,7 +101,7 @@ export function TaskCard({
       {reduced && !phone && (
         <select
           aria-label={`Change status ${task.id}`}
-          className="mt-2 h-11 w-full rounded-md border border-border bg-card px-2 text-xs"
+          className="mt-2 h-11 w-full rounded-lg border border-input bg-card px-2 text-[13px]"
           value={task.status}
           onChange={(e) =>
             onUpdate(
