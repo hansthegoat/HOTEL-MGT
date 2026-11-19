@@ -26,7 +26,14 @@ export function WelcomeBanner({ name, line, photo = WELCOME_PHOTO }: { name: str
   useEffect(() => setHello(greeting()), []);
   return (
     <section className="relative isolate overflow-hidden md:rounded-2xl md:bg-card md:shadow-sm md:ring-1 md:ring-border">
-      {/* Phones: no photo, no card; the greeting is the page's large title. Wider screens: photo on the right half, words on the left. */}
+      {/* Phones: the photo as a rounded picture above the greeting (no card); the greeting stays the page's large title.
+          Wider screens: photo on the right half, words on the left. */}
+      <img
+        src={photo}
+        alt=""
+        aria-hidden
+        className="mb-4 h-36 w-full rounded-2xl object-cover object-[50%_60%] md:hidden"
+      />
       <img
         src={photo}
         alt=""
