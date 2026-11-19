@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { BrushCleaning, ListChecks, SlidersHorizontal, Plus } from "lucide-react";
+import { BrushCleaning, ChevronRight, ListChecks, SlidersHorizontal, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -11,7 +11,9 @@ import {
 } from "@/components/ui/sheet";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { taskStatuses, applyTask, type CleaningTask } from "@/lib/operations";
+import { taskStatuses, applyTask, isManager, type CleaningTask } from "@/lib/operations";
+import { getStaff } from "@/lib/auth";
+import { KIND, TAP } from "./phone-parts";
 import { useOperations, useSave, usePageClock } from "./use-operations";
 import {
   QueryState,
@@ -27,12 +29,112 @@ import {
 import { OperationalBoard } from "@/components/operations/OperationalBoard";
 import { TaskCard } from "@/components/operations/TaskCard";
 import { TaskDetailPage } from "./TaskDetailPage";
+
+const VIEW_KEY = "hk_view";
+const PHONE = 768;
+function savedView(): string | null {
+  try {
+    const v = window.localStorage.getItem(VIEW_KEY);
+    return v === "Board" || v === "List" ? v : null;
+  } catch {
+    return null;
+  }
+}
+/** True below md. Read at once (the shell renders on the client) and kept in step with resizes. */
+function usePhone() {
+  const [phone, setPhone] = useState(
+    () => typeof window !== "undefined" && window.innerWidth < PHONE,
+  );
+  useEffect(() => {
+    const mql = window.matchMedia(`(max-width: ${PHONE - 1}px)`);
+    const onChange = () => setPhone(mql.matches);
+    onChange();
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
+  return phone;
+}
+
+/** Phones: one list grouped by status; each row opens the task. */
+function PhoneTaskList({
+  tasks,
+  unitName,
+  onOpen,
+}: {
+  tasks: CleaningTask[];
+  unitName: (t: CleaningTask) => string;
+  onOpen: (id: string) => void;
+}) {
+  return (
+    <div className="space-y-5">
+      {taskStatuses.map((status) => {
+        const group = tasks.filter((t) => t.status === status);
+        if (!group.length) return null;
+        const id = `hk-${status.replace(/\s+/g, "-").toLowerCase()}`;
+        return (
+          <section key={status} aria-labelledby={id}>
+            <h2
+              id={id}
+              className="mb-2 flex items-center gap-2 px-1 font-display text-[17px] font-bold"
+            >
+              {status}
+              <span className="num rounded-md bg-card px-1.5 py-0.5 text-[12px] font-semibold text-muted-foreground ring-1 ring-border">
+                {group.length}
+              </span>
+            </h2>
+            <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border">
+              {group.map((t) => (
+                <li key={t.id}>
+                  <button
+                    type="button"
+                    onClick={() => onOpen(t.id)}
+                    className={`flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-hover active:bg-hover ${TAP}`}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-display text-[16px] font-bold">
+                        {unitName(t)}
+                      </span>
+                      <span className="block text-[14px] text-muted-foreground">
+                        {KIND[t.type].title} · {t.assignee ?? "Unassigned"}
+                      </span>
+                    </span>
+                    {t.priority && (
+                      <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-warning">
+                        <span className="size-1.5 rounded-full bg-warning" />
+                        Arrival today
+                      </span>
+                    )}
+                    <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 export function HousekeepingPage() {
   const q = useOperations();
   const data = q.data;
   const { save, saving } = useSave();
   const now = usePageClock();
-  const [view, setView] = useState("Board");
+  // Assigning and creating work is for a manager or the owner; anyone else sees the work, not those controls.
+  const manages = getStaff().roles.some(isManager);
+  const phone = usePhone();
+  // An explicit choice wins; otherwise phones get the list and wider screens the board.
+  const [chosen, setChosen] = useState<string | null>(savedView);
+  const view = chosen ?? (phone ? "List" : "Board");
+  const setView = (v: string) => {
+    setChosen(v);
+    try {
+      window.localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      /* private window: the choice lasts for this visit only */
+    }
+  };
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
@@ -116,6 +218,9 @@ export function HousekeepingPage() {
           </span>
         }
         actions={
+          !manages ? (
+            <Saving saving={saving} />
+          ) : (
           <>
             <Saving saving={saving} />
             <Button variant="ghost" onClick={() => setFilters(!filters)}>
@@ -139,6 +244,7 @@ export function HousekeepingPage() {
               New task
             </Button>
           </>
+          )
         }
       />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -159,7 +265,7 @@ export function HousekeepingPage() {
           placeholder="Filter unit or assignee"
         />
       )}
-      {selected.length > 0 && (
+      {manages && selected.length > 0 && (
         <Button variant="secondary" className="mb-4" onClick={() => setAssign(selected)}>
           Assign {selected.length} selected
         </Button>
@@ -174,7 +280,7 @@ export function HousekeepingPage() {
                 <p className="mb-3 text-muted-foreground">
                   Tasks appear automatically at checkout.
                 </p>
-                <Button onClick={() => add("Unassigned")}>Create task</Button>
+                {manages && <Button onClick={() => add("Unassigned")}>Create task</Button>}
               </div>
             }
           />
@@ -192,7 +298,7 @@ export function HousekeepingPage() {
                 `Task moved to ${status}`,
               )
             }
-            onAdd={add}
+            {...(manages ? { onAdd: add } : {})}
             render={(t) => (
               <TaskCard
                 task={t}
@@ -204,16 +310,26 @@ export function HousekeepingPage() {
               />
             )}
           />
+        ) : phone ? (
+          <PhoneTaskList
+            tasks={tasks}
+            unitName={(t) => data?.units.find((u) => u.id === t.unitId)?.name ?? t.unitId}
+            onOpen={setDetail}
+          />
         ) : (
           <DataTable
             headers={[
-              <input
-                key="select"
-                type="checkbox"
-                aria-label="Select all tasks"
-                checked={selected.length === tasks.length && tasks.length > 0}
-                onChange={(e) => setSelected(e.target.checked ? tasks.map((t) => t.id) : [])}
-              />,
+              ...(manages
+                ? [
+                    <input
+                      key="select"
+                      type="checkbox"
+                      aria-label="Select all tasks"
+                      checked={selected.length === tasks.length && tasks.length > 0}
+                      onChange={(e) => setSelected(e.target.checked ? tasks.map((t) => t.id) : [])}
+                    />,
+                  ]
+                : []),
               sortHead("unit", "Unit"),
               "Type",
               sortHead("assignee", "Assignee"),
@@ -221,23 +337,27 @@ export function HousekeepingPage() {
               "Started",
               "Duration",
               sortHead("status", "Status"),
-              "",
+              ...(manages ? [""] : []),
             ]}
           >
             {tasks.map((t) => (
               <tr key={t.id}>
-                <td>
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${t.id}`}
-                    checked={selected.includes(t.id)}
-                    onChange={(e) =>
-                      setSelected(
-                        e.target.checked ? [...selected, t.id] : selected.filter((x) => x !== t.id),
-                      )
-                    }
-                  />
-                </td>
+                {manages && (
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${t.id}`}
+                      checked={selected.includes(t.id)}
+                      onChange={(e) =>
+                        setSelected(
+                          e.target.checked
+                            ? [...selected, t.id]
+                            : selected.filter((x) => x !== t.id),
+                        )
+                      }
+                    />
+                  </td>
+                )}
                 <td>
                   <Button variant="link" onClick={() => setDetail(t.id)}>
                     {data?.units.find((u) => u.id === t.unitId)?.name}
@@ -255,11 +375,13 @@ export function HousekeepingPage() {
                 <td>
                   <OperationalPill status={t.status} />
                 </td>
-                <td>
-                  <Button variant="ghost" onClick={() => setAssign([t.id])}>
-                    Reassign
-                  </Button>
-                </td>
+                {manages && (
+                  <td>
+                    <Button variant="ghost" onClick={() => setAssign([t.id])}>
+                      Reassign
+                    </Button>
+                  </td>
+                )}
               </tr>
             ))}
           </DataTable>
