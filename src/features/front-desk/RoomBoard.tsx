@@ -120,8 +120,12 @@ function RoomCard({
     >
       <div className="flex items-center gap-3">
         <RoomOpening state={state} size={52} />
-        <div className="min-w-0">
-          <h3 className="font-display text-[24px] leading-none font-bold whitespace-nowrap" title={unit.type}>
+        <div className="min-w-0 flex-1">
+          {/* Long names ("Apartment A") wrap to a second line instead of running past the card */}
+          <h3
+            className="line-clamp-2 font-display text-[24px] leading-[1.1] font-bold [overflow-wrap:anywhere]"
+            title={unit.name === unit.type ? unit.name : `${unit.name}, ${unit.type}`}
+          >
             {unit.name}
           </h3>
           <StateWord state={state} className="mt-1 block text-[14px]" />
