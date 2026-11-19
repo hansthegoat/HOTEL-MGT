@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * Filled red with a cross = fault, do not sell.
  *
  * Every layer is always drawn and only its opacity/scale changes, so a state change fills or
- * empties the opening with a CSS transition (300ms, ease-out) that can be interrupted. Reduced
+ * empties the opening with a CSS transition (--duration-fast, 250ms, ease-out; layers start no smaller than .85, like an icon swap) that can be interrupted. Reduced
  * motion collapses it (global rule in styles.css). Colour never carries meaning alone: each state
  * has its own shape, and screens pair it with a word (StateWord / StateTag).
  */
@@ -23,8 +23,8 @@ export const OPENING: Record<OpeningState, { word: string; color: string; ink: s
   blocked: { word: "Fault", color: "var(--danger)", ink: "var(--danger)", meaning: "broken, do not sell" },
 };
 
-const T = "transition-[opacity,transform] duration-300 ease-out [transform-box:fill-box] [transform-origin:center]";
-const on = (show: boolean, scaleFrom = 0.6) => ({
+const T = "transition-[opacity,transform] duration-[var(--duration-fast)] ease-out [transform-box:fill-box] [transform-origin:center]";
+const on = (show: boolean, scaleFrom = 0.85) => ({
   opacity: show ? 1 : 0,
   transform: show ? "scale(1)" : `scale(${scaleFrom})`,
 });
@@ -64,13 +64,13 @@ export function RoomOpening({ state, size = 48, className }: { state: OpeningSta
       <path d={hole} fill="none" stroke={c} strokeWidth="4" className={T} style={on(ring, 0.9)} />
       <path d={hole} fill="none" stroke={c} strokeWidth="3.5" strokeDasharray="6 4.5" className={T} style={on(state === "inspect", 0.9)} />
       {/* glyphs */}
-      <path d="M20 28.5l5.5 5.5 11-12" fill="none" stroke={c} strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" className={T} style={on(state === "ready", 0.5)} />
-      <g fill="#fff" className={T} style={on(state === "guest", 0.5)}>
+      <path d="M20 28.5l5.5 5.5 11-12" fill="none" stroke={c} strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" className={T} style={on(state === "ready", 0.85)} />
+      <g fill="#fff" className={T} style={on(state === "guest", 0.85)}>
         <circle cx="28" cy="23.5" r="5" />
         <path d="M18.5 37.5c1.8-5 5.2-7.5 9.5-7.5s7.7 2.5 9.5 7.5Z" />
       </g>
-      <path d="M21.5 21.5l13 13M34.5 21.5l-13 13" stroke="#fff" strokeWidth="4" strokeLinecap="round" className={T} style={on(state === "blocked", 0.5)} />
-      <circle cx="28" cy="28" r="4.5" fill={c} className={T} style={on(state === "inspect", 0.4)} />
+      <path d="M21.5 21.5l13 13M34.5 21.5l-13 13" stroke="#fff" strokeWidth="4" strokeLinecap="round" className={T} style={on(state === "blocked", 0.85)} />
+      <circle cx="28" cy="28" r="4.5" fill={c} className={T} style={on(state === "inspect", 0.85)} />
     </svg>
   );
 }

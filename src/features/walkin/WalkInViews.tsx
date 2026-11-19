@@ -2,6 +2,7 @@ import { ArrowLeft, Check, Minus, Plus, TriangleAlert, UserCheck } from "lucide-
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TextSwap } from "@/components/motion/TextSwap";
+import { SuccessCheck } from "@/components/motion/SuccessCheck";
 import { RoomOpening } from "@/components/shared/RoomOpening";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { Skeleton } from "@/components/shared/Skeleton";
@@ -360,24 +361,9 @@ export function WalkInReadBack({
 
 /* ------------------------------------------------------------------------ done */
 
-/** Draws the ring, then the tick. Reduced motion collapses the durations globally. */
+/** The shared success check (transitions.dev): fade, turn and rise, then the tick draws. */
 export function WalkInCheck() {
-  return (
-    <>
-      <style>{`
-        @keyframes wi-draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
-        @keyframes wi-pop { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-        .wi-check { animation: wi-pop 220ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-        .wi-ring { --len: 151; stroke-dasharray: 151; animation: wi-draw 420ms cubic-bezier(0.23, 1, 0.32, 1) 60ms both; }
-        .wi-tick { --len: 34; stroke-dasharray: 34; animation: wi-draw 260ms cubic-bezier(0.23, 1, 0.32, 1) 340ms both; }
-      `}</style>
-      <svg className="wi-check size-20" viewBox="0 0 64 64" fill="none" aria-hidden>
-        <circle cx="32" cy="32" r="30" fill="#e3f4ec" />
-        <circle className="wi-ring" cx="32" cy="32" r="24" stroke="var(--verd)" strokeWidth="4" strokeLinecap="round" transform="rotate(-90 32 32)" />
-        <path className="wi-tick" d="M21 33.5l8 8 14-16" stroke="var(--verd)" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </>
-  );
+  return <SuccessCheck />;
 }
 
 export function WalkInDone({
