@@ -16,7 +16,7 @@ const DialogClose = DialogPrimitive.Close;
 
 const DialogOverlay = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Overlay>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay> & { instant?: boolean }
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay> & { instant?: boolean | undefined }
 >(({ className, instant, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
@@ -34,7 +34,7 @@ const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     /** Opens and closes with no motion: for surfaces a keyboard shortcut opens all day (Ctrl K). */
-    instant?: boolean;
+    instant?: boolean | undefined;
   }
 >(({ className, children, instant, ...props }, ref) => (
   <DialogPortal>

@@ -236,7 +236,7 @@ export function BookingsListView({
             <h1 className="font-display text-[30px] leading-tight font-bold sm:text-[36px]">Bookings</h1>
             <p className="mt-1 text-[16px] text-muted-foreground">
               {rows ? (
-                {`${rows.length} ${rows.length === 1 ? "booking" : "bookings"} in all`}
+                `${rows.length} ${rows.length === 1 ? "booking" : "bookings"} in all`
               ) : (
                 "Everyone who is booked, staying or has stayed."
               )}

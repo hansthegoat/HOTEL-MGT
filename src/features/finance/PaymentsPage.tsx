@@ -209,7 +209,7 @@ export function PaymentsListView({
             <h1 className="font-display text-[30px] leading-tight font-bold sm:text-[36px]">Payments</h1>
             <p className="mt-1 text-[16px] text-muted-foreground">
               {rows ? (
-                {`${rows.length} ${rows.length === 1 ? "payment" : "payments"} in all`}
+                `${rows.length} ${rows.length === 1 ? "payment" : "payments"} in all`
               ) : (
                 "Every payment taken, and which ones still need confirming."
               )}
