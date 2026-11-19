@@ -1,7 +1,7 @@
 // Draws the one-page A5 receipt with pdf-lib. pdf-lib is passed in (the Edge Function imports npm:pdf-lib), so this
 // file has no imports of its own and can be tried outside Deno too.
 //
-// Look: white page, navy words, gold rules, the MCI seal in its own maroon and cream (maroon appears nowhere else).
+// Look: white page, navy words, hairline rules, one type family, the MCI seal in its own maroon and cream (maroon appears nowhere else).
 // The PDF's built-in fonts cannot draw the cedi sign, so ₵ is drawn by hand: a C with a stroke through it.
 
 import { COLORS, INN, pdfSafe, type ReceiptData } from "./core.ts";
@@ -118,10 +118,7 @@ export async function buildReceiptPdf(lib: PdfLib, d: ReceiptData, createdAt = n
   const sans = await doc.embedFont(lib.StandardFonts.Helvetica);
   const bold = await doc.embedFont(lib.StandardFonts.HelveticaBold);
   const serif = await doc.embedFont(lib.StandardFonts.TimesRomanBold);
-  const italic = await doc.embedFont(lib.StandardFonts.TimesRomanItalic);
   const navy = hex(lib, COLORS.navy);
-  const gold = hex(lib, COLORS.gold);
-  const goldInk = hex(lib, COLORS.goldInk);
   const ink = hex(lib, COLORS.ink);
   const muted = hex(lib, COLORS.muted);
   const rule = hex(lib, COLORS.rule);
@@ -134,26 +131,25 @@ export async function buildReceiptPdf(lib: PdfLib, d: ReceiptData, createdAt = n
   const seal = 56;
   drawSeal(lib, page, serif, M, y, seal);
   const tx = M + seal + 12;
-  draw(page, INN.name, tx, y - 24, 17, serif, navy);
+  draw(page, INN.name, tx, y - 24, 16, bold, navy);
   draw(page, INN.descriptor, tx, y - 38, 8.5, sans, muted);
   draw(page, INN.site, tx, y - 50, 8.5, sans, muted);
   y -= seal + 14;
-  page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 1.6, color: gold });
+  page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.8, color: rule });
 
   // Title row
   y -= 30;
-  draw(page, d.title, M, y, 20, serif, navy);
-  right(pdfSafe(d.receiptNo), y + 4, 12, bold, navy);
-  right("RECEIPT NO.", y + 18, 7, bold, goldInk);
+  draw(page, d.title, M, y, 18, bold, navy);
+  right(pdfSafe(d.receiptNo), y, 12, bold, navy);
+  right("Receipt number", y + 15, 8, sans, muted);
   y -= 16;
   if (d.when) draw(page, pdfSafe(d.when), M, y, 9.5, sans, muted);
 
-  // The amount, large, on a pale panel with a gold edge
+  // The amount, large, on a pale panel
   y -= 18;
   const panelH = 62;
   page.drawRectangle({ x: M, y: y - panelH, width: W - 2 * M, height: panelH, color: wash });
-  page.drawRectangle({ x: M, y: y - panelH, width: 3, height: panelH, color: gold });
-  draw(page, d.amountLabel.toUpperCase(), M + 16, y - 20, 7.5, bold, goldInk);
+  draw(page, d.amountLabel, M + 16, y - 20, 9, sans, muted);
   draw(page, d.amount, M + 16, y - 48, 26, bold, navy);
   y -= panelH + 14;
 
@@ -192,9 +188,9 @@ export async function buildReceiptPdf(lib: PdfLib, d: ReceiptData, createdAt = n
 
   // Footer
   const fy = M + 30;
-  page.drawLine({ start: { x: M, y: fy + 16 }, end: { x: W - M, y: fy + 16 }, thickness: 0.8, color: gold });
+  page.drawLine({ start: { x: M, y: fy + 16 }, end: { x: W - M, y: fy + 16 }, thickness: 0.8, color: rule });
   const tag = INN.tagline;
-  draw(page, tag, (W - measure(italic, tag, 13)) / 2, fy - 2, 13, italic, goldInk);
+  draw(page, tag, (W - measure(bold, tag, 10.5)) / 2, fy - 2, 10.5, bold, navy);
   const contact = `${INN.phones.join("  /  ")}   ${INN.site}`;
   draw(page, contact, (W - measure(sans, contact, 8)) / 2, fy - 18, 8, sans, muted);
 

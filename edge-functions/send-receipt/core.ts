@@ -7,6 +7,8 @@ export const INN = {
   phones: ["0543471797", "0506737743", "0302462311"],
   site: "megaloscharisinn.com",
   tagline: "Stay Relaxed. Feel at Home.",
+  /** The seal as a PNG for email (email apps block SVG). Served by the staff app from public/email-logo.png. */
+  logoUrl: "https://hotelmgt-taupe.vercel.app/email-logo.png",
 } as const;
 
 /** Brand colours. Navy and gold follow the app tokens (src/styles.css); maroon and cream belong to the logo only. */
@@ -426,9 +428,12 @@ function layout(subject: string, b: Block): EmailParts {
 <html lang="en"><body style="margin:0;padding:0;background:${COLORS.wash};font-family:Arial,Helvetica,sans-serif;color:${COLORS.ink};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COLORS.wash};padding:28px 12px;"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid ${COLORS.rule};border-radius:12px;overflow:hidden;">
-<tr><td style="background:${COLORS.navy};padding:22px 28px;border-bottom:3px solid ${COLORS.gold};">
-<p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:21px;font-weight:bold;color:#ffffff;letter-spacing:0.02em;">${e(INN.name)}</p>
-<p style="margin:4px 0 0;font-size:13px;color:#c9cfe0;">${e(INN.descriptor)}</p>
+<tr><td style="padding:24px 28px 20px;border-bottom:1px solid ${COLORS.rule};">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td style="padding-right:14px;vertical-align:middle;"><img src="${e(INN.logoUrl)}" width="52" height="52" alt="${e(INN.name)}" style="display:block;width:52px;height:52px;border:0;"></td>
+<td style="vertical-align:middle;"><p style="margin:0;font-size:19px;font-weight:bold;color:${COLORS.navy};">${e(INN.name)}</p>
+<p style="margin:3px 0 0;font-size:13px;color:${COLORS.muted};">${e(INN.descriptor)}</p></td>
+</tr></table>
 </td></tr>
 <tr><td style="padding:28px 28px 8px;">
 <p style="margin:0 0 14px;font-size:16px;color:${COLORS.ink};">${e(b.greeting)}</p>
@@ -438,7 +443,7 @@ ${button}
 ${(b.after ?? []).map(para).join("\n")}
 </td></tr>
 <tr><td style="padding:16px 28px 24px;border-top:1px solid ${COLORS.rule};">
-<p style="margin:0 0 6px;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:15px;color:${COLORS.goldInk};">${e(INN.tagline)}</p>
+<p style="margin:0 0 6px;font-size:14px;font-weight:bold;color:${COLORS.navy};">${e(INN.tagline)}</p>
 <p style="margin:0;font-size:13px;line-height:1.6;color:${COLORS.muted};">${e(INN.phones.join(" / "))}<br><a href="https://${INN.site}" style="color:${COLORS.navySoft};">${e(INN.site)}</a></p>
 </td></tr>
 </table></td></tr></table>
