@@ -155,7 +155,7 @@ export function RoomsView({
       )}
       {retired.length > 0 && (
         <section aria-label="Not in use">
-          <h2 className="mb-3 flex items-center gap-2 font-display text-[19px] font-bold">
+          <h2 className="mb-3 flex items-center gap-2 font-display text-[17px] font-bold tracking-[-0.01em]">
             <Archive className="size-5 text-muted-foreground" aria-hidden /> Not in use
             <span className="num text-[14px] font-semibold text-muted-foreground">{retired.length}</span>
           </h2>

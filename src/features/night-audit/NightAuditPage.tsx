@@ -247,7 +247,7 @@ function DayCard({
                 type="button"
                 onClick={onAsk}
                 disabled={running || !online}
-                className="inline-flex min-h-16 w-full cursor-pointer items-center justify-center gap-3 rounded-xl bg-[#e7c27e] px-8 text-[19px] font-extrabold text-[#131a2c] shadow-[0_2px_0_rgb(0_0_0/0.25),0_8px_20px_-8px_rgb(0_0_0/0.5)] transition-[transform,background-color,opacity] duration-150 ease-out outline-offset-4 hover:bg-[#efd093] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70 sm:w-auto"
+                className="inline-flex min-h-16 w-full cursor-pointer items-center justify-center gap-3 rounded-xl bg-[#e7c27e] px-8 text-[19px] font-extrabold text-[#131a2c] shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_2px_4px_rgb(0_0_0/0.2),0_8px_20px_-8px_rgb(0_0_0/0.5)] transition-[transform,background-color,opacity] duration-150 ease-out outline-offset-4 hover:bg-[#efd093] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70 sm:w-auto"
               >
                 {running ? <Loader2 className="size-6 animate-spin" aria-hidden /> : <Play className="size-6" aria-hidden />}
                 {running ? "Posting room charges. Please wait." : online ? "Run night audit" : OFFLINE_REASON}

@@ -2,14 +2,14 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, differenceInCalendarDays, format, isSameDay, isWeekend, startOfDay, parseISO } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { motion } from "motion/react";
+import { toast } from "sonner";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { StatusPill, statusBlockTone } from "@/components/shared/StatusPill";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
+import { Segments } from "@/components/operations/Primitives";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { springs } from "@/lib/motion";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { Link } from '@tanstack/react-router';
 import { useOnline, OFFLINE_REASON } from "@/hooks/use-online";
@@ -53,15 +53,8 @@ export function CalendarPage() {
             <Button variant="outline" size="icon" aria-label="Next" className="-ml-px rounded-l-none" onClick={() => setStart((s) => addDays(s, step))}><ChevronRight strokeWidth={1.5} /></Button>
           </div>
           <Button variant="outline" onClick={() => setStart(today)}>Today</Button>
-          <div role="tablist" aria-label="View" className="flex h-11 rounded-md border border-border bg-card p-0.5 shadow-sm">
-            {(Object.keys(VIEWS) as View[]).map((v) => (
-              <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
-                className={cn("relative h-full rounded-[5px] px-3 text-[13px] transition-colors", view === v ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>
-                {view === v && <motion.span layoutId="cal-view" transition={springs.snappy} className="absolute inset-0 rounded-[5px] bg-hover" />}
-                <span className="relative">{VIEWS[v].label}</span>
-              </button>
-            ))}
-          </div>
+          <Segments values={(Object.keys(VIEWS) as View[]).map((v) => VIEWS[v].label)} value={VIEWS[view].label}
+            onChange={(label) => setView((Object.keys(VIEWS) as View[]).find((v) => VIEWS[v].label === label) ?? view)} />
         </div>
       </div>
       {isError && <div className="mb-4"><ErrorAlert message="Calendar could not be loaded." onRetry={() => refetch()} /></div>}

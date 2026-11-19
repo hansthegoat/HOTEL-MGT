@@ -19,15 +19,18 @@
   --font-display: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-display); /* legacy class name: now the wide display cut */
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /* One radius ladder: chips 6, buttons and fields 8, rows and inner tiles 12, panels and dialogs 16 */
   --radius-sm: 4px;
-  --radius-md: 6px;   /* buttons */
-  --radius-lg: 10px;  /* buttons, inputs */
-  --radius-xl: 16px;  /* cards */
-  --radius-2xl: 20px; /* banners, large surfaces */
-  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04), 0 4px 14px rgba(17, 24, 39, 0.04);
-  --shadow-md: 0 2px 4px rgba(17, 24, 39, 0.04), 0 12px 32px rgba(17, 24, 39, 0.08);
+  --radius-md: 6px;   /* chips, small controls, menu items */
+  --radius-lg: 8px;   /* buttons, inputs */
+  --radius-xl: 12px;  /* rows, inner tiles, menu surfaces */
+  --radius-2xl: 16px; /* panels, cards, dialogs */
+  /* Layered, cool-tinted, always with an offset: a hairline ring does the edge, the shadow does the lift */
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.04);
+  --shadow-md: 0 1px 2px rgb(16 24 40 / 0.04), 0 6px 16px -4px rgb(16 24 40 / 0.1);
+  --shadow-lg: 0 2px 4px rgb(16 24 40 / 0.04), 0 12px 32px -6px rgb(16 24 40 / 0.18), 0 0 0 1px rgb(16 24 40 / 0.04);
   --shadow: var(--shadow-sm);
-  --shadow-lg: var(--shadow-md);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -92,7 +95,7 @@
   --primary-foreground: #ffffff;
   --primary-hover: var(--verd-hover);
   --muted-foreground: #5a6072;
-  --subtle: #7a8093;
+  --subtle: #6b7186;         /* placeholders: 4.9:1 on white */
   --border: #e5e8ef;
   --input: #d6dbe5;
   --hover: #eef0f5;
@@ -159,51 +162,97 @@
    - anchored surfaces (menus, selects, popovers) grow from their trigger, never from scale(0)
    - modals stay centred; drawers use the iOS sheet curve
    - nothing a keyboard shortcut opens a hundred times a day animates (command palette = instant)
-   Reduced motion: the global rule below collapses every duration, so only state remains. */
-@keyframes pop-in { from { opacity: 0; transform: scale(0.97); } }
-@keyframes pop-out { to { opacity: 0; transform: scale(0.99); } }
-@keyframes tip-in { from { opacity: 0; transform: scale(0.98); } }
-@keyframes modal-in { from { opacity: 0; transform: scale(0.96); } }
-@keyframes modal-out { to { opacity: 0; transform: scale(0.97); } }
+   - money in a read-back dialog never moves; dashboard numbers change quietly
+   Reduced motion: the global rule below collapses every duration, so only state remains.
+
+   transitions.dev motion tokens, installed once. Its `--ease-out` and `--ease-in-out` are NOT
+   copied: here those names are Tailwind's strong curves (see @theme above), which every
+   `ease-out` class relies on. Use `--ease-tooltip` for the plain keyword. */
+:root {
+  --duration-stagger: 40ms;    /* per-item stagger offset */
+  --duration-micro: 80ms;      /* tooltip delay, shake segment, check-draw delay */
+  --duration-quick: 150ms;     /* modal/dropdown close, text swap, tooltip appear */
+  --duration-fast: 250ms;      /* dropdown/modal open, tabs sliding */
+  --duration-medium: 350ms;    /* panel close, toast open */
+  --duration-slow: 400ms;      /* panel open, skeleton content reveal */
+  --duration-very-slow: 500ms; /* success check, donut morph */
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-tooltip: ease-out;
+  --ease-linear: linear;
+  --ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --ease-bounce-strong: cubic-bezier(0.34, 3.85, 0.64, 1);
+  --distance-micro: 4px;
+  --distance-small: 6px;
+  --distance-base: 8px;
+  --distance-medium: 12px;
+  --distance-large: 30px;
+  --scale-large: 0.96;  /* modal */
+  --scale-medium: 0.97; /* dropdown open, press */
+  --scale-small: 0.98;  /* tooltip */
+  --scale-tiny: 0.99;   /* dropdown close */
+  --blur-small: 2px;
+  --blur-medium: 3px;
+  --blur-large: 8px;
+  /* per-transition tunables used below */
+  --tabs-dur: var(--duration-fast);
+  --tabs-ease: var(--ease-smooth-out);
+  --check-dur: var(--duration-very-slow);
+  --check-path-delay: var(--duration-micro);
+  --check-y-amount: 12px;
+  --check-blur-from: var(--blur-large);
+  --check-rotate-from: 60deg;
+  --subtle-dur: 455ms;
+  --subtle-distance: 0.14em;
+  --subtle-blur: 0.042em;
+  --toast-open: var(--duration-medium);
+}
+
+@keyframes pop-in { from { opacity: 0; transform: scale(var(--scale-medium)); } }
+@keyframes pop-out { to { opacity: 0; transform: scale(var(--scale-tiny)); } }
+@keyframes tip-in { from { opacity: 0; transform: scale(var(--scale-small)); } }
+@keyframes modal-in { from { opacity: 0; transform: scale(var(--scale-large)); } }
+@keyframes modal-out { to { opacity: 0; transform: scale(var(--scale-large)); } }
 @keyframes scrim-in { from { opacity: 0; } }
 @keyframes scrim-out { to { opacity: 0; } }
-@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(var(--distance-small)); } }
 
-/* Menus, selects, popovers, hover cards: pair with origin-(--radix-…-transform-origin) */
+/* Menus, selects, popovers, hover cards: pair with origin-(--radix-…-transform-origin).
+   200ms rather than the 250ms token: menus open dozens of times a shift. */
 @utility motion-pop {
-  &[data-state="open"] { animation: pop-in 200ms var(--ease-out); }
-  &[data-state="closed"] { animation: pop-out 150ms var(--ease-out) forwards; }
+  &[data-state="open"] { animation: pop-in 200ms var(--ease-smooth-out); }
+  &[data-state="closed"] { animation: pop-out var(--duration-quick) var(--ease-smooth-out) forwards; }
 }
 /* Tooltips: a short fade-scale after the delay; neighbours open instantly with no motion */
 @utility motion-tip {
-  &[data-state="delayed-open"] { animation: tip-in 140ms var(--ease-out); }
-  &[data-state="closed"] { animation: scrim-out 100ms var(--ease-out) forwards; }
+  &[data-state="delayed-open"] { animation: tip-in var(--duration-quick) var(--ease-tooltip); }
+  &[data-state="closed"] { animation: scrim-out 100ms var(--ease-tooltip) forwards; }
 }
 /* Centred dialogs: scale (composes with the translate centring) + fade */
 @utility motion-modal {
-  &[data-state="open"] { animation: modal-in 240ms var(--ease-out); }
-  &[data-state="closed"] { animation: modal-out 150ms var(--ease-out) forwards; }
+  &[data-state="open"] { animation: modal-in var(--duration-fast) var(--ease-smooth-out); }
+  &[data-state="closed"] { animation: modal-out var(--duration-quick) var(--ease-smooth-out) forwards; }
 }
 @utility motion-scrim {
-  &[data-state="open"] { animation: scrim-in 240ms var(--ease-out); }
-  &[data-state="closed"] { animation: scrim-out 150ms var(--ease-out) forwards; }
+  &[data-state="open"] { animation: scrim-in var(--duration-fast) var(--ease-smooth-out); }
+  &[data-state="closed"] { animation: scrim-out var(--duration-quick) var(--ease-smooth-out) forwards; }
 }
-/* Page entrance: a 6px settle. `backwards` so no transform lingers to trap fixed children. */
+/* Page entrance: a 6px settle, 220ms. `backwards` so no transform lingers to trap fixed children. */
 @utility page-enter {
-  animation: page-in 220ms var(--ease-out) backwards;
+  animation: page-in 220ms var(--ease-smooth-out) backwards;
 }
 /* Loaded content replacing skeletons: a soft cross-blur, once, on mount */
-@keyframes content-in { from { opacity: 0; filter: blur(2px); } }
+@keyframes content-in { from { opacity: 0; filter: blur(var(--blur-small)); } }
 @utility content-reveal {
-  animation: content-in 400ms ease-in-out backwards;
+  animation: content-in var(--duration-slow) ease-in-out backwards;
 }
-/* "That's wrong": wrong password, wrong code. Re-trigger by removing + re-adding the class. */
+/* "That's wrong": wrong password, wrong code, amount too high. Re-trigger by removing + re-adding
+   the class (useShake). Decaying segments of 8, 6, 4 and 2px. */
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-8px); }
-  40% { transform: translateX(7px); }
-  60% { transform: translateX(-5px); }
-  80% { transform: translateX(3px); }
+  20% { transform: translateX(calc(var(--distance-base) * -1)); }
+  40% { transform: translateX(var(--distance-small)); }
+  60% { transform: translateX(calc(var(--distance-micro) * -1)); }
+  80% { transform: translateX(2px); }
 }
 @utility shake {
   animation: shake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
@@ -219,8 +268,77 @@
 /* Press feedback for anything tappable that is not a <Button> (cards, list rows, tiles) */
 @utility pressable {
   transition: transform 160ms var(--ease-out);
-  &:active { transform: scale(0.98); }
+  &:active { transform: scale(var(--scale-medium)); }
 }
+
+/* Sliding pill for segmented controls and tabs (transitions.dev "tabs sliding").
+   useSlidingPill() writes transform + width; first paint and resizes are placed with no transition. */
+.t-tabs-pill {
+  position: absolute;
+  top: var(--pill-inset, 3px);
+  bottom: var(--pill-inset, 3px);
+  left: 0;
+  width: 0;
+  transform: translateX(0);
+  transition: transform var(--tabs-dur) var(--tabs-ease), width var(--tabs-dur) var(--tabs-ease);
+  will-change: transform, width;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Success check (transitions.dev): fade + turn + small rise + blur clear, then the tick draws itself.
+   Shown once after a payment is confirmed. Never on a money figure. */
+.t-success-check {
+  display: inline-block;
+  transform-origin: center;
+}
+.t-success-check svg { display: block; overflow: visible; }
+.t-success-check[data-state="in"] {
+  animation:
+    t-check-fade var(--check-dur) var(--ease-smooth-out) both,
+    t-check-rotate var(--check-dur) var(--ease-smooth-out) both,
+    t-check-blur var(--check-dur) var(--ease-smooth-out) both,
+    t-check-bob var(--check-dur) var(--ease-bounce) both;
+}
+.t-success-check .t-check-path {
+  stroke-dasharray: var(--check-len, 24);
+  stroke-dashoffset: var(--check-len, 24);
+}
+.t-success-check[data-state="in"] .t-check-path {
+  animation: t-check-draw var(--check-dur) var(--ease-smooth-out) var(--check-path-delay) forwards;
+}
+@keyframes t-check-fade { from { opacity: 0; } }
+@keyframes t-check-rotate { from { transform: rotate(var(--check-rotate-from)); } }
+@keyframes t-check-blur { from { filter: blur(var(--check-blur-from)); } }
+@keyframes t-check-bob { from { translate: 0 var(--check-y-amount); } }
+@keyframes t-check-draw { to { stroke-dashoffset: 0; } }
+
+/* Number subtle change (transitions.dev): changed digits cross-fade in place, rising or falling
+   with the value. Dashboard stats only; never in a read-back dialog. */
+.t-subtle-number { display: inline-flex; align-items: baseline; font-variant-numeric: tabular-nums; }
+.t-subtle-slot { position: relative; display: inline-block; }
+.t-subtle-new { display: inline-block; }
+.t-subtle-old { position: absolute; inset: 0; text-align: center; pointer-events: none; }
+.t-subtle-number.is-animating .t-subtle-new { animation: t-subtle-in var(--subtle-dur) var(--ease-smooth-out) both; }
+.t-subtle-number.is-animating .t-subtle-old { animation: t-subtle-out var(--subtle-dur) var(--ease-smooth-out) both; }
+@keyframes t-subtle-in {
+  from { transform: translateY(calc(var(--subtle-distance) * var(--subtle-dir, 1))); opacity: 0; filter: blur(var(--subtle-blur)); }
+}
+@keyframes t-subtle-out {
+  to { transform: translateY(calc(var(--subtle-distance) * var(--subtle-dir, 1) * -1)); opacity: 0; filter: blur(var(--subtle-blur)); }
+}
+
+/* Toasts (Sonner keeps its own rise and stacking): add the transitions.dev cross-blur on arrival */
+[data-sonner-toast][data-mounted="true"] { animation: toast-in var(--toast-open) var(--ease-smooth-out); }
+@keyframes toast-in { from { filter: blur(var(--blur-small)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .t-tabs-pill { transition: none !important; }
+  .t-success-check, .t-success-check .t-check-path { animation: none !important; stroke-dashoffset: 0 !important; }
+  .t-subtle-number .t-subtle-old { display: none; }
+}
+
+
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -237,6 +355,8 @@
     font-feature-settings: "kern" 1;
   }
   h1, h2, h3 { text-wrap: balance; }
+  /* Every table column of figures lines up */
+  td, th { font-variant-numeric: tabular-nums lining-nums; }
   .font-serif, .font-display { font-family: var(--font-display); font-stretch: 100%; letter-spacing: -0.015em; font-variant-numeric: lining-nums; }
   input, textarea { caret-color: var(--brand-maroon); }
   :focus { outline: none; }

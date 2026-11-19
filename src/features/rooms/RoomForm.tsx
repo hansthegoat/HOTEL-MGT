@@ -27,7 +27,7 @@ export function FieldError({ children }: { children: ReactNode }) {
 function Card({ title, help, children }: { title: string; help?: string; children: ReactNode }) {
   return (
     <section className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border sm:p-6">
-      <h2 className="font-display text-[19px] font-bold">{title}</h2>
+      <h2 className="font-display text-[17px] font-bold tracking-[-0.01em]">{title}</h2>
       {help && <p className="mt-0.5 text-[14px] text-muted-foreground">{help}</p>}
       <div className="mt-4 grid gap-4">{children}</div>
     </section>

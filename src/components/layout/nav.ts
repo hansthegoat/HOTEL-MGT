@@ -5,7 +5,8 @@ import {
   BookOpen,
   Users,
   BedDouble,
-  Sparkles,
+  BrushCleaning,
+  UserCog,
   Wrench,
   Wallet,
   BarChart3,
@@ -33,14 +34,14 @@ export const navItems: NavItem[] = [
   { title: "Today", to: "/front-desk", icon: ConciergeBell, built: true },
   { title: "Bookings", to: "/reservations", icon: BookOpen },
   { title: "Calendar", to: "/calendar", icon: CalendarDays, built: true },
-  { title: "Housekeeping", to: "/housekeeping", icon: Sparkles, built: true },
+  { title: "Housekeeping", to: "/housekeeping", icon: BrushCleaning, built: true },
   { title: "Maintenance", to: "/maintenance", icon: Wrench, built: true },
   { title: "Rooms", to: "/units", icon: BedDouble, built: true },
   { title: "Payments", to: "/finance/payments", icon: Wallet, built: true },
   { title: "Refunds", to: "/finance/refunds", icon: Undo2, built: true },
   { title: "Money", to: "/finance", icon: Landmark, built: true },
   { title: "Guests", to: "/guests", icon: Users },
-  { title: "Staff", to: "/staff", icon: Users, built: true },
+  { title: "Staff", to: "/staff", icon: UserCog, built: true },
   { title: "Night audit", to: "/night-audit", icon: Moon },
   { title: "Guest register", to: "/guest-register", icon: ClipboardList, built: true },
   { title: "Extras price list", to: "/extras", icon: Coffee, built: true },
@@ -57,7 +58,7 @@ function frontLineNav(role: Role): NavItem[] {
     ];
   if (role === "Housekeeping")
     return [
-      { title: "My rooms", to: "/housekeeping/my-tasks", icon: Sparkles },
+      { title: "My rooms", to: "/housekeeping/my-tasks", icon: BrushCleaning },
       { title: "Rooms", to: "/units", icon: BedDouble },
       { title: "Report a fault", to: "/maintenance/new", icon: Wrench },
     ];

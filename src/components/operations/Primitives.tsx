@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useSlidingPill } from "@/components/motion/useSlidingPill";
 import { Check, Clock, Sun, Plus, MoreHorizontal, Search } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { formatDistanceToNow, format } from "date-fns";
@@ -107,9 +108,9 @@ export function Section({
   action?: ReactNode;
 }) {
   return (
-    <section className="mb-5 min-w-0 rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border sm:p-6">
+    <section className="mb-5 min-w-0 rounded-2xl bg-card p-4 shadow-sm ring-1 ring-border sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h2 className="font-display text-[19px] font-bold">{title}</h2>
+        <h2 className="font-display text-[17px] font-bold tracking-[-0.01em]">{title}</h2>
         {action}
       </div>
       {children}
@@ -127,23 +128,29 @@ export function Segments({
   onChange: (v: string) => void;
   label?: string;
 }) {
+  const { ref, pillRef } = useSlidingPill(value);
   return (
     <div
+      ref={ref}
       role="tablist"
       aria-label={label}
-      className="flex shrink-0 rounded-md border border-border bg-card p-0.5"
+      className="relative flex shrink-0 gap-0.5 rounded-xl bg-hover p-[3px]"
     >
+      <span ref={pillRef} aria-hidden className="t-tabs-pill rounded-[9px] bg-card shadow-sm ring-1 ring-border/70" />
       {values.map((v) => (
-        <Button
+        <button
           key={v}
-          variant="ghost"
+          type="button"
           role="tab"
           aria-selected={v === value}
           onClick={() => onChange(v)}
-          className={cn("min-h-9 px-3", value === v && "bg-hover")}
+          className={cn(
+            "relative z-[1] min-h-10 cursor-pointer rounded-[9px] px-3.5 text-[14px] font-semibold transition-colors duration-150",
+            value === v ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+          )}
         >
           {v}
-        </Button>
+        </button>
       ))}
     </div>
   );
@@ -432,18 +439,18 @@ export function AssignDialog({
 }
 export function DataTable({ headers, children }: { headers: ReactNode[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-card">
-      <table className="w-full whitespace-nowrap text-left text-[13px] tabular-nums">
-        <thead className="border-b border-border bg-hover/40">
+    <div className="overflow-x-auto rounded-2xl bg-card shadow-sm ring-1 ring-border">
+      <table className="w-full whitespace-nowrap text-left text-[14px] tabular-nums">
+        <thead className="border-b border-border bg-hover/50">
           <tr>
             {headers.map((h, i) => (
-              <th key={i} className="h-11 px-4 font-medium text-muted-foreground">
+              <th key={i} scope="col" className="h-10 px-4 text-[13px] font-semibold text-muted-foreground">
                 {h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="[&_tr]:border-b [&_tr]:border-border [&_tr:last-child]:border-0 [&_tr:hover]:bg-hover/60 [&_td]:px-4 [&_td]:py-3">
+        <tbody className="[&_tr]:border-b [&_tr]:border-border [&_tr:last-child]:border-0 [&_tr]:transition-colors [&_tr]:duration-150 [&_tr:hover]:bg-hover/60 [&_td]:px-4 [&_td]:py-3">
           {children}
         </tbody>
       </table>
@@ -461,8 +468,8 @@ export function LoadingState({
 }) {
   if (view === "Table" || view === "List")
     return (
-      <div className="rounded-lg border border-border">
-        <Skeleton className="h-11 rounded-none" />
+      <div className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
+        <Skeleton className="h-10 rounded-none" />
         {Array.from({ length: 10 }, (_, i) => (
           <div key={i} className="flex h-[67px] items-center gap-6 border-t px-4">
             {Array.from({ length: 6 }, (_, j) => (

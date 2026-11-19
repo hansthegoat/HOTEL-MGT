@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Skeleton } from "@/components/shared/Skeleton";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -65,7 +66,11 @@ export function SetPasswordPage() {
   if (linkState === "checking") {
     return (
       <AuthFrame title="Set your password" subtitle="Checking your link…">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+        <div className="space-y-3" role="status">
+          <span className="sr-only">Loading</span>
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
       </AuthFrame>
     );
   }

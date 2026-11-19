@@ -5,7 +5,7 @@ import {
   Droplets,
   Zap,
   Armchair,
-  Sparkles,
+  BrushCleaning,
   Wrench,
   AlertTriangle,
   Check,
@@ -40,7 +40,7 @@ const KINDS: { icon: LucideIcon; word: string; tile: string; ink: string }[] = [
   { icon: Droplets, word: "Water or toilet", tile: "bg-[#e3f4ec]", ink: "text-[var(--verd)]" },
   { icon: Zap, word: "Light or power", tile: "bg-[#fbf0dc]", ink: "text-[var(--ochre-ink)]" },
   { icon: Armchair, word: "Bed or furniture", tile: "bg-[#efe9fa]", ink: "text-[var(--sand)]" },
-  { icon: Sparkles, word: "Not clean", tile: "bg-[#e7ecfc]", ink: "text-[var(--guest)]" },
+  { icon: BrushCleaning, word: "Not clean", tile: "bg-[#e7ecfc]", ink: "text-[var(--guest)]" },
   { icon: Wrench, word: "Something else", tile: "bg-[#fbe6e6]", ink: "text-[var(--danger)]" },
 ];
 

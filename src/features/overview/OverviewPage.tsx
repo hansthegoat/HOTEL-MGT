@@ -3,10 +3,9 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { format, isBefore, isToday, parseISO, startOfDay } from "date-fns";
 import type { LucideIcon } from "lucide-react";
-import { BedDouble, CalendarCheck2, CalendarPlus, ConciergeBell, CreditCard, DoorOpen, TriangleAlert, Wallet } from "lucide-react";
+import { BedDouble, CalendarPlus, ConciergeBell, CreditCard, DoorOpen, TriangleAlert, Wallet } from "lucide-react";
 import { PageTransition } from "@/components/motion/PageTransition";
-import { TextSwap } from "@/components/motion/TextSwap";
-import { Panel, RoomStatusRing, StatCard, WelcomeBanner } from "@/components/dashboard/Dashboard";
+import { Panel, QUICK_TILE_TONE, RoomStatusRing, StatCard, WelcomeBanner, quickTileClass } from "@/components/dashboard/Dashboard";
 import { AttentionPanel } from "@/features/attention/AttentionPanel";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
@@ -153,7 +152,7 @@ export function OverviewView({
   const dateWords = format(new Date(), "EEEE d MMMM");
   const line = day
     ? `It's ${dateWords}: ${plural(day.arriving.length, "guest arrives", "guests arrive")} and ${plural(day.leaving.length, "leaves", "leave")} today.`
-    : `Here's what's happening at Megalos Charis Inn on ${dateWords}.`;
+    : `It's ${dateWords}.`;
 
   const cardError = (s: Source<unknown>, msg: string) => (
     <div className="flex items-center">
@@ -180,7 +179,7 @@ export function OverviewView({
               <StatCard
                 icon={BedDouble}
                 tone="green"
-                value={<TextSwap>{`${rooms.taken} of ${rooms.total}`}</TextSwap>}
+                value={`${rooms.taken} of ${rooms.total}`}
                 label="Rooms taken tonight"
                 note={`${rooms.free} free to sell`}
                 noteTone="good"
@@ -197,7 +196,7 @@ export function OverviewView({
               <StatCard
                 icon={ConciergeBell}
                 tone="blue"
-                value={<TextSwap>{`${day.arriving.length} · ${day.leaving.length}`}</TextSwap>}
+                value={`${day.arriving.length} · ${day.leaving.length}`}
                 label="Arriving · leaving today"
                 {...(day.late ? { note: `${plural(day.late, "guest is", "guests are")} late leaving`, noteTone: "bad" as const } : {})}
               />
@@ -213,7 +212,7 @@ export function OverviewView({
               <StatCard
                 icon={Wallet}
                 tone="gold"
-                value={<TextSwap>{cedis(taken.total)}</TextSwap>}
+                value={cedis(taken.total)}
                 label="Taken today"
                 note={taken.by.length ? taken.by.map(([m, n]) => `${m} ${num(n)}`).join(" · ") : "Nothing taken yet"}
               />
@@ -229,7 +228,7 @@ export function OverviewView({
               <StatCard
                 icon={CreditCard}
                 tone="red"
-                value={<TextSwap>{cedis(day.owed)}</TextSwap>}
+                value={cedis(day.owed)}
                 label="Still owed"
                 note={day.owing ? plural(day.owing, "guest", "guests") : "No guest owes anything"}
                 noteTone={day.owing ? "bad" : "good"}
@@ -241,9 +240,11 @@ export function OverviewView({
         <div className="grid items-start gap-5 xl:grid-cols-[1.4fr_1fr]">
           <Panel
             title="Recent bookings"
-            icon={CalendarPlus}
             action={
-              <Link to="/reservations" className="text-[15px] font-semibold text-[var(--guest)] underline-offset-4 hover:underline">
+              <Link
+                to="/reservations"
+                className="inline-flex h-10 items-center rounded-lg px-2 text-[14px] font-semibold text-[var(--guest)] underline-offset-4 hover:underline"
+              >
                 View all
               </Link>
             }
@@ -259,8 +260,8 @@ export function OverviewView({
             ) : day.recent.length === 0 ? (
               <EmptyState icon={CalendarPlus} title="No bookings yet" />
             ) : (
-              <div className="content-reveal overflow-hidden rounded-xl ring-1 ring-border">
-                <div className="hidden grid-cols-[1.4fr_1fr_0.8fr_112px] gap-3 bg-hover px-4 py-2.5 text-[13px] font-semibold text-muted-foreground sm:grid">
+              <div className="content-reveal -mx-4 overflow-hidden border-y border-border sm:mx-0 sm:rounded-xl sm:border sm:border-border">
+                <div className="hidden grid-cols-[1.4fr_1fr_0.8fr_112px] gap-3 bg-hover/50 px-4 py-2.5 text-[13px] font-semibold text-muted-foreground sm:grid">
                   <span>Guest</span>
                   <span>Room</span>
                   <span>Arrives</span>
@@ -272,7 +273,7 @@ export function OverviewView({
                       <Link
                         to="/reservations/$id"
                         params={{ id: r.id }}
-                        className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-0.5 px-4 py-3 text-[15px] transition-colors duration-150 hover:bg-hover active:bg-hover sm:grid-cols-[1.4fr_1fr_0.8fr_112px] sm:gap-3"
+                        className="grid min-h-14 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-0.5 px-4 py-3 text-[15px] transition-colors duration-150 hover:bg-hover/60 active:bg-hover sm:grid-cols-[1.4fr_1fr_0.8fr_112px] sm:gap-3"
                       >
                         <b className="truncate font-semibold">{r.guest}</b>
                         <span className="row-span-2 justify-self-end self-center sm:order-4 sm:row-span-1">
@@ -291,7 +292,7 @@ export function OverviewView({
             )}
           </Panel>
 
-          <Panel title="Room status" icon={BedDouble}>
+          <Panel title="Room status">
             {units.error ? (
               <ErrorAlert message="Couldn't load the rooms." onRetry={units.retry} />
             ) : !rooms ? (
@@ -314,10 +315,10 @@ export function OverviewView({
         </div>
 
         {day && day.arriving.length > 0 && (
-          <Panel title="Arriving today" icon={CalendarCheck2}>
-            <ul className="content-reveal grid gap-2">
+          <Panel title="Arriving today">
+            <ul className="content-reveal grid">
               {day.arriving.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-3 py-2 ring-1 ring-border">
+                <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border py-3 first:border-t-0 first:pt-0">
                   <span className="min-w-36 flex-1">
                     <b className="block text-[15px]">{r.guest}</b>
                     <span className="text-[13px] text-muted-foreground">{r.unitName}</span>
@@ -343,13 +344,7 @@ export function OverviewView({
   );
 }
 
-const TILE_TONE = {
-  green: "bg-[#e3f4ec] text-[var(--verd)]",
-  blue: "bg-[#e7ecfc] text-[var(--guest)]",
-  gold: "bg-[#fbf0dc] text-[var(--ochre-ink)]",
-  purple: "bg-[#efe9fa] text-[var(--sand)]",
-  red: "bg-[#fbe6e6] text-[var(--danger)]",
-} as const;
+const TILE_TONE = QUICK_TILE_TONE;
 
 /** Same tile as the dashboard's QuickAction, but it can carry a search param (Walk-in opens the dialog, Take payment filters the list). */
 function QuickTile({
@@ -365,18 +360,11 @@ function QuickTile({
   to: string;
   search?: Record<string, string> | undefined;
 }) {
-  const [bg, ink] = TILE_TONE[tone].split(" ");
   return (
-    <Link
-      to={to}
-      {...(search ? { search } : {})}
-      className={cn(
-        "flex min-h-[112px] flex-col items-center justify-center gap-2.5 rounded-2xl p-3 text-center text-[15px] leading-tight font-semibold text-foreground",
-        "transition-[transform,box-shadow] duration-150 ease-out hover:shadow-md active:scale-[0.97]",
-        bg,
-      )}
-    >
-      <Icon className={cn("size-8", ink)} strokeWidth={1.8} aria-hidden />
+    <Link to={to} {...(search ? { search } : {})} className={quickTileClass}>
+      <span className={cn("grid size-11 place-items-center rounded-xl", TILE_TONE[tone])}>
+        <Icon className="size-[22px]" strokeWidth={1.9} aria-hidden />
+      </span>
       {label}
     </Link>
   );

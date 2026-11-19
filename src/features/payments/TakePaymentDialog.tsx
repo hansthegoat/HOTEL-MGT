@@ -21,6 +21,7 @@ import {
 } from "@/lib/api/payments";
 import { NETWORKS, formatGhanaPhone, guessNetwork, networkLabel, normalizeGhanaPhone, type Network } from "@/lib/api/paystack-map";
 import { PaystackPayment } from "./PaystackPayment";
+import { SuccessCheck } from "@/components/motion/SuccessCheck";
 import { checkAmount, checkBankReference, checkCompanyName, checkPaidOn, cleanAmountInput } from "./amount";
 
 type Step = "amount" | "confirm" | "paystack" | "watch" | "done";
@@ -37,26 +38,6 @@ function canRecordBankTransfer(): boolean {
 }
 
 const METHOD_WORDS: Record<Method, string> = { momo: "MoMo", card: "card", bank: "bank transfer" };
-
-/** Draws the ring, then the tick. Reduced motion collapses the durations globally, so only the finished mark remains. */
-function SuccessCheck() {
-  return (
-    <>
-      <style>{`
-        @keyframes pay-draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
-        @keyframes pay-pop { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-        .pay-check { animation: pay-pop 220ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-        .pay-ring { --len: 151; stroke-dasharray: 151; animation: pay-draw 420ms cubic-bezier(0.23, 1, 0.32, 1) 60ms both; }
-        .pay-tick { --len: 34; stroke-dasharray: 34; animation: pay-draw 260ms cubic-bezier(0.23, 1, 0.32, 1) 340ms both; }
-      `}</style>
-      <svg className="pay-check size-20" viewBox="0 0 64 64" fill="none" aria-hidden>
-        <circle cx="32" cy="32" r="30" fill="#e3f4ec" />
-        <circle className="pay-ring" cx="32" cy="32" r="24" stroke="var(--verd)" strokeWidth="4" strokeLinecap="round" transform="rotate(-90 32 32)" />
-        <path className="pay-tick" d="M21 33.5l8 8 14-16" stroke="var(--verd)" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </>
-  );
-}
 
 function MethodTile({ icon: Icon, label, selected, onSelect }: { icon: LucideIcon; label: string; selected: boolean; onSelect: () => void }) {
   return (

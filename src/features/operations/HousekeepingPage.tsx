@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Sparkles, SlidersHorizontal, Plus } from "lucide-react";
+import { BrushCleaning, ListChecks, SlidersHorizontal, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -142,8 +142,11 @@ export function HousekeepingPage() {
         }
       />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <Button variant="link" asChild>
-          <Link to="/housekeeping/my-tasks">My Tasks</Link>
+        <Button variant="outline" asChild>
+          <Link to="/housekeeping/my-tasks">
+            <ListChecks />
+            My tasks
+          </Link>
         </Button>
         <Segments values={["Board", "List"]} value={view} onChange={setView} />
       </div>
@@ -152,7 +155,7 @@ export function HousekeepingPage() {
           aria-label="Filter housekeeping tasks"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="mb-4 h-11 w-full rounded-md border border-border bg-card px-3"
+          className="mb-4 h-11 w-full max-w-sm rounded-lg border border-input bg-card px-3 text-base shadow-xs placeholder:text-subtle hover:border-foreground/25 focus-visible:border-[var(--shell)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--shell)]/15 md:text-[15px]"
           placeholder="Filter unit or assignee"
         />
       )}
@@ -164,7 +167,7 @@ export function HousekeepingPage() {
       <QueryState loading={q.isPending} error={q.isError} retry={() => q.refetch()} view={view}>
         {!tasks.length ? (
           <EmptyState
-            icon={Sparkles}
+            icon={BrushCleaning}
             title="No housekeeping tasks"
             action={
               <div>

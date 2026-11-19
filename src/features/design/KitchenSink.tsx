@@ -86,7 +86,7 @@ export function KitchenSink() {
 
       <Block title="Overview, as owner and manager will see it" note="Laid out like the reference: welcome banner, the day's numbers, room status, quick actions and recent bookings. The photo is a stand-in until real photos of the inn arrive.">
         <div className="grid gap-5">
-          <WelcomeBanner name="Esi" line="Here's what's happening at Megalos Charis Inn today." />
+          <WelcomeBanner name="Esi" line="It's Wednesday 18 November: 3 guests arrive and 3 leave today." />
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard icon={BedDouble} tone="green" value="8 of 12" label="Rooms taken tonight" note="4 free to sell" noteTone="good" />
             <StatCard icon={ConciergeBell} tone="blue" value="3 · 3" label="Arriving · leaving" note="1 guest is late leaving" noteTone="bad" />

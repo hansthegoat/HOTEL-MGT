@@ -29,20 +29,25 @@ function DropColumn({
     <section
       ref={setNodeRef}
       className={cn(
-        "w-[260px] min-w-[240px] flex-1 rounded-lg transition-colors",
-        isOver && "bg-accent/10",
+        "w-[260px] min-w-[240px] flex-1 rounded-2xl bg-hover/60 p-2 ring-1 ring-border/60 transition-colors duration-150",
+        isOver && "bg-[var(--ochre-tint)] ring-[var(--ochre)]/50",
       )}
     >
-      <div className="mb-3 flex min-h-11 items-center gap-2">
-        <span className="size-1.5 rounded-full bg-muted-foreground" />
-        <h2 className="text-[13px] font-medium">{title}</h2>
-        <span className="num text-xs text-muted-foreground">{count}</span>
+      <div className="mb-2 flex min-h-11 items-center gap-2 px-2">
+        <h2 className="text-[14px] font-semibold">{title}</h2>
+        <span className="num rounded-md bg-card px-1.5 py-0.5 text-[12px] font-semibold text-muted-foreground ring-1 ring-border">{count}</span>
         <div className="ml-auto">
           {add && <AddButton onClick={add} label={`Add task to ${title}`} />}
         </div>
       </div>
-      <div className="min-h-36 space-y-3">
-        {count ? children : <p className="py-12 text-center text-muted-foreground">—</p>}
+      <div className="min-h-36 space-y-2">
+        {count ? (
+          children
+        ) : (
+          <p className="grid min-h-24 place-items-center rounded-xl border border-dashed border-input text-[13px] text-muted-foreground">
+            Nothing here
+          </p>
+        )}
       </div>
     </section>
   );
