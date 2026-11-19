@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,7 +9,6 @@ import { Checklist, OperationalPill, Progress, RelativeTime, Timer, OpsMenu } fr
 import { PhotoUploader } from "./PhotoUploader";
 import { taskStatuses, type CleaningTask } from "@/lib/operations";
 import { cn } from "@/lib/utils";
-import { springs } from "@/lib/motion";
 export function TaskCard({
   task,
   unitName,
@@ -141,49 +140,51 @@ export function TaskCard({
                   : "Continue"
                 : "Start cleaning"}
           </Button>
-          {expanded && task.status === "In Progress" && (
-            <motion.div
-              initial={reduced ? false : { opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              transition={springs.snappy}
-              className="mt-4 overflow-hidden"
-            >
-              <Checklist
-                checks={task.checks}
-                onChange={(checks) => onUpdate({ checks }, "Checklist updated")}
-              />
-              <Button variant="ghost" className="min-h-11" onClick={() => setNote(!note)}>
-                Add note
-              </Button>
-              {note && (
-                <Textarea
-                  aria-label={`Task note ${task.id}`}
-                  placeholder="Note"
-                  onBlur={(e) => {
-                    if (e.target.value.trim())
-                      onUpdate(
-                        {
-                          notes: [
-                            ...task.notes,
-                            {
-                              text: e.target.value,
-                              author: task.assignee ?? "Staff",
-                              at: new Date().toISOString(),
-                            },
-                          ],
-                        },
-                        "Note saved",
-                      );
-                  }}
-                />
-              )}
-              <PhotoUploader
-                photos={task.photos}
-                onChange={(photos) => onUpdate({ photos }, "Photos saved")}
-                compact
-                comingSoon
-              />
-            </motion.div>
+          {task.status === "In Progress" && (
+            /* transitions.dev accordion: grid-rows 0fr to 1fr, no height animation. Padding lives on the inner element. */
+            <div className="t-acc" data-open={expanded ? "true" : "false"}>
+              <div className="t-acc-panel">
+                <div className="t-acc-panel-inner" inert={!expanded}>
+                  <div className="pt-4">
+                    <Checklist
+                      checks={task.checks}
+                      onChange={(checks) => onUpdate({ checks }, "Checklist updated")}
+                    />
+                    <Button variant="ghost" className="min-h-11" onClick={() => setNote(!note)}>
+                      Add note
+                    </Button>
+                    {note && (
+                      <Textarea
+                        aria-label={`Task note ${task.id}`}
+                        placeholder="Note"
+                        onBlur={(e) => {
+                          if (e.target.value.trim())
+                            onUpdate(
+                              {
+                                notes: [
+                                  ...task.notes,
+                                  {
+                                    text: e.target.value,
+                                    author: task.assignee ?? "Staff",
+                                    at: new Date().toISOString(),
+                                  },
+                                ],
+                              },
+                              "Note saved",
+                            );
+                        }}
+                      />
+                    )}
+                    <PhotoUploader
+                      photos={task.photos}
+                      onChange={(photos) => onUpdate({ photos }, "Photos saved")}
+                      compact
+                      comingSoon
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
           )}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-1">
             <Button asChild variant="ghost" className="min-h-11 px-1">

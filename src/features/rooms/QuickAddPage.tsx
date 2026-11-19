@@ -206,7 +206,7 @@ export function QuickAddView({ existing, saveOne, onSaved, onDirtyChange, initia
                   {failed > 0 && <span className="font-semibold text-danger"> · {failed} need attention</span>}
                 </p>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-hover" role="progressbar" aria-valuenow={progressPct} aria-valuemin={0} aria-valuemax={100} aria-label="Rooms saved">
-                  <div className="h-full rounded-full bg-[var(--verd)] transition-[width] duration-300 ease-out" style={{ width: `${progressPct}%` }} />
+                  <div className="h-full w-full origin-left rounded-full bg-[var(--verd)] transition-transform duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)] motion-reduce:transition-none" style={{ transform: `scaleX(${progressPct / 100})` }} />
                 </div>
               </>
             ) : (

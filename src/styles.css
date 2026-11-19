@@ -198,6 +198,10 @@
   --tabs-ease: var(--ease-smooth-out);
   --check-dur: var(--duration-very-slow);
   --check-path-delay: var(--duration-micro);
+  --acc-expand: var(--duration-fast);
+  --acc-collapse: var(--duration-fast);
+  --acc-chevron: var(--duration-fast);
+  --acc-ease: var(--ease-smooth-out);
   --check-y-amount: 12px;
   --check-blur-from: var(--blur-large);
   --check-rotate-from: 60deg;
@@ -331,6 +335,48 @@
 /* Toasts (Sonner keeps its own rise and stacking): add the transitions.dev cross-blur on arrival */
 [data-sonner-toast][data-mounted="true"] { animation: toast-in var(--toast-open) var(--ease-smooth-out); }
 @keyframes toast-in { from { filter: blur(var(--blur-small)); } }
+
+/* Accordion (transitions.dev 21): grid-template-rows 0fr -> 1fr gives a clean height animation
+   with no JS measurement; the inner element clips overflow. Used by the cleaning checklist. */
+.t-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--acc-collapse) var(--acc-ease);
+}
+.t-acc[data-open="true"] .t-acc-panel {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--acc-expand) var(--acc-ease);
+}
+.t-acc-panel-inner {
+  overflow: hidden;
+  opacity: 0;
+  filter: blur(2px);
+  transition:
+    opacity var(--acc-collapse) var(--acc-ease),
+    filter var(--acc-collapse) var(--acc-ease);
+}
+.t-acc[data-open="true"] .t-acc-panel-inner {
+  opacity: 1;
+  filter: blur(0);
+  transition:
+    opacity var(--acc-expand) var(--acc-ease),
+    filter var(--acc-expand) var(--acc-ease);
+}
+.t-acc-chevron {
+  display: inline-flex;
+  transform: scaleY(1);
+  transform-origin: center;
+  transition: transform var(--acc-chevron) var(--acc-ease);
+}
+.t-acc-chevron path { vector-effect: non-scaling-stroke; }
+.t-acc[data-open="true"] .t-acc-chevron {
+  transform: scaleY(-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-acc-panel, .t-acc-panel-inner, .t-acc-chevron {
+    transition: none !important;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .t-tabs-pill { transition: none !important; }
