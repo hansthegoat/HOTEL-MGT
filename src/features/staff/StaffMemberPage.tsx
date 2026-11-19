@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, formatDistanceToNow } from "date-fns";
-import { ArrowLeft, History, Mail, RotateCcw, UserCheck, UserCog, UserX } from "lucide-react";
+import { ArrowLeft, Mail, RotateCcw, UserCheck, UserCog, UserX } from "lucide-react";
 import { toast } from "sonner";
 import { getStaff } from "@/lib/auth";
 import { friendlyError } from "@/lib/errors";
@@ -99,7 +99,7 @@ export function StaffMemberPage({ id }: { id: string }) {
           </div>
         </div>
 
-        <Panel title="About" icon={UserCog}>
+        <Panel title="About">
           <dl>
             <Row label="What they do">
               <span className="flex flex-wrap gap-1.5">
@@ -128,7 +128,7 @@ export function StaffMemberPage({ id }: { id: string }) {
         </Panel>
 
         {canManage && (
-          <Panel title="Change their access" icon={UserCog}>
+          <Panel title="Change their access">
             <div className="grid gap-2.5 sm:grid-cols-2">
               {m.status !== "removed" && (
                 <Button size="lg" variant="outline" onClick={() => setOpen("roles")}>
@@ -161,7 +161,7 @@ export function StaffMemberPage({ id }: { id: string }) {
           </Panel>
         )}
 
-        <Panel title="What changed" icon={History}>
+        <Panel title="What changed">
           {history.isError ? (
             <ErrorAlert message={friendlyError(history.error)} onRetry={() => history.refetch()} />
           ) : history.isPending ? (

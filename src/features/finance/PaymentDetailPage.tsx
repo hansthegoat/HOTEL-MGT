@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BedDouble, CheckCircle2, History, Lock, Receipt, ShieldCheck, Undo2, Wallet } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Lock, Receipt, ShieldCheck, Undo2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { getStaff } from "@/lib/auth";
 import { getPayments, confirmPayment } from "@/lib/api/finance";
@@ -245,7 +245,7 @@ export function PaymentDetailView({
         </section>
 
         <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
-          <Panel title="What it was for" icon={BedDouble}>
+          <Panel title="What it was for">
             <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
               <Fact label="Guest">{p.guest}</Fact>
               <Fact label="Room">{p.unitName}</Fact>
@@ -287,11 +287,11 @@ export function PaymentDetailView({
 
           <div className="grid gap-5">
             {!isPending && (
-              <Panel title="Receipt" icon={Receipt}>
+              <Panel title="Receipt">
                 <ReceiptActions paymentId={p.id} />
               </Panel>
             )}
-            <Panel title="What happened" icon={History}>
+            <Panel title="What happened">
               <PaymentTimeline events={p.events} />
             </Panel>
             {canSeeAudit && (

@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   ArrowRight,
   BedDouble,
-  CalendarCheck2,
   CalendarPlus,
   ChevronRight,
   History,
@@ -201,7 +200,7 @@ export function GuestsListView({
         )}
       </header>
 
-      <Panel title="All guests" icon={Users}>
+      <Panel title="All guests">
         <div className="relative mb-4">
           <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input
@@ -362,7 +361,7 @@ export function GuestProfileView({
     return (
       <PageTransition>
         {back}
-        <Panel title="Guest not found" icon={Users}>
+        <Panel title="Guest not found">
           <EmptyState icon={Users} title="We could not find this guest. Go back to the list and pick them again." />
         </Panel>
       </PageTransition>
@@ -417,7 +416,7 @@ export function GuestProfileView({
         <div className="grid items-start gap-5 lg:grid-cols-[1.5fr_1fr]">
           <div className="grid gap-5">
             {current && (
-              <Panel title={state === "staying" ? "Staying now" : "Next stay"} icon={state === "staying" ? BedDouble : CalendarCheck2}>
+              <Panel title={state === "staying" ? "Staying now" : "Next stay"}>
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-4 rounded-xl bg-hover/60 p-4 ring-1 ring-border">
                   <RoomOpening state={state === "staying" ? "guest" : "ready"} size={52} />
                   <div className="min-w-0 flex-1 basis-48">
@@ -434,7 +433,7 @@ export function GuestProfileView({
               </Panel>
             )}
 
-            <Panel title="Stay history" icon={History}>
+            <Panel title="Stay history">
               {history.length === 0 ? (
                 <EmptyState icon={History} title="No stays yet. Make the first booking with the button above." />
               ) : (
@@ -467,7 +466,7 @@ export function GuestProfileView({
             </Panel>
           </div>
 
-          <Panel title="Money" icon={AlertTriangle}>
+          <Panel title="Money">
             {owed > 0 ? (
               <>
                 <p className="text-[15px] text-muted-foreground">Still owed by this guest</p>

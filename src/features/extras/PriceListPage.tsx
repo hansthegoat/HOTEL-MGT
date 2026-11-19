@@ -53,7 +53,7 @@ export function PriceListPage() {
             const list = items.filter((s) => s.category === c.value);
             if (!list.length) return null;
             return (
-              <Panel key={c.value} title={c.label} icon={CATEGORY_ICON[c.value]}>
+              <Panel key={c.value} title={c.label}>
                 <ul className="divide-y divide-border">
                   {list.map((s) => (
                     <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">

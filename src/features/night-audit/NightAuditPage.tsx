@@ -7,7 +7,6 @@ import {
   CalendarX2,
   CheckCircle2,
   ChevronRight,
-  History,
   Loader2,
   Moon,
   Play,
@@ -145,7 +144,7 @@ export function NightAuditView(p: NightAuditViewProps) {
 
             {closed && <ResultBlock day={closed} fresh={p.justRan === true} />}
 
-            <Panel title="Earlier days" icon={History}>
+            <Panel title="Earlier days">
               {p.loading ? (
                 <div className="grid gap-3" aria-hidden>
                   <Skeleton className="h-14 w-full rounded-xl" />
@@ -324,7 +323,7 @@ function ResultBlock({ day, fresh }: { day: AuditDay; fresh: boolean }) {
         />
       </div>
       {n > 0 && (
-        <Panel title="Needs a look" icon={TriangleAlert}>
+        <Panel title="Needs a look">
           <ul className="grid gap-2.5">
             {day.exceptions.map((e, i) => (
               <li key={`${e.kind}-${e.reservationId ?? i}-${i}`}>

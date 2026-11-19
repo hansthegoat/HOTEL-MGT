@@ -2,7 +2,14 @@ import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  BedDouble, Clock, Hotel, KeyRound, Lock, Mail, MapPin, Moon, Pencil, Phone, ShieldCheck, Timer, Undo2, Wallet,
+  KeyRound,
+  Moon,
+  Pencil,
+  Phone,
+  ShieldCheck,
+  Timer,
+  Undo2,
+  Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { getStaff } from "@/lib/auth";
@@ -62,10 +69,9 @@ export function SettingsView({ roles }: { roles: readonly Role[] }) {
 
 /* ---------------------------------------------------------------------------------------------- inn details */
 
-function Detail({ icon: Icon, label, children }: { icon: typeof Hotel; label: string; children: ReactNode }) {
+function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex gap-3 border-t border-border py-3 first:border-t-0">
-      <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" strokeWidth={1.9} aria-hidden />
       <div className="min-w-0">
         <div className="text-[13px] font-semibold text-muted-foreground">{label}</div>
         <div className="text-[16px] font-semibold break-words">{children}</div>
@@ -83,7 +89,6 @@ function InnSection({ canEdit }: { canEdit: boolean }) {
   return (
     <Panel
       title="The inn"
-      icon={Hotel}
       action={
         canEdit && inn ? (
           <Button size="lg" variant="outline" onClick={() => setEditing(true)}>
@@ -105,14 +110,14 @@ function InnSection({ canEdit }: { canEdit: boolean }) {
         </div>
       ) : (
         <div className="content-reveal grid sm:grid-cols-2 sm:gap-x-6">
-          <Detail icon={Hotel} label="Name">{inn.name || notSet}</Detail>
-          <Detail icon={Hotel} label="Short description">{inn.descriptor || notSet}</Detail>
-          <Detail icon={Phone} label="Phone numbers">
+          <Detail label="Name">{inn.name || notSet}</Detail>
+          <Detail label="Short description">{inn.descriptor || notSet}</Detail>
+          <Detail label="Phone numbers">
             {inn.phones.length ? <span className="num">{inn.phones.join(" / ")}</span> : notSet}
           </Detail>
-          <Detail icon={Mail} label="Email">{inn.email || notSet}</Detail>
-          <Detail icon={MapPin} label="Address">{inn.address || notSet}</Detail>
-          <Detail icon={Clock} label="Check-in and check-out">
+          <Detail label="Email">{inn.email || notSet}</Detail>
+          <Detail label="Address">{inn.address || notSet}</Detail>
+          <Detail label="Check-in and check-out">
             {inn.checkIn && inn.checkOut ? (
               <span className="num">
                 In from {inn.checkIn} · Out by {inn.checkOut}
@@ -283,7 +288,7 @@ function PricesSection({ canEdit }: { canEdit: boolean }) {
   const [open, setOpen] = useState<PriceGroup | null>(null);
   const groups = q.data ? groupRoomPrices(q.data) : undefined;
   return (
-    <Panel title="Room prices" icon={BedDouble}>
+    <Panel title="Room prices">
       <p className="mb-3 text-[14px] text-muted-foreground">
         The price for one night, for each kind of room. A new price is used from tonight's night audit. Nights already
         charged do not change.{!canEdit && " Only the owner or a manager can change prices."}
@@ -464,7 +469,7 @@ const RULES: { icon: typeof Wallet; title: string; detail: string }[] = [
 
 function RulesSection() {
   return (
-    <Panel title="Money rules" icon={Lock}>
+    <Panel title="Money rules">
       <p className="mb-3 text-[14px] text-muted-foreground">These rules are built into the system. They cannot be changed here.</p>
       <ul className="grid gap-2.5">
         {RULES.map((r) => (

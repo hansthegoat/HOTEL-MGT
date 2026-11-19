@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Banknote, CircleCheck, Clock, Info, Send, Undo2, type LucideIcon } from "lucide-react";
+import { CircleCheck, Clock, Info, Send, Undo2, type LucideIcon } from "lucide-react";
 import { Panel } from "@/components/dashboard/Dashboard";
 import { Button } from "@/components/ui/button";
 import { TextSwap } from "@/components/motion/TextSwap";
@@ -145,7 +145,7 @@ export function DepositPanel({
   };
 
   return (
-    <Panel title="Deposit" icon={Banknote}>
+    <Panel title="Deposit">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[15px] font-bold", tone.cls)}>
           <Icon className="size-4.5" strokeWidth={2.2} aria-hidden />

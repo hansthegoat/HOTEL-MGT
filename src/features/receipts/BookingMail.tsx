@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import { Mail } from "lucide-react";
+import {  } from "lucide-react";
 import { getStaff } from "@/lib/auth";
 import type { Role } from "@/lib/operations";
 import { formatCedis } from "@/lib/utils";
@@ -82,7 +82,7 @@ export function BookingMail({ reservationId }: { reservationId: string }) {
       {!notOn && others.length > 0 && (
         <>
           <h3 className="mt-2 flex items-center gap-2 text-[15px] font-bold">
-            <Mail className="size-4 text-muted-foreground" aria-hidden /> Emails to the guest
+            Emails to the guest
           </h3>
           <ul className="grid gap-2">
             {others.map((m) => (

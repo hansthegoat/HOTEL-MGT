@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { differenceInCalendarDays, format, isBefore, isToday, parseISO, startOfDay } from "date-fns";
-import { AlertTriangle, ArrowRight, BedDouble, Clock, DoorOpen, LogIn, LogOut, Users, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowRight, Clock, DoorOpen, LogIn, LogOut, Users, type LucideIcon } from "lucide-react";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { Panel } from "@/components/dashboard/Dashboard";
 import { SeenMark, useHeldChanges } from "@/components/shared/Changed";
@@ -143,7 +143,6 @@ export function TodayView({
           <GuestList
             title="Arriving"
             label="Arriving today"
-            icon={LogIn}
             empty="Nobody else is arriving today."
             rows={arriving}
             loading={reservationsLoading}
@@ -168,7 +167,6 @@ export function TodayView({
           <GuestList
             title="Leaving"
             label="Leaving today"
-            icon={LogOut}
             empty="Nobody else is leaving today."
             rows={leaving}
             loading={reservationsLoading}
@@ -187,7 +185,7 @@ export function TodayView({
           </Link>
         </div>
 
-        <Panel title="Rooms" icon={BedDouble} className="xl:col-start-2 xl:row-start-1">
+        <Panel title="Rooms" className="xl:col-start-2 xl:row-start-1">
           <section aria-label="Rooms">
             {loading ? (
               <div aria-hidden className="grid grid-cols-[repeat(auto-fill,minmax(min(210px,100%),1fr))] gap-3">
@@ -227,7 +225,6 @@ function CountChip({ icon: Icon, tone, value, label }: { icon: LucideIcon; tone:
 function GuestList({
   title,
   label,
-  icon,
   empty,
   rows,
   loading,
@@ -240,7 +237,6 @@ function GuestList({
 }: {
   title: string;
   label: string;
-  icon: LucideIcon;
   empty: string;
   rows: Reservation[];
   loading: boolean;
@@ -256,7 +252,6 @@ function GuestList({
     <section aria-label={label}>
       <Panel
         title={title}
-        icon={icon}
         action={!loading && !failed ? <span className="num rounded-md bg-hover px-2 py-0.5 text-[13px] font-semibold text-muted-foreground">{rows.length}</span> : undefined}
       >
         {loading ? (

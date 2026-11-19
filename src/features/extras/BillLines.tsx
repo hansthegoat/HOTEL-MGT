@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import { Ban, BedDouble, ShieldAlert } from "lucide-react";
+import { Ban, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -63,7 +63,7 @@ export function BillLines({
     <div className="grid gap-5">
       <section aria-label="Room nights">
         <h3 className="mb-2 flex items-center gap-1.5 text-[14px] font-bold text-muted-foreground">
-          <BedDouble className="size-4" aria-hidden /> Room nights
+          Room nights
         </h3>
         {bill.rooms.length ? (
           <ul className="divide-y divide-border">

@@ -178,7 +178,6 @@ function Sections({ r, data, period }: { r: Computed; data: ReportData; period: 
 
       <Panel
         title="Money in"
-        icon={Wallet}
         action={
           <CsvButton
             label="Download payments"
@@ -222,7 +221,7 @@ function Sections({ r, data, period }: { r: Computed; data: ReportData; period: 
         {money.confirmedTotal > 0 && money.byDay.length > 1 && <DayBars days={money.byDay} />}
       </Panel>
 
-      <Panel title="Rooms" icon={BedDouble}>
+      <Panel title="Rooms">
         <div className="grid gap-4 md:grid-cols-3">
           <StatCard
             icon={ReceiptText}
@@ -257,7 +256,6 @@ function Sections({ r, data, period }: { r: Computed; data: ReportData; period: 
 
       <Panel
         title="Bookings"
-        icon={BookOpen}
         action={
           <CsvButton
             label="Download bookings"
@@ -299,7 +297,7 @@ function Sections({ r, data, period }: { r: Computed; data: ReportData; period: 
         </p>
       </Panel>
 
-      <Panel title="Still owed by guests who left" icon={ReceiptText}>
+      <Panel title="Still owed by guests who left">
         {owed.rows.length === 0 ? (
           <p className="text-[15px] text-muted-foreground">No guest has left with a balance.</p>
         ) : (
@@ -332,7 +330,7 @@ function Sections({ r, data, period }: { r: Computed; data: ReportData; period: 
         )}
       </Panel>
 
-      <Panel title="Night audit" icon={Moon}>
+      <Panel title="Night audit">
         {audit.total === 0 ? (
           <p className="text-[15px] text-muted-foreground">No finished days in this period yet. Today's audit runs overnight.</p>
         ) : (

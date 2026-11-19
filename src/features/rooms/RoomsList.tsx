@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Archive, BedDouble, ListPlus, Pencil, Plus, Users } from "lucide-react";
+import { BedDouble, ListPlus, Pencil, Plus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { OPENING, RoomOpening, type OpeningState } from "@/components/shared/RoomOpening";
@@ -156,7 +156,7 @@ export function RoomsView({
       {retired.length > 0 && (
         <section aria-label="Not in use">
           <h2 className="mb-3 flex items-center gap-2 font-display text-[17px] font-bold tracking-[-0.01em]">
-            <Archive className="size-5 text-muted-foreground" aria-hidden /> Not in use
+            Not in use
             <span className="num text-[14px] font-semibold text-muted-foreground">{retired.length}</span>
           </h2>
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

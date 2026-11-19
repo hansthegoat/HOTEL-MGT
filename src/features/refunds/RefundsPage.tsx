@@ -165,7 +165,7 @@ export function RefundsView({
           />
         </div>
 
-        <Panel title="All refunds" icon={Undo2}>
+        <Panel title="All refunds">
           <div className="grid gap-4">
             <div role="radiogroup" aria-label="Show" className="flex flex-wrap gap-2">
               {GROUPS.map((g) => {

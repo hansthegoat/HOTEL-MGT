@@ -361,11 +361,10 @@ function PickStep({
         </p>
       )}
       {groups.map((g) => {
-        const Icon = CATEGORY_ICON[g.value];
         return (
           <section key={g.value} aria-label={g.label}>
             <h3 className="mb-2 flex items-center gap-1.5 text-[13.5px] font-bold text-muted-foreground">
-              <Icon className="size-4" aria-hidden /> {g.label}
+              {g.label}
             </h3>
             <ul className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2">
               {g.items.map((s) => (

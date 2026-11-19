@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, BrushCleaning, StickyNote, Wrench, Camera, Users, MoreHorizontal } from "lucide-react";
+import { ChevronLeft, BrushCleaning, StickyNote, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -288,7 +288,7 @@ export function TaskDetailPage({ id, embedded = false }: { id: string; embedded?
             })}
           </ul>
 
-          <Panel title="Report a problem" icon={Wrench}>
+          <Panel title="Report a problem">
             <p className="mb-3 text-[15px] text-muted-foreground">
               Found something broken in this room? Tell maintenance.
             </p>
@@ -322,7 +322,7 @@ export function TaskDetailPage({ id, embedded = false }: { id: string; embedded?
         </div>
 
         <aside className="min-w-0 space-y-4">
-          <Panel title="Notes" icon={StickyNote}>
+          <Panel title="Notes">
             {task.notes.map((n, i) => (
               <div key={i} className="mb-4">
                 <p className="text-[15px] whitespace-pre-wrap">{n.text}</p>
@@ -355,14 +355,14 @@ export function TaskDetailPage({ id, embedded = false }: { id: string; embedded?
               }}
             />
           </Panel>
-          <Panel title="Photos" icon={Camera}>
+          <Panel title="Photos">
             <PhotoUploader
               photos={task.photos}
               onChange={(photos) => update({ photos }, "Photos saved")}
               comingSoon
             />
           </Panel>
-          <Panel title="More" icon={MoreHorizontal}>
+          <Panel title="More">
             <div className="flex items-center gap-3">
               <Avatar name={task.assignee ?? "Unassigned"} />
               <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">

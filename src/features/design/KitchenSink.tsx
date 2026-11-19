@@ -94,7 +94,7 @@ export function KitchenSink() {
             <StatCard icon={CreditCard} tone="red" value="GH₵ 950" label="Still owed" note="2 guests" noteTone="bad" />
           </div>
           <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
-            <Panel title="Recent bookings" icon={CalendarPlus} action={<Button variant="link">View all</Button>}>
+            <Panel title="Recent bookings" action={<Button variant="link">View all</Button>}>
               <div className="overflow-hidden rounded-xl ring-1 ring-border">
                 <div className="grid grid-cols-[1.4fr_1fr_0.8fr_112px] gap-3 bg-hover px-4 py-2.5 text-[13px] font-semibold text-muted-foreground">
                   <span>Guest</span><span>Room</span><span>Arrives</span><span className="text-right">Status</span>
@@ -112,7 +112,7 @@ export function KitchenSink() {
               </div>
             </Panel>
             <div className="grid gap-5">
-              <Panel title="Room status" icon={BedDouble}>
+              <Panel title="Room status">
                 <RoomStatusRing counts={{ guest: 8, ready: 2, dirty: 1, blocked: 1 }} />
               </Panel>
             </div>

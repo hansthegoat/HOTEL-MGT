@@ -242,7 +242,7 @@ export function PaymentsListView({
           <StatCard icon={Smartphone} tone="blue" value={rows ? formatCedis(stats.momo) : "…"} label="Mobile money today" />
         </div>
 
-        <Panel title="Find a payment" icon={Search}>
+        <Panel title="Find a payment">
           <div className="grid gap-4">
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden />

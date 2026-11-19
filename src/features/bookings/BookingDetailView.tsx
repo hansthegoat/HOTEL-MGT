@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { format, formatDistanceToNow, parseISO } from "date-fns";
-import { ArrowLeft, Ban, CalendarPlus, CircleCheck, Mail, Phone, Receipt, TriangleAlert, UserX, History, Wallet, Pencil, Clock, Undo2 } from "lucide-react";
+import { ArrowLeft, Ban, CalendarPlus, CircleCheck, Mail, Phone, TriangleAlert, UserX, Pencil, Clock, Undo2 } from "lucide-react";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { TextSwap } from "@/components/motion/TextSwap";
 import { Panel } from "@/components/dashboard/Dashboard";
@@ -258,7 +258,7 @@ export function BookingDetailView({
           )}
         </section>
 
-        <Panel title="Money" icon={Wallet}>
+        <Panel title="Money">
           {money.error ? (
             <div className="grid gap-4">
               <ErrorAlert message="Couldn't load the bill details. The balance below is the last one saved." onRetry={money.retry} />
@@ -289,7 +289,7 @@ export function BookingDetailView({
         {depositLine(deposit) && <DepositPanel reservationId={b.id} guest={b.guest} deposit={deposit} canSend={isFrontOffice} now={today} />}
 
         {hasActions && (
-          <Panel title="What do you want to do?" icon={Receipt}>
+          <Panel title="What do you want to do?">
             <div className="grid gap-3 sm:flex sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto">
               {paymentAction}
               {checkInAction}
@@ -317,7 +317,7 @@ export function BookingDetailView({
           </p>
         )}
 
-        <Panel title="What happened" icon={History}>
+        <Panel title="What happened">
           <Timeline events={events} />
         </Panel>
       </div>
