@@ -31,6 +31,7 @@ const asArray = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
 interface IssueRow {
   id: string;
+  property_id?: string | null;
   unit_id: string;
   category: string;
   priority: string;
@@ -52,6 +53,7 @@ interface IssueRow {
 function toIssue(r: IssueRow): MaintenanceIssue {
   return {
     id: r.id,
+    propertyId: r.property_id ?? undefined,
     unitId: r.unit_id,
     category: r.category,
     priority: priorityFromDb(r.priority),

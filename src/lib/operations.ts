@@ -90,6 +90,8 @@ export interface CleaningTask {
 }
 export interface MaintenanceIssue {
   id: string;
+  /** Needed for photo file names (<property>/<issue>/<photo>.jpg). */
+  propertyId?: string | undefined;
   unitId: string;
   category: string;
   priority: Priority;
