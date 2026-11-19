@@ -16,10 +16,17 @@ import { useOnline, OFFLINE_REASON } from "@/hooks/use-online";
 import { getReservations } from "@/lib/api/reservations";
 import { CheckInDialog } from "@/features/guest-id/CheckInDialog";
 import { getUnits } from "@/lib/api/operations";
+import { useBreakpoint } from "@/hooks/use-breakpoint";
+import { getStaff } from "@/lib/auth";
+import { canVisitAny } from "@/lib/operations";
+import { NoRoomsYet } from "@/features/rooms/NoRoomsYet";
 
 const VIEWS = { week: { label: "Week", days: 15, col: 72 }, month: { label: "Month", days: 31, col: 48 } } as const;
 type View = keyof typeof VIEWS;
-const LABEL_W = 180;
+/** Phones: a narrow room column and narrower days, so about five days show before you scroll sideways. */
+const PHONE_COL: Record<View, number> = { week: 52, month: 40 };
+const DESK_LABEL_W = 180;
+const PHONE_LABEL_W = 96;
 const ROW_H = 52;
 const SKELETON_BLOCKS: [number, number][][] = [[[0, 3], [4, 5]], [[1, 4], [7, 3]], [[0, 2], [3, 6]], [[2, 5]], [[0, 4], [6, 3]], [[1, 2], [5, 6]], [[0, 10]], [[2, 4], [8, 4]], [[0, 3], [5, 7]], [[0, 8]], [[1, 6], [9, 4]]];
 
@@ -31,7 +38,11 @@ export function CalendarPage() {
   const [start, setStart] = useState(today);
   const [view, setView] = useState<View>("week");
   const [selected, setSelected] = useState<any | null>(null);
-  const { days: n, col } = VIEWS[view];
+  const phone = useBreakpoint() === "mobile";
+  const LABEL_W = phone ? PHONE_LABEL_W : DESK_LABEL_W;
+  const n = VIEWS[view].days;
+  const col = phone ? PHONE_COL[view] : VIEWS[view].col;
+  const canAddRooms = canVisitAny(getStaff().roles, "/units/quick-add");
   const days = useMemo(() => Array.from({ length: n }, (_, i) => addDays(start, i)), [start, n]);
   const end = days[days.length - 1] ?? start;
   const step = view === "week" ? 7 : 30;
@@ -44,8 +55,8 @@ export function CalendarPage() {
     <PageTransition>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 md:mb-8">
         <div>
-          <h1 className="font-display text-[30px] leading-tight font-bold sm:text-[36px]">Calendar</h1>
-          <p className="num mt-1 text-[16px] text-muted-foreground">{format(start, "d MMM")} – {format(end, "d MMM yyyy")}</p>
+          <h1 className="font-display text-[26px] leading-tight font-bold tracking-[-0.02em] md:text-[36px] md:tracking-normal">Calendar</h1>
+          <p className="num mt-1 text-[15px] text-muted-foreground md:text-[16px]">{format(start, "d MMM")} – {format(end, "d MMM yyyy")}</p>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex">
@@ -58,12 +69,15 @@ export function CalendarPage() {
         </div>
       </div>
       {isError && <div className="mb-4"><ErrorAlert message="Calendar could not be loaded." onRetry={() => refetch()} /></div>}
-      <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+      {!loadingUnits && unitsData && units.length === 0 ? (
+        <NoRoomsYet title="Add your rooms to see the calendar" canAdd={canAddRooms} />
+      ) : (
+      <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm max-md:rounded-2xl max-md:border-0 max-md:shadow-none">
         <div className="max-h-[calc(100dvh-240px)] overflow-auto">
           <div className="relative" style={{ width: gridW }}>
             {/* header */}
             <div className="sticky top-0 z-20 flex border-b border-border bg-card" style={{ height: 48 }}>
-              <div className="sticky left-0 z-10 flex items-center border-r border-border bg-card px-4 label-caps" style={{ width: LABEL_W }}>Unit</div>
+              <div className="sticky left-0 z-10 flex items-center border-r border-border bg-card px-3 label-caps md:px-4" style={{ width: LABEL_W }}>{phone ? "Room" : "Unit"}</div>
               {days.map((d) => {
                 const isT = isSameDay(d, today);
                 return (
@@ -77,9 +91,9 @@ export function CalendarPage() {
             {/* rows */}
             {units.map((u) => (
               <div key={u.id} className="group relative flex border-b border-border last:border-b-0" style={{ height: ROW_H }}>
-                <div className="sticky left-0 z-10 flex flex-col justify-center border-r border-border bg-card px-4 transition-colors group-hover:bg-hover" style={{ width: LABEL_W }}>
-                  <span className="text-[13px] font-medium">{u.name}</span>
-                  <span className="text-[12px] text-muted-foreground">{u.type}</span>
+                <div className="sticky left-0 z-10 flex flex-col justify-center border-r border-border bg-card px-3 transition-colors group-hover:bg-hover md:px-4" style={{ width: LABEL_W }}>
+                  <span className="line-clamp-2 text-[13px] leading-tight font-medium md:line-clamp-none md:leading-normal">{u.name}</span>
+                  <span className="truncate text-[12px] text-muted-foreground max-md:hidden">{u.type}</span>
                 </div>
                 {days.map((d) => (
                   <div key={d.toISOString()} className={cn("border-r border-border/70 last:border-r-0 transition-colors group-hover:bg-hover/40", isWeekend(d) && "bg-hover/40")} style={{ width: col }} />
@@ -117,6 +131,7 @@ export function CalendarPage() {
           </div>
         </div>
       </div>
+      )}
       <ReservationSheet r={selected} onClose={() => setSelected(null)} />
     </PageTransition>
   );

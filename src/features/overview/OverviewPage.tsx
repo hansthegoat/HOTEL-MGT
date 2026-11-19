@@ -18,6 +18,8 @@ import { getPayments } from "@/lib/api/finance";
 import { getReservations } from "@/lib/api/reservations";
 import { canVisitAny, type OperationalUnit, type Role, type UnitStatus } from "@/lib/operations";
 import { cn, formatCedis as cedis } from "@/lib/utils";
+import { NoRoomsYet } from "@/features/rooms/NoRoomsYet";
+import { overviewLine } from "./day-words";
 
 /** Same mapping as the Room Board on Today, so both screens count rooms the same way. */
 const openingFor: Record<UnitStatus, OpeningState> = {
@@ -150,9 +152,8 @@ export function OverviewView({
   const allowed = actions.filter((a) => canVisitAny(roles, a.to));
 
   const dateWords = format(new Date(), "EEEE d MMMM");
-  const line = day
-    ? `It's ${dateWords}: ${plural(day.arriving.length, "guest arrives", "guests arrive")} and ${plural(day.leaving.length, "leaves", "leave")} today.`
-    : `It's ${dateWords}.`;
+  const line = overviewLine(dateWords, day ? { arriving: day.arriving.length, leaving: day.leaving.length } : undefined);
+  const canAddRooms = canVisitAny(roles, "/units/quick-add");
 
   const cardError = (s: Source<unknown>, msg: string) => (
     <div className="flex items-center">
@@ -167,7 +168,8 @@ export function OverviewView({
       <div className="grid gap-5 pb-10">
         <WelcomeBanner name={name} line={line} />
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {/* Phones: compact tiles two to a row */}
+        <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
           {units.error ? (
             cardError(units, "Couldn't load the rooms.")
           ) : !rooms ? (
@@ -240,6 +242,7 @@ export function OverviewView({
         <div className="grid items-start gap-5 xl:grid-cols-[1.4fr_1fr]">
           <Panel
             title="Recent bookings"
+            bodyClassName="max-md:p-0 max-md:overflow-hidden"
             action={
               <Link
                 to="/reservations"
@@ -260,8 +263,8 @@ export function OverviewView({
             ) : day.recent.length === 0 ? (
               <EmptyState icon={CalendarPlus} title="No bookings yet" />
             ) : (
-              <div className="content-reveal -mx-4 overflow-hidden border-y border-border sm:mx-0 sm:rounded-xl sm:border sm:border-border">
-                <div className="hidden grid-cols-[1.4fr_1fr_0.8fr_112px] gap-3 bg-hover/50 px-4 py-2.5 text-[13px] font-semibold text-muted-foreground sm:grid">
+              <div className="content-reveal overflow-hidden md:rounded-xl md:border md:border-border">
+                <div className="hidden grid-cols-[1.4fr_1fr_0.8fr_112px] gap-3 bg-hover/50 px-4 py-2.5 text-[13px] font-semibold text-muted-foreground md:grid">
                   <span>Guest</span>
                   <span>Room</span>
                   <span>Arrives</span>
@@ -269,21 +272,21 @@ export function OverviewView({
                 </div>
                 <ul>
                   {day.recent.map((r) => (
-                    <li key={r.id} className="border-t border-border first:border-t-0 sm:first:border-t">
+                    <li key={r.id} className="border-t border-border first:border-t-0 md:first:border-t">
                       <Link
                         to="/reservations/$id"
                         params={{ id: r.id }}
-                        className="grid min-h-14 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-0.5 px-4 py-3 text-[15px] transition-colors duration-150 hover:bg-hover/60 active:bg-hover sm:grid-cols-[1.4fr_1fr_0.8fr_112px] sm:gap-3"
+                        className="grid min-h-14 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-0.5 px-4 py-3 text-[15px] transition-colors duration-150 hover:bg-hover/60 active:bg-hover md:grid-cols-[1.4fr_1fr_0.8fr_112px] md:gap-3"
                       >
                         <b className="truncate font-semibold">{r.guest}</b>
-                        <span className="row-span-2 justify-self-end self-center sm:order-4 sm:row-span-1">
+                        <span className="row-span-2 justify-self-end self-center md:order-4 md:row-span-1">
                           <BookingPill status={r.status} />
                         </span>
-                        <span className="text-[13px] text-muted-foreground sm:order-2 sm:truncate sm:text-[15px] sm:text-foreground">
+                        <span className="text-[13px] text-muted-foreground md:order-2 md:truncate md:text-[15px] md:text-foreground">
                           {r.unitName}
-                          <span className="num sm:hidden"> · arrives {format(parseISO(r.checkIn), "d MMM")}</span>
+                          <span className="num md:hidden"> · arrives {format(parseISO(r.checkIn), "d MMM")}</span>
                         </span>
-                        <span className="num hidden sm:order-3 sm:block">{format(parseISO(r.checkIn), "d MMM")}</span>
+                        <span className="num hidden md:order-3 md:block">{format(parseISO(r.checkIn), "d MMM")}</span>
                       </Link>
                     </li>
                   ))}
@@ -305,7 +308,7 @@ export function OverviewView({
                 </div>
               </div>
             ) : rooms.total === 0 ? (
-              <EmptyState icon={BedDouble} title="No rooms are set up yet" />
+              <NoRoomsYet title="Add your rooms to see their status" canAdd={canAddRooms} />
             ) : (
               <div className="content-reveal">
                 <RoomStatusRing counts={rooms.counts} />

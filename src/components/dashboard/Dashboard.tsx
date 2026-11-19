@@ -25,20 +25,19 @@ export function WelcomeBanner({ name, line, photo = WELCOME_PHOTO }: { name: str
   const [hello, setHello] = useState("Hello");
   useEffect(() => setHello(greeting()), []);
   return (
-    <section className="relative isolate overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border">
-      {/* Phones: a photo strip above the words. Wider screens: photo on the right half, words on the left, never overlapping. */}
-      <img src={photo} alt="" aria-hidden className="h-24 w-full object-cover object-[50%_60%] md:hidden" />
+    <section className="relative isolate overflow-hidden md:rounded-2xl md:bg-card md:shadow-sm md:ring-1 md:ring-border">
+      {/* Phones: no photo, no card; the greeting is the page's large title. Wider screens: photo on the right half, words on the left. */}
       <img
         src={photo}
         alt=""
         aria-hidden
         className="absolute inset-y-0 right-0 -z-10 hidden h-full w-[46%] object-cover object-[50%_60%] md:block [mask-image:linear-gradient(to_right,transparent,black_30%)]"
       />
-      <div className="px-5 py-5 sm:px-7 md:max-w-[58%] md:py-8">
+      <div className="px-1 pt-1 md:max-w-[58%] md:px-7 md:py-8">
         <h1 className="font-display text-[26px] leading-tight font-bold tracking-[-0.02em] sm:text-[30px]">
           {hello}, {name}
         </h1>
-        <p className="mt-1 text-[15px] text-muted-foreground sm:text-[16px]">{line}</p>
+        <p className="mt-1 text-[16px] text-muted-foreground">{line}</p>
       </div>
     </section>
   );
@@ -75,19 +74,20 @@ export function StatCard({
 }) {
   const shown = typeof value === "string" || typeof value === "number" ? <SubtleNumber value={String(value)} /> : value;
   return (
-    <div className="flex h-full flex-col gap-3 rounded-2xl bg-card p-4 shadow-sm ring-1 ring-border sm:p-5">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[14px] font-medium text-muted-foreground">{label}</p>
-        <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", TILE[tone])}>
-          <Icon className="size-[18px]" strokeWidth={2} aria-hidden />
+    <div className="flex h-full flex-col gap-2.5 rounded-2xl bg-card p-3.5 md:gap-3 md:p-5 md:shadow-sm md:ring-1 md:ring-border">
+      {/* Phones: a compact tile, two to a row, flat on the grey ground. md and up: the full card. */}
+      <div className="flex items-start justify-between gap-2 md:items-center md:gap-3">
+        <p className="text-[13px] leading-snug font-medium text-muted-foreground md:text-[14px]">{label}</p>
+        <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg md:size-9", TILE[tone])}>
+          <Icon className="size-4 md:size-[18px]" strokeWidth={2} aria-hidden />
         </span>
       </div>
-      <div className="min-w-0">
-        <p className="font-display num text-[28px] leading-none font-bold tracking-[-0.02em]">{shown}</p>
+      <div className="min-w-0 max-md:mt-auto">
+        <p className="font-display num text-[22px] leading-none font-bold tracking-[-0.02em] md:text-[28px]">{shown}</p>
         {note && (
           <p
             className={cn(
-              "mt-2 text-[13px] font-semibold",
+              "mt-1.5 text-[12px] leading-snug font-semibold md:mt-2 md:text-[13px]",
               noteTone === "bad" ? "text-danger" : noteTone === "good" ? "text-[var(--verd)]" : "text-muted-foreground",
             )}
           >
@@ -176,6 +176,8 @@ export function QuickAction({ icon: Icon, label, tone, to }: { icon: LucideIcon;
 /** Shared by QuickAction and Overview's QuickTile so both read the same. */
 export const quickTileClass = cn(
   "flex min-h-[104px] flex-col items-center justify-center gap-2.5 rounded-xl bg-card p-3 text-center text-[15px] leading-tight font-semibold text-foreground ring-1 ring-border",
+  // Phones: flat grey tiles inside the white group, no outline
+  "max-md:min-h-[92px] max-md:bg-hover/70 max-md:ring-0",
   "transition-[transform,box-shadow,background-color] duration-150 ease-out hover:bg-hover/40 hover:shadow-md active:scale-[0.97]",
 );
 export { TILE as QUICK_TILE_TONE };
@@ -184,14 +186,29 @@ export { TILE as QUICK_TILE_TONE };
  * A white rounded panel with a title row, as used across the dashboard. `icon` is accepted for
  * older call sites but no longer drawn: a heading reads better without a decorative glyph.
  */
-export function Panel({ title, action, children, className }: { title: string; icon?: LucideIcon; action?: ReactNode; children: ReactNode; className?: string }) {
+export function Panel({
+  title,
+  action,
+  children,
+  className,
+  bodyClassName,
+}: {
+  title: string;
+  icon?: LucideIcon;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  /** Layout for the content (a grid with gaps, say); `className` styles the outer panel. */
+  bodyClassName?: string;
+}) {
   return (
-    <section className={cn("rounded-2xl bg-card p-4 shadow-sm ring-1 ring-border sm:p-6", className)}>
-      <div className="mb-4 flex min-h-8 items-center gap-3">
-        <h2 className="font-display text-[17px] font-bold tracking-[-0.01em]">{title}</h2>
+    <section className={cn("md:rounded-2xl md:bg-card md:p-6 md:shadow-sm md:ring-1 md:ring-border", className)}>
+      {/* Phones: iOS inset grouping. The title sits on the grey ground, the content in one flat white group. */}
+      <div className="mb-2 flex min-h-10 items-center gap-3 px-1 md:mb-4 md:min-h-8 md:px-0">
+        <h2 className="font-display text-[18px] font-bold tracking-[-0.01em] md:text-[17px]">{title}</h2>
         {action && <div className="ml-auto">{action}</div>}
       </div>
-      {children}
+      <div className={cn("rounded-2xl bg-card p-4 md:rounded-none md:bg-transparent md:p-0", bodyClassName)}>{children}</div>
     </section>
   );
 }

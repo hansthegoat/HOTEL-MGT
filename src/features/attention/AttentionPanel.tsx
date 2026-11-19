@@ -56,6 +56,8 @@ export function AttentionPanelView({
   return (
     <Panel
       title="Needs your attention"
+      // Phones: the coloured attention rows sit straight on the grey ground, not boxed inside a white group
+      bodyClassName="max-md:bg-transparent max-md:p-0"
       action={
         <span className="flex items-center gap-3">
           {fresh.length > 0 && <CountBadge n={fresh.length} />}

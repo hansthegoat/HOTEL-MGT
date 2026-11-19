@@ -11,7 +11,9 @@ import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { useOperations } from "@/features/operations/use-operations";
 import { getReservations } from "@/lib/api/reservations";
-import type { OperationalUnit } from "@/lib/operations";
+import { canVisitAny, type OperationalUnit } from "@/lib/operations";
+import { emptyListWords } from "@/features/overview/day-words";
+import { NoRoomsYet } from "@/features/rooms/NoRoomsYet";
 import { cn, formatCurrency } from "@/lib/utils";
 import { getStaff } from "@/lib/auth";
 import { FRONT_OFFICE } from "@/features/bookings/status";
@@ -25,10 +27,12 @@ export function FrontDeskPage() {
   const ops = useOperations();
   const nav = useNavigate();
   const walkin = (useSearch({ strict: false }) as { walkin?: string }).walkin === "1";
-  const canWalkIn = getStaff().roles.some((x) => (FRONT_OFFICE as readonly string[]).includes(x));
+  const { roles } = getStaff();
+  const canWalkIn = roles.some((x) => (FRONT_OFFICE as readonly string[]).includes(x));
   return (
     <TodayView
       canWalkIn={canWalkIn}
+      canAddRooms={canVisitAny(roles, "/units/quick-add")}
       walkInOpen={walkin ? true : undefined}
       onWalkInOpenChange={(o) => {
         // Closing a dialog that was opened by the link clears ?walkin=1 so a refresh does not reopen it
@@ -58,10 +62,12 @@ export function TodayView({
   error,
   onRetry,
   canWalkIn = false,
+  canAddRooms = false,
   walkInOpen,
   onWalkInOpenChange,
 }: {
   canWalkIn?: boolean;
+  canAddRooms?: boolean;
   walkInOpen?: boolean | undefined;
   onWalkInOpenChange?: (open: boolean) => void;
   reservations: Reservation[] | undefined;
@@ -73,7 +79,7 @@ export function TodayView({
 }) {
   const now = new Date();
 
-  const { arriving, leaving, inHouse } = useMemo(() => {
+  const { arriving, leaving, inHouse, arrivedToday, leftToday } = useMemo(() => {
     const rs = reservations ?? [];
     const today = startOfDay(new Date());
     const late = (r: Reservation) => isBefore(parseISO(r.checkOut), today);
@@ -91,6 +97,9 @@ export function TodayView({
             timeOf(a.departureTime).localeCompare(timeOf(b.departureTime)),
         ),
       inHouse: rs.filter((r) => r.status === "Checked In"),
+      // Already dealt with today: only then does an empty list mean "nobody else"
+      arrivedToday: rs.filter((r) => r.status === "Checked In" && isToday(parseISO(r.checkIn))).length,
+      leftToday: rs.filter((r) => r.status === "Checked Out" && isToday(parseISO(r.checkOut))).length,
     };
   }, [reservations]);
 
@@ -121,9 +130,10 @@ export function TodayView({
           <h1 className="font-display text-[26px] leading-tight font-bold tracking-[-0.02em] sm:text-[30px]">Today</h1>
           <p className="mt-1 text-[15px] text-muted-foreground">{format(now, "EEEE d MMMM yyyy")}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        {canWalkIn && <WalkInButton open={walkInOpen} onOpenChange={onWalkInOpenChange} />}
-        <ul aria-label="Today in numbers" className="flex flex-wrap gap-2">
+        {/* Phones: the three counts in one row of tiles, then a full-width Walk-in under the thumb */}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 max-md:grid max-md:w-full">
+        {canWalkIn && <WalkInButton className="max-md:order-2 max-md:w-full" open={walkInOpen} onOpenChange={onWalkInOpenChange} />}
+        <ul aria-label="Today in numbers" className="flex flex-wrap gap-2 max-md:grid max-md:grid-cols-3">
           <CountChip icon={LogIn} tone="bg-[#e3f4ec] text-[var(--verd)]" value={reservations ? arriving.length : undefined} label="arriving" />
           <CountChip icon={LogOut} tone="bg-[#fbf0dc] text-[var(--ochre-ink)]" value={reservations ? leaving.length : undefined} label="leaving" />
           <CountChip icon={Users} tone="bg-[#e7ecfc] text-[var(--guest)]" value={reservations ? inHouse.length : undefined} label="staying" />
@@ -143,7 +153,7 @@ export function TodayView({
           <GuestList
             title="Arriving"
             label="Arriving today"
-            empty="Nobody else is arriving today."
+            empty={emptyListWords("arriving", arrivedToday)}
             rows={arriving}
             loading={reservationsLoading}
             failed={listsFailed}
@@ -167,7 +177,7 @@ export function TodayView({
           <GuestList
             title="Leaving"
             label="Leaving today"
-            empty="Nobody else is leaving today."
+            empty={emptyListWords("leaving", leftToday)}
             rows={leaving}
             loading={reservationsLoading}
             failed={listsFailed}
@@ -185,7 +195,7 @@ export function TodayView({
           </Link>
         </div>
 
-        <Panel title="Rooms" className="xl:col-start-2 xl:row-start-1">
+        <Panel title="Rooms" className="xl:col-start-2 xl:row-start-1" bodyClassName="max-md:bg-transparent max-md:p-0">
           <section aria-label="Rooms">
             {loading ? (
               <div aria-hidden className="grid grid-cols-[repeat(auto-fill,minmax(min(210px,100%),1fr))] gap-3">
@@ -195,13 +205,17 @@ export function TodayView({
               </div>
             ) : error && !units ? (
               <p className="py-8 text-center text-[14px] text-muted-foreground">Rooms could not be loaded. Use Retry above.</p>
+            ) : !units?.length ? (
+              <NoRoomsYet title="Add your rooms to see them here" canAdd={canAddRooms} />
             ) : (
-              <RoomBoard units={units ?? []} reservations={reservations ?? []} />
+              <RoomBoard units={units} reservations={reservations ?? []} />
             )}
           </section>
-          <div className="mt-5 border-t border-border pt-4">
-            <OpeningKey />
-          </div>
+          {!!units?.length && (
+            <div className="mt-5 border-t border-border pt-4">
+              <OpeningKey />
+            </div>
+          )}
         </Panel>
       </div>
     </PageTransition>
@@ -210,11 +224,11 @@ export function TodayView({
 
 function CountChip({ icon: Icon, tone, value, label }: { icon: LucideIcon; tone: string; value: number | undefined; label: string }) {
   return (
-    <li className="flex h-12 items-center gap-2.5 rounded-xl bg-card pr-4 pl-1.5 shadow-xs ring-1 ring-border">
-      <span className={cn("grid size-9 place-items-center rounded-lg", tone)}>
-        <Icon className="size-[18px]" strokeWidth={2} aria-hidden />
+    <li className="flex h-12 items-center gap-2.5 rounded-xl bg-card pr-4 pl-1.5 shadow-xs ring-1 ring-border max-md:h-auto max-md:flex-col max-md:items-start max-md:gap-2 max-md:rounded-2xl max-md:p-3 max-md:shadow-none max-md:ring-0">
+      <span className={cn("grid size-9 place-items-center rounded-lg max-md:size-8", tone)}>
+        <Icon className="size-[18px] max-md:size-4" strokeWidth={2} aria-hidden />
       </span>
-      <span className="flex items-baseline gap-1.5">
+      <span className="flex items-baseline gap-1.5 max-md:flex-col max-md:gap-1">
         <b className="font-display num text-[22px] leading-none font-bold">{value ?? "–"}</b>
         <span className="text-[14px] text-muted-foreground">{label}</span>
       </span>
@@ -267,7 +281,7 @@ function GuestList({
             {empty}
           </p>
         ) : (
-          <ul className="-mx-1 space-y-1">
+          <ul className="-mx-1 space-y-1 [--row-inset:0.5rem] max-md:mx-0 max-md:space-y-0 max-md:inset-rows">
             <AnimatePresence initial={false} mode="popLayout">
               {rows.map((r) => {
                 const changed = held.isChanged(r.id);
@@ -279,7 +293,7 @@ function GuestList({
                     layout={reduce ? false : "position"}
                     exit={{ opacity: reduce ? 1 : 0 }}
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] /* --ease-smooth-out */ }}
-                    className={cn("change-fade flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-2 py-2.5", changed && "changed")}
+                    className={cn("change-fade flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-2 py-2.5 max-md:rounded-lg max-md:py-3", changed && "changed")}
                   >
                     <div className="min-w-0 flex-1 basis-40">
                       <Link

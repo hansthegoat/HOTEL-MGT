@@ -120,7 +120,7 @@ export function AuditView({
           <p className="mt-1 text-[16px] text-muted-foreground">Who did what, and when. This is a record only: nothing here can be changed.</p>
         </div>
 
-        <Panel title="Filter" className="grid gap-4">
+        <Panel title="Filter" bodyClassName="grid gap-4 md:mt-4">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Kind of change">
             {KINDS.map((k) => (
               <button key={k.id} type="button" aria-pressed={filters.kind === k.id} onClick={() => onFilters({ ...filters, kind: k.id })} className={chip(filters.kind === k.id)}>
