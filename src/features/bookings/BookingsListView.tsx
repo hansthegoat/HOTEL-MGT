@@ -3,7 +3,6 @@ import { Link } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
 import { CalendarPlus, Check, DoorOpen, ChevronRight, Search, SearchX } from "lucide-react";
 import { PageTransition } from "@/components/motion/PageTransition";
-import { TextSwap } from "@/components/motion/TextSwap";
 import { Panel } from "@/components/dashboard/Dashboard";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
@@ -161,7 +160,7 @@ export function BookingsListView({
     );
   else
     body = (
-      <div key={`${filter}-${q}`} className="content-reveal overflow-hidden rounded-xl ring-1 ring-border">
+      <div key={filter} className="content-reveal overflow-hidden rounded-xl ring-1 ring-border">
         <div className={cn("hidden gap-3 bg-hover px-5 py-2.5 text-[13px] font-semibold text-muted-foreground lg:grid", COLS)}>
           <span>Guest</span>
           <span>Room</span>
@@ -237,7 +236,7 @@ export function BookingsListView({
             <h1 className="font-display text-[30px] leading-tight font-bold sm:text-[36px]">Bookings</h1>
             <p className="mt-1 text-[16px] text-muted-foreground">
               {rows ? (
-                <TextSwap>{`${rows.length} ${rows.length === 1 ? "booking" : "bookings"} in all`}</TextSwap>
+                {`${rows.length} ${rows.length === 1 ? "booking" : "bookings"} in all`}
               ) : (
                 "Everyone who is booked, staying or has stayed."
               )}
