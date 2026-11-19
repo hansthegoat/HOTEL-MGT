@@ -16,12 +16,13 @@ const DialogClose = DialogPrimitive.Close;
 
 const DialogOverlay = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Overlay>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay> & { instant?: boolean }
+>(({ className, instant, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-[var(--scrim)] data-[state=open]:fade-in-0 motion-scrim",
+      "fixed inset-0 z-50 bg-[var(--scrim)]",
+      !instant && "data-[state=open]:fade-in-0 motion-scrim",
       className,
     )}
     {...props}
@@ -31,14 +32,18 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+    /** Opens and closes with no motion: for surfaces a keyboard shortcut opens all day (Ctrl K). */
+    instant?: boolean;
+  }
+>(({ className, children, instant, ...props }, ref) => (
   <DialogPortal>
-    <DialogOverlay />
+    <DialogOverlay instant={instant} />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-card p-6 shadow-lg rounded-2xl motion-modal",
+        "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-card p-6 shadow-lg rounded-2xl",
+        !instant && "motion-modal",
         className,
       )}
       {...props}
