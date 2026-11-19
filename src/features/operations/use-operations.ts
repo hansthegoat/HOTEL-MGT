@@ -69,7 +69,8 @@ async function fetchOperations(): Promise<Operations> {
   if (tasksError) throw tasksError;
 
   // 3. Map DB to UI format. New columns (phase2_housekeeping.sql) may be absent until it is applied.
-  const units: OperationalUnit[] = (unitsData || []).map(u => ({
+  // Retired rooms (active = false) are off the board, the counts and housekeeping
+  const units: OperationalUnit[] = (unitsData || []).filter(u => (u as { active?: boolean | null }).active !== false).map(u => ({
     id: u.id,
     name: u.name,
     type: u.type,

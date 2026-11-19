@@ -335,8 +335,8 @@ export async function getAttentionInputs(): Promise<AttentionInputs> {
       }));
     }),
     guarded("rooms", skipped, [] as UnitRow[], async () => {
-      const rows = must(await supabase.from("units").select("id, name, status, rate, blocked_at, block_reason"));
-      return rows.map((r) => ({
+      const rows = must(await supabase.from("units").select("id, name, status, rate, blocked_at, block_reason, active"));
+      return rows.filter((r) => r["active"] !== false).map((r) => ({
         id: String(r["id"]),
         name: String(r["name"]),
         status: String(r["status"]),
