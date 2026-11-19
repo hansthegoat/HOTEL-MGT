@@ -278,7 +278,7 @@ function GuestList({
                     key={r.id}
                     layout={reduce ? false : "position"}
                     exit={{ opacity: reduce ? 1 : 0 }}
-                    transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] /* --ease-smooth-out */ }}
                     className={cn("change-fade flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-2 py-2.5", changed && "changed")}
                   >
                     <div className="min-w-0 flex-1 basis-40">

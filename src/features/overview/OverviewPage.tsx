@@ -56,7 +56,7 @@ function BookingPill({ status }: { status: string }) {
 }
 
 /** Staggered soft reveal, once, when real numbers replace the skeleton. */
-const reveal = (i: number): CSSProperties => ({ animationDelay: `${i * 50}ms` });
+const reveal = (i: number): CSSProperties => ({ animationDelay: `calc(var(--duration-stagger) * ${i})` });
 
 function CardSkeleton() {
   return (

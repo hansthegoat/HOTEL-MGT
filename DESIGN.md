@@ -145,6 +145,8 @@ The tokens are the transitions.dev scale, installed once in `src/styles.css` und
 | Page enter (`page-enter`) | 6px rise, 220ms |
 | Skeleton to content (`content-reveal`) | 400ms cross-blur, once |
 | Tabs and segmented controls (`t-tabs-pill`) | the pill slides in 250ms |
+| Cleaning checklist (`t-acc`) | grid-rows accordion, 0fr to 1fr and back in 250ms; never a height or width tween |
+| Progress bars | `scaleX` from the left, 250ms; never width |
 | Press | scale .97, 100–160ms, in CSS |
 | Wrong input (`useShake`) | 360ms decaying 8/6/4/2px shake |
 | Confirmed payment or clean (`SuccessCheck`) | 500ms fade, turn and rise; the tick draws after 80ms |
@@ -153,7 +155,7 @@ The tokens are the transitions.dev scale, installed once in `src/styles.css` und
 | Toasts (Sonner) | Sonner's rise plus a 2px cross-blur on arrival |
 | Just changed (`changed`, `change-fade`) | gold ground fades in over 300ms, held until Seen |
 
-**What never animates:** the sidebar pill between pages, the command palette (Ctrl K), anything a keyboard shortcut opens all day, and every amount in a read-back or confirm dialog. **Reduced motion:** one global rule collapses every duration; only the end state shows.
+**What never animates:** the sidebar pill between pages, the command palette (Ctrl K, via `DialogContent instant`: no modal or scrim motion), anything a keyboard shortcut opens all day, and every amount in a read-back or confirm dialog, and lists and counts while someone types a search (the list reveals once per filter). **Reduced motion:** one global rule collapses every duration and delay; only the end state shows. `TextSwap` swaps at once.
 
 ## Do and don't
 

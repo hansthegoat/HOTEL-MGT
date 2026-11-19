@@ -21,7 +21,7 @@ export function RouteProgress() {
           key={key}
           className="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-accent"
           initial={{ scaleX: 0, opacity: 1 }}
-          animate={{ scaleX: 1, transition: { duration: 0.3, ease: [0.16, 1, 0.3, 1] } }}
+          animate={{ scaleX: 1, transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] /* --ease-smooth-out */ } }}
           exit={{ opacity: 0, transition: { duration: 0.15 } }}
         />
       )}

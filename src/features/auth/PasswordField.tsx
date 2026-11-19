@@ -5,7 +5,7 @@ import { authInputCls } from "./AuthFrame";
 import { passwordRules } from "./password-rules";
 
 // Icon swap: scale + fade + 4px blur over 150ms so the two icons read as one that changed
-const SWAP = "absolute inset-0 size-5 transition-[opacity,transform,filter] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]";
+const SWAP = "absolute inset-0 size-5 transition-[opacity,transform,filter] duration-[var(--duration-fast)] ease-out";
 const IN = "scale-100 opacity-100 blur-0";
 const OUT = "scale-[0.25] opacity-0 blur-[4px]";
 
