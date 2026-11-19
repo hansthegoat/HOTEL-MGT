@@ -39,7 +39,7 @@ export const navItems: NavItem[] = [
   { title: "Rooms", to: "/units", icon: BedDouble, built: true },
   { title: "Payments", to: "/finance/payments", icon: Wallet, built: true },
   { title: "Refunds", to: "/finance/refunds", icon: Undo2, built: true },
-  { title: "Money", to: "/finance", icon: Landmark, built: true },
+  { title: "Money overview", to: "/finance", icon: Landmark, built: true },
   { title: "Guests", to: "/guests", icon: Users },
   { title: "Staff", to: "/staff", icon: UserCog, built: true },
   { title: "Night audit", to: "/night-audit", icon: Moon },
