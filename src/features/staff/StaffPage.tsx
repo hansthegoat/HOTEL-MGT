@@ -26,8 +26,9 @@ import {
   type TeamMember,
 } from "@/lib/api/staff";
 import { RoleChooser } from "./RoleChooser";
+import { roleChangeReadback, whyCannotChangeRoles, whyCannotRemove } from "./staff-logic";
 
-const STATUS: Record<TeamMember["status"], { word: string; icon: typeof CheckCircle2; tone: string }> = {
+export const STATUS: Record<TeamMember["status"], { word: string; icon: typeof CheckCircle2; tone: string }> = {
   active: { word: "Active", icon: CheckCircle2, tone: "bg-[#e3f4ec] text-[var(--verd)]" },
   invited: { word: "Invited", icon: Mail, tone: "bg-[#fbf0dc] text-[var(--ochre-ink)]" },
   removed: { word: "Removed", icon: UserX, tone: "bg-hover text-muted-foreground" },
@@ -35,7 +36,7 @@ const STATUS: Record<TeamMember["status"], { word: string; icon: typeof CheckCir
 const TWO_STEP_DB_ROLES = ["owner", "manager", "finance"];
 const COLS = "lg:grid-cols-[1.7fr_1.3fr_0.8fr_1.1fr_0.9fr_120px]";
 
-function Tag({ tone, icon: Icon, children }: { tone: string; icon?: typeof CheckCircle2; children: ReactNode }) {
+export function Tag({ tone, icon: Icon, children }: { tone: string; icon?: typeof CheckCircle2; children: ReactNode }) {
   return (
     <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-bold whitespace-nowrap", tone)}>
       {Icon && <Icon className="size-3.5" strokeWidth={2.2} aria-hidden />}
@@ -53,7 +54,7 @@ export function PersonAvatar({ name, className }: { name: string; className?: st
   );
 }
 
-function TwoStep({ m }: { m: TeamMember }) {
+export function TwoStep({ m }: { m: TeamMember }) {
   const needs = m.roles.some((r) => TWO_STEP_DB_ROLES.includes(r));
   if (m.twoStep)
     return (
@@ -76,7 +77,7 @@ function TwoStep({ m }: { m: TeamMember }) {
 
 export type StaffAction = "roles" | "resend" | "reset" | "remove" | "restore";
 
-function RowMenu({ m, isSelf, onAction }: { m: TeamMember; isSelf: boolean; onAction: (a: StaffAction) => void }) {
+export function RowMenu({ m, isSelf, onAction }: { m: TeamMember; isSelf: boolean; onAction: (a: StaffAction) => void }) {
   const canReset = m.twoStep && !isSelf && m.status !== "removed";
   return (
     <DropdownMenu>
@@ -205,10 +206,14 @@ export function StaffListView({
                       <div className="flex min-w-0 items-center gap-3.5">
                         <PersonAvatar name={m.name} className={m.status === "removed" ? "opacity-50" : ""} />
                         <span className="min-w-0">
-                          <b className="block truncate text-[17px] font-semibold lg:text-[15px]">
+                          <Link
+                            to="/staff/$id"
+                            params={{ id: m.id }}
+                            className="block truncate text-[17px] font-semibold underline-offset-2 hover:underline lg:text-[15px]"
+                          >
                             {m.name}
                             {self && <span className="ml-1.5 text-[13px] font-normal text-muted-foreground">(you)</span>}
-                          </b>
+                          </Link>
                           <span className="block truncate text-[14px] text-muted-foreground">{m.email}</span>
                         </span>
                       </div>
@@ -251,7 +256,8 @@ export function StaffPage() {
     mutationFn: (m: TeamMember) => resendInvite(m.id),
     onSuccess: (_d, m) => {
       toast.success(`Invitation sent again to ${m.email}`);
-      qc.invalidateQueries({ queryKey: ["staff-team"] });
+      void qc.invalidateQueries({ queryKey: ["staff-team"] });
+      void qc.invalidateQueries({ queryKey: ["staff-history", m.id] });
     },
     onError: (e) => toast.error("That didn't work", { description: friendlyError(e) }),
   });
@@ -267,7 +273,15 @@ export function StaffPage() {
         canManage={me.roles.includes("Owner")}
         onAction={(m, a) => (a === "resend" ? resend.mutate(m) : setOpen({ member: m, action: a }))}
       />
-      {open && <MemberDialog key={open.member.id + open.action} {...open} isSelf={open.member.id === me.id} onClose={() => setOpen(null)} />}
+      {open && (
+        <MemberDialog
+          key={open.member.id + open.action}
+          {...open}
+          meId={me.id}
+          team={q.data ?? []}
+          onClose={() => setOpen(null)}
+        />
+      )}
     </>
   );
 }
@@ -294,21 +308,28 @@ const COPY = {
 export function MemberDialog({
   member,
   action,
-  isSelf,
+  meId,
+  team,
   onClose,
 }: {
   member: TeamMember;
   action: Exclude<StaffAction, "resend">;
-  isSelf: boolean;
+  meId: string;
+  team: readonly TeamMember[];
   onClose: () => void;
 }) {
   const qc = useQueryClient();
+  const isSelf = member.id === meId;
   const [roles, setRoles] = useState<StaffRoleValue[]>(member.roles);
-  const rolesChanged = [...roles].sort().join() !== [...member.roles].sort().join();
+  const [checking, setChecking] = useState(false);
+  const readback = roleChangeReadback(member.name, member.roles, roles);
+  const rolesWhy = readback ? whyCannotChangeRoles(member, roles, meId, team) : null;
+  const removeWhy = action === "remove" ? whyCannotRemove(member, meId, team) : null;
 
   const done = (message: string) => {
     toast.success(message);
-    qc.invalidateQueries({ queryKey: ["staff-team"] });
+    void qc.invalidateQueries({ queryKey: ["staff-team"] });
+    void qc.invalidateQueries({ queryKey: ["staff-history", member.id] });
     onClose();
   };
   const onError = (e: unknown) => toast.error("That didn't work", { description: friendlyError(e) });
@@ -339,17 +360,34 @@ export function MemberDialog({
             <DialogTitle className="font-display text-[22px] font-bold">What does {member.name} do?</DialogTitle>
             <DialogDescription>{member.email}</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-5 px-6 pt-5 pb-6">
-            <RoleChooser value={roles} onChange={setRoles} allowOwner disabled={busy} />
-            <div className="grid grid-cols-[1fr_1.6fr] gap-2.5">
-              <Button type="button" size="lg" variant="outline" disabled={busy} onClick={onClose}>
-                Cancel
-              </Button>
-              <Button type="button" size="lg" disabled={!rolesChanged || roles.length === 0 || busy} onClick={() => saveRoles.mutate()}>
-                <TextSwap>{saveRoles.isPending ? "Saving…" : "Save roles"}</TextSwap>
-              </Button>
+          {checking && readback ? (
+            <div className="grid gap-4 px-6 pt-5 pb-6">
+              <p className="rounded-xl bg-[#fbf0dc] px-4 py-3 text-[17px] leading-snug font-bold text-[var(--ochre-ink)]" aria-live="polite">
+                {readback}
+              </p>
+              <div className="grid grid-cols-[1fr_1.6fr] gap-2.5">
+                <Button type="button" size="lg" variant="outline" disabled={busy} onClick={() => setChecking(false)}>
+                  Back
+                </Button>
+                <Button type="button" size="lg" disabled={busy} onClick={() => saveRoles.mutate()}>
+                  <TextSwap>{saveRoles.isPending ? "Saving…" : "Yes, save roles"}</TextSwap>
+                </Button>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="grid gap-5 px-6 pt-5 pb-6">
+              <RoleChooser value={roles} onChange={setRoles} allowOwner disabled={busy} />
+              {rolesWhy && <p className="text-[14px] font-semibold text-danger">{rolesWhy}</p>}
+              <div className="grid grid-cols-[1fr_1.6fr] gap-2.5">
+                <Button type="button" size="lg" variant="outline" disabled={busy} onClick={onClose}>
+                  Cancel
+                </Button>
+                <Button type="button" size="lg" disabled={!readback || Boolean(rolesWhy) || busy} onClick={() => setChecking(true)}>
+                  Check the change
+                </Button>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     );
@@ -376,6 +414,7 @@ export function MemberDialog({
           </div>
         </div>
         {isSelf && <p className="mx-6 mt-3 text-[14px] text-danger">This is your own account.</p>}
+        {removeWhy && !isSelf && <p className="mx-6 mt-3 text-[14px] font-semibold text-danger">{removeWhy}</p>}
         <div className="grid grid-cols-[1fr_1.6fr] gap-2.5 p-6">
           <Button type="button" size="lg" variant="outline" disabled={busy} onClick={onClose}>
             Cancel
@@ -384,7 +423,7 @@ export function MemberDialog({
             type="button"
             size="lg"
             variant={destructive ? "destructive" : "default"}
-            disabled={busy || isSelf}
+            disabled={busy || isSelf || Boolean(removeWhy)}
             onClick={() => (action === "reset" ? reset.mutate() : access.mutate(action === "restore"))}
           >
             <TextSwap>{busy ? "Working…" : c.action}</TextSwap>

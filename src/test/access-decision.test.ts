@@ -11,8 +11,8 @@ describe("access decision", () => {
     expect(accessDecision(["Reception"], "/night-audit")).toBe("denied");
   });
   it("shows the placeholder for pages that are planned but not built", () => {
-    expect(accessDecision(["Manager"], "/settings")).toBe("not-built");
-    expect(accessDecision(["Housekeeping"], "/settings")).toBe("not-built");
+    expect(accessDecision(["Manager"], "/finance/invoices")).toBe("not-built");
+    expect(accessDecision(["Housekeeping"], "/finance/invoices")).toBe("not-built");
   });
   it("allows a person who holds one allowed role among several", () => {
     expect(accessDecision(["Housekeeping", "Manager"], "/guests")).toBe("allow");

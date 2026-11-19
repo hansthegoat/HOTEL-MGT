@@ -108,7 +108,7 @@ describe("Operational rules", () => {
   });
   it("keeps not-yet-built screens out of reach for every role", () => {
     for (const role of ["Owner", "Manager", "Finance/Admin"] as const)
-      for (const p of ["/finance/invoices", "/settings", "/staff/abc"])
+      for (const p of ["/finance/invoices", "/finance/credit-notes"])
         expect(canVisit(role, p)).toBe(false);
     expect(canVisit("Finance/Admin", "/finance/payments")).toBe(true);
   });

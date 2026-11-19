@@ -21,7 +21,7 @@ export const KIND_TABLES: Record<Exclude<AuditKind, "other">, string[]> = {
   money: ["payments", "folios", "charges"],
   bookings: ["reservations", "reservation_events", "guests"],
   rooms: ["units", "housekeeping_tasks", "maintenance_issues"],
-  staff: ["staff"],
+  staff: ["staff", "staff_admin"],
 };
 
 export const KIND_WORD: Record<AuditKind, string> = {
@@ -124,6 +124,12 @@ export function describeAudit(r: Pick<AuditRow, "action" | "table" | "oldData" |
       }
       return `Changed ${possessive(name)} account`;
     }
+    case "staff_admin": {
+      const name = text(row?.["full_name"]) ?? "someone";
+      if (d?.["event"] === "invite_resent") return `Sent ${possessive(name)} invitation again`;
+      if (d?.["event"] === "two_step_reset") return `Reset ${possessive(name)} two-step sign-in`;
+      return `Changed ${possessive(name)} account`;
+    }
     case "maintenance_issues":
       if (action === "insert") return "Reported a fault";
       if (changed(o, d, "status")) return `Marked a fault as ${humanStatus(d?.["status"])}`;
@@ -138,7 +144,7 @@ export function describeAudit(r: Pick<AuditRow, "action" | "table" | "oldData" |
     case "screen_lock":
       return d?.["event"] === "unlock" ? "Unlocked the screen" : "Locked the screen";
     case "properties":
-      return "Changed the property settings";
+      return "Changed the inn's details";
     default:
       return `Changed ${t.replace(/_/g, " ")}`;
   }

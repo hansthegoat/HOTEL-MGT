@@ -1,6 +1,8 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "../supabase";
 import { SET_PASSWORD_PATH } from "../auth";
+import { mapAuditRow } from "./audit";
+import type { AuditRow } from "@/features/audit/describe";
 
 /** Database role values, in the order they are offered on screen. */
 export const STAFF_ROLES = [
@@ -69,4 +71,21 @@ export const resetTwoStep = (staffId: string) => call<{ ok: true; removed: numbe
 export async function setStaffRoles(staffId: string, roles: StaffRoleValue[]) {
   const { error } = await supabase.rpc("set_staff_roles", { p_staff_id: staffId, p_roles: roles });
   if (error) throw new Error(error.message);
+}
+
+/**
+ * What changed for one person, newest first: roles, access, invitation sent again, two-step reset. Read from the
+ * audit log, which only owner, manager and finance can read (others get an empty list from the database).
+ */
+export async function getStaffHistory(staffId: string, limit = 20): Promise<AuditRow[]> {
+  const { data, error } = await supabase
+    .from("audit_log")
+    .select("id, at, actor_id, actor_name, action, table_name, old_data, new_data")
+    .eq("row_id", staffId)
+    .in("table_name", ["staff", "staff_admin"])
+    .order("at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return ((data ?? []) as Record<string, unknown>[]).map(mapAuditRow);
 }

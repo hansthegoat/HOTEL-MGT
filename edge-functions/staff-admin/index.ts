@@ -39,6 +39,16 @@ async function isOwner(userClient: SupabaseClient) {
   return !error && data === true;
 }
 
+/**
+ * Writes an audit entry (as the caller) for actions that change no table row: invitation sent again, two-step
+ * reset. Best effort: until phase4_settings.sql is applied the function is missing, and the action itself has
+ * already happened, so a failure here is logged and never turned into an error for the person.
+ */
+async function auditStaffEvent(userClient: SupabaseClient, staffId: string, event: "invite_resent" | "two_step_reset") {
+  const { error } = await userClient.rpc("audit_staff_event", { p_staff_id: staffId, p_event: event });
+  if (error) console.error("staff-admin audit entry not written", event, error.message);
+}
+
 async function isOwnerOrManager(userClient: SupabaseClient) {
   const { data, error } = await userClient.rpc("has_staff_role", { roles: ["owner", "manager"] });
   return !error && data === true;
@@ -148,6 +158,7 @@ Deno.serve(async (req) => {
         redirectTo: String(body.redirectTo ?? "") || undefined,
       });
       if (error) return fail(400, error.message);
+      await auditStaffEvent(userClient, staffId, "invite_resent");
       return json(200, { ok: true });
     }
 
@@ -173,6 +184,7 @@ Deno.serve(async (req) => {
         const { error: deleteError } = await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId: staffId });
         if (deleteError) return fail(400, deleteError.message);
       }
+      await auditStaffEvent(userClient, staffId, "two_step_reset");
       return json(200, { ok: true, removed: factors.factors.length });
     }
 
