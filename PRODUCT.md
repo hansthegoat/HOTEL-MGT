@@ -44,7 +44,7 @@ A system built for a small Ghanaian short-stay inn run by a small team: simple e
 - Rules enforced on the server, not just hidden in the UI: no deletes, money changes only through server functions, read-back before money moves.
 - English only at launch.
 - Deposits (owner, 2026-11-18): advance bookings pay the first night as a deposit through a Paystack link; the booking is held for 24 hours waiting for it, then released. Walk-ins pay on arrival, no deposit. Cancelled 48 hours or more before arrival: deposit refunded; later, or a no-show: deposit kept. Refunds need a second person's approval.
-- Night audit runs by itself at 03:00 (database scheduler); a manager can still run it early. Staff are signed out after 15 minutes with no activity. A room blocked for repairs goes back on sale only when a manager or owner other than the person who fixed it approves.
+- Night audit runs by itself at 03:00 (database scheduler); a manager can still run it early. After 15 minutes with no activity the screen locks and the person's own 4–6 digit PIN opens it (checked on the server; 5 wrong tries sign them out); the full sign-in (password, plus the phone code for owner/manager/finance) is needed once a day per device: again after 16 hours or after 03:00, whichever comes first (owner, 2026-11-19). A room blocked for repairs goes back on sale only when a manager or owner other than the person who fixed it approves.
 - Undecided: legal business details for invoices (TIN, VAT registration), owner approval limits, channel managers (Booking.com/Airbnb later).
 
 ## Brand Commitments

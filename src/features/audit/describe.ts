@@ -24,6 +24,18 @@ export const KIND_TABLES: Record<Exclude<AuditKind, "other">, string[]> = {
   staff: ["staff", "staff_admin"],
 };
 
+/** Lock-screen PIN events (phase4_quick_lock.sql). */
+const SCREEN_LOCK_WORDS: Record<string, string> = {
+  lock: "Locked the screen",
+  unlock: "Opened the locked screen with their PIN",
+  pin_set: "Chose a lock-screen PIN",
+  pin_changed: "Changed their lock-screen PIN",
+  wrong_pin: "Typed a wrong PIN",
+  locked_out: "Typed a wrong PIN 5 times and was signed out",
+  pin_block_cleared: "Signed in again after too many wrong PINs",
+  unlock_refused_daily: "Was asked to sign in again (once a day)",
+};
+
 export const KIND_WORD: Record<AuditKind, string> = {
   money: "Money",
   bookings: "Bookings",
@@ -154,7 +166,7 @@ export function describeAudit(r: Pick<AuditRow, "action" | "table" | "oldData" |
     case "guest_id_view":
       return d?.["event"] === "printed_register" ? "Opened the guest register with full ID numbers" : "Looked at a guest's full ID number";
     case "screen_lock":
-      return d?.["event"] === "unlock" ? "Unlocked the screen" : "Locked the screen";
+      return SCREEN_LOCK_WORDS[String(d?.["event"])] ?? "Locked the screen";
     case "properties":
       return "Changed the inn's details";
     default:
