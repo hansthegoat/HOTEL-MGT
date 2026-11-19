@@ -95,7 +95,7 @@
   --primary-foreground: #ffffff;
   --primary-hover: var(--verd-hover);
   --muted-foreground: #5a6072;
-  --subtle: #7a8093;
+  --subtle: #6b7186;         /* placeholders: 4.9:1 on white */
   --border: #e5e8ef;
   --input: #d6dbe5;
   --hover: #eef0f5;
