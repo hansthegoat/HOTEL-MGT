@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   payoutHeadline,
+  payoutStatus,
   reconcile,
   type AppPayment,
   type PsSettlement,
@@ -67,7 +68,7 @@ describe("payout matching", () => {
     const r = reconcile(inputs(), NOW);
     expect(r.problems).toEqual([]);
     expect(r.payouts[0]!.items[0]!.state).toBe("ok");
-    expect(payoutHeadline(r.payouts[0]!)).toBe("Paid to your bank on Thu 19 Nov: GH₵ 245.12 — the 1 payment matches");
+    expect(payoutHeadline(r.payouts[0]!)).toBe("Paid to your bank on Thu 19 Nov: GH₵ 245.12, the 1 payment matches");
   });
 
   it("says all N payments match", () => {
@@ -253,5 +254,44 @@ describe("finance screens are real", () => {
   it("still hides invoices and credit notes", () => {
     expect(isNotYetBuilt("/finance/invoices")).toBe(true);
     expect(isNotYetBuilt("/finance/credit-notes")).toBe(true);
+  });
+});
+
+describe("payout status sentence", () => {
+  const two = {
+    settlements: [settlement({ totalProcessed: 50000, totalFees: 976, totalAmount: 49024, effectiveAmount: 49024, itemCount: 2, itemTotal: 2 })],
+    items: [tx(), tx({ paystackId: "t2", reference: "MCI-PS-BBB222" })],
+    payments: [pay(), pay({ id: "p2", reference: "MCI-PS-BBB222" })],
+  };
+  it("says all payments arrived, with the count", () => {
+    expect(payoutStatus(reconcile(inputs(two), NOW), true)).toEqual({ tone: "good", sentence: "All 2 payments arrived in your bank" });
+    expect(payoutStatus(reconcile(inputs(), NOW), true).sentence).toBe("The 1 payment arrived in your bank");
+  });
+  it("says how many payments have not been paid out yet", () => {
+    const late = (id: string) => pay({ id, reference: `MCI-PS-${id}`, confirmedAt: "2026-11-10T10:00:00Z" });
+    const s = payoutStatus(reconcile(inputs({ payments: [pay(), late("L1"), late("L2")] }), NOW), true);
+    expect(s.tone).toBe("bad");
+    expect(s.sentence).toBe("2 payments have not been paid out yet");
+    expect(s.next).toBeTruthy();
+  });
+  it("counts other mismatches, and both kinds together", () => {
+    expect(payoutStatus(reconcile(inputs({ payments: [pay({ amount: 200 })] }), NOW), true).sentence).toBe("1 thing does not match");
+    const late = pay({ id: "p9", reference: "MCI-PS-LATE", confirmedAt: "2026-11-10T10:00:00Z" });
+    expect(payoutStatus(reconcile(inputs({ payments: [pay({ amount: 200 }), late] }), NOW), true).sentence).toBe(
+      "1 payment has not been paid out yet, and 1 thing does not match",
+    );
+  });
+  it("says nothing to check, or not checked yet", () => {
+    const empty = reconcile(inputs({ settlements: [], items: [], transactions: [], payments: [] }), NOW);
+    expect(payoutStatus(empty, true)).toEqual({ tone: "none", sentence: "Nothing to check yet" });
+    expect(payoutStatus(empty, false).tone).toBe("none");
+    expect(payoutStatus(empty, false).sentence).toBe("Not checked with Paystack yet");
+  });
+  it("says money on its way, and a failed payout", () => {
+    expect(payoutStatus(reconcile(inputs({ settlements: [settlement({ status: "pending" })] }), NOW), true).sentence).toBe(
+      "1 payment is on the way to your bank, and it matches",
+    );
+    const failed = payoutStatus(reconcile(inputs({ settlements: [settlement({ status: "failed" })] }), NOW), true);
+    expect(failed).toMatchObject({ tone: "bad", sentence: "1 payout to your bank failed" });
   });
 });

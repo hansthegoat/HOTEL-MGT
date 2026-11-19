@@ -7,7 +7,7 @@ import { canVisitAny } from "@/lib/operations";
 const TILES = [
   { to: "/finance/payments", label: "Payments", icon: Wallet, tone: "green" },
   { to: "/finance/outstanding", label: "Still owed", icon: HandCoins, tone: "gold" },
-  { to: "/finance/reconciliation", label: "Paystack payouts", icon: Landmark, tone: "blue" },
+  { to: "/finance/reconciliation", label: "Did the money arrive?", icon: Landmark, tone: "blue" },
   { to: "/finance/exceptions", label: "Things that don't add up", icon: TriangleAlert, tone: "red" },
   { to: "/finance/refunds", label: "Refunds", icon: Undo2, tone: "purple" },
 ] as const;

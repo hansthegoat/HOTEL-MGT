@@ -1,11 +1,13 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { format, formatDistanceToNow, parseISO } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Building2, ChevronDown, ChevronRight, CircleCheck, Landmark, RefreshCw, TriangleAlert } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleCheck, Landmark, RefreshCw, TriangleAlert } from "lucide-react";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { Panel } from "@/components/dashboard/Dashboard";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { timeAgo } from "@/features/attention/time-words";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { Skeleton } from "@/components/shared/Skeleton";
@@ -18,9 +20,11 @@ import {
   UNSETTLED_DAYS,
   fromPesewas,
   payoutHeadline,
+  payoutStatus,
   reconcile,
   type MatchedItem,
   type PayoutCheck,
+  type PayoutStatus,
   type ReconProblem,
 } from "./match";
 
@@ -92,12 +96,17 @@ export function ReconciliationView({
       </div>
     );
   } else {
+    const status = payoutStatus(result, !!data.lastGoodRun);
+    const n = (count: number, one: string, many: string) => (count > 0 ? `${count} ${count === 1 ? one : many}` : "");
+    const what = [n(result.payouts.length, "payout", "payouts"), n(result.bankTransfers.length, "bank transfer", "bank transfers")]
+      .filter(Boolean)
+      .join(", ");
     body = (
       <div className="content-reveal grid gap-5">
-        <Summary problems={result.problems.length} payouts={result.payouts.length} synced={!!data.lastGoodRun} />
+        <Summary status={status} />
 
         {result.loose.length > 0 && (
-          <Panel title="Not in a payout" icon={TriangleAlert}>
+          <Panel title="Not in a payout">
             <p className="mb-3 text-[15px] text-muted-foreground">
               Paystack took these but the app does not have them right, or the app has them but no payout does after {UNSETTLED_DAYS} days.
             </p>
@@ -105,7 +114,8 @@ export function ReconciliationView({
           </Panel>
         )}
 
-        <Panel title="Payouts to your bank" icon={Landmark}>
+        <SeeTheList defaultOpen={status.tone === "bad"} what={what}>
+        <Panel title="Payouts to your bank">
           {result.payouts.length === 0 ? (
             <p className="text-[15px] text-muted-foreground">
               {data.lastGoodRun ? "Paystack has sent no payouts in the last five weeks." : "Not checked with Paystack yet. Tap Check now."}
@@ -119,7 +129,7 @@ export function ReconciliationView({
           )}
         </Panel>
 
-        <Panel title="Bank transfers" icon={Building2}>
+        <Panel title="Bank transfers">
           <p className="mb-3 text-[15px] text-muted-foreground">
             Company bank transfers do not go through Paystack. Each one is checked against the bank statement and confirmed by a second person.
           </p>
@@ -136,7 +146,7 @@ export function ReconciliationView({
                   >
                     <span className="min-w-0 flex-1">
                       <b className="block truncate text-[16px] font-semibold">{b.guest}</b>
-                      <span className="block text-[13.5px] text-muted-foreground">
+                      <span className="block text-[13px] text-muted-foreground">
                         {day(b.createdAt)}
                         {b.receiptNo ? ` · receipt ${b.receiptNo}` : ""}
                       </span>
@@ -154,6 +164,7 @@ export function ReconciliationView({
             </ul>
           )}
         </Panel>
+        </SeeTheList>
       </div>
     );
   }
@@ -161,47 +172,79 @@ export function ReconciliationView({
   const last = data?.lastRun;
   return (
     <PageTransition>
-      <div className="grid gap-5 pb-10">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="font-display text-[30px] leading-tight font-bold sm:text-[36px]">Paystack payouts</h1>
-            <p className="mt-1 text-[16px] text-muted-foreground">Every payout Paystack sends to your bank must match the payments in the app.</p>
+      <PageHeader
+        title="Did the money arrive?"
+        subtitle={
+          <>
+            <p>Paystack payouts: each one must match the payments in the app.</p>
             {last && (
-              <p className="mt-1 text-[14px] text-muted-foreground">
-                Last checked {formatDistanceToNow(new Date(last.finishedAt ?? last.startedAt), { addSuffix: true })}
+              <p className="mt-1 text-[14px]">
+                Last checked {timeAgo(new Date(last.finishedAt ?? last.startedAt), new Date())}
                 {last.source === "schedule" ? " (daily check)" : ""}
-                {last.ok === false ? " — that check did not finish." : last.ok === null ? " — still checking." : "."}
+                {last.ok === false ? ". That check did not finish." : last.ok === null ? ". Still checking." : "."}
               </p>
             )}
-          </div>
-          {!reconNotSwitchedOn(error) && (
+          </>
+        }
+        actions={
+          !reconNotSwitchedOn(error) && (
             <Button size="lg" onClick={onCheck} disabled={checking}>
               <RefreshCw className={cn(checking && "animate-spin")} aria-hidden />
               {checking ? "Checking with Paystack…" : "Check now"}
             </Button>
-          )}
-        </div>
-        {body}
-      </div>
+          )
+        }
+      />
+      <div className="grid gap-5 pb-10">{body}</div>
     </PageTransition>
   );
 }
 
-function Summary({ problems, payouts, synced }: { problems: number; payouts: number; synced: boolean }) {
-  if (!synced) return null;
-  const ok = problems === 0;
+function Summary({ status }: { status: PayoutStatus }) {
+  const Icon = status.tone === "good" ? CircleCheck : status.tone === "bad" ? TriangleAlert : Landmark;
   return (
-    <div className={cn("flex items-center gap-3 rounded-2xl p-4 ring-1 ring-border", ok ? "bg-card" : "bg-[#fdf3f3]")} role="status">
-      <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", ok ? GOOD : BAD)}>
-        {ok ? <CircleCheck className="size-6" aria-hidden /> : <TriangleAlert className="size-6" aria-hidden />}
+    <div
+      className={cn("flex items-center gap-3 rounded-2xl p-4 shadow-sm ring-1 ring-border sm:p-5", status.tone === "bad" ? "bg-[#fdf3f3]" : "bg-card")}
+      role="status"
+    >
+      <span
+        className={cn(
+          "grid size-11 shrink-0 place-items-center rounded-xl",
+          status.tone === "good" ? GOOD : status.tone === "bad" ? BAD : "bg-hover text-muted-foreground",
+        )}
+      >
+        <Icon className="size-6" aria-hidden />
       </span>
-      <p className="text-[17px] font-semibold">
-        {ok
-          ? payouts === 0
-            ? "Nothing to match yet."
-            : "Everything matches. Every payout equals the payments in the app, minus Paystack's fees."
-          : `${problems} ${problems === 1 ? "thing does" : "things do"} not match. Look at each one below.`}
-      </p>
+      <div className="min-w-0">
+        <p className="font-display text-[19px] leading-snug font-bold">{status.sentence}</p>
+        {status.next && <p className="mt-0.5 text-[15px] text-muted-foreground">{status.next}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** The payout and bank-transfer lists, folded away unless something needs a look. */
+function SeeTheList({ defaultOpen, what, children }: { defaultOpen: boolean; what: string; children: ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const id = useId();
+  return (
+    <div className="grid gap-5">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+        className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-2xl bg-card px-4 py-3 text-left shadow-sm ring-1 ring-border transition-colors duration-150 hover:bg-hover active:bg-hover sm:px-5"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-[16px] font-semibold">{open ? "Hide the list" : "See the list"}</span>
+          {what && <span className="block text-[14px] text-muted-foreground">{what}</span>}
+        </span>
+        <ChevronDown className={cn("size-5 shrink-0 text-muted-foreground transition-transform duration-150", open && "rotate-180")} aria-hidden />
+      </button>
+      <div id={id} hidden={!open} className="grid gap-5">
+        {open && children}
+      </div>
     </div>
   );
 }
@@ -215,7 +258,7 @@ function ProblemList({ problems }: { problems: ReconProblem[] }) {
           <div className="min-w-0 flex-1">
             <p className="text-[15px] leading-snug font-semibold">{p.sentence}</p>
             {p.reservationId && (
-              <Link to="/reservations/$id" params={{ id: p.reservationId }} className="mt-1 inline-flex h-10 items-center gap-1 text-[14.5px] font-semibold text-[var(--guest)]">
+              <Link to="/reservations/$id" params={{ id: p.reservationId }} className="mt-1 inline-flex h-10 items-center gap-1 text-[14px] font-semibold text-[var(--guest)]">
                 Open booking <ChevronRight className="size-4" aria-hidden />
               </Link>
             )}
@@ -242,7 +285,7 @@ function PayoutRow({ p, open, onToggle }: { p: PayoutCheck; open: boolean; onTog
       >
         <span className="min-w-0">
           <b className="block text-[17px] font-semibold">{day(s.settlementDate)}</b>
-          <span className="block text-[13.5px] text-muted-foreground">
+          <span className="block text-[13px] text-muted-foreground">
             {status === "success" ? "Paid to your bank" : status === "failed" ? "Payout failed" : "On its way"} · {p.items.length}{" "}
             {p.items.length === 1 ? "payment" : "payments"}
           </span>
@@ -251,11 +294,11 @@ function PayoutRow({ p, open, onToggle }: { p: PayoutCheck; open: boolean; onTog
           <span className="text-right">
             <b className="num block text-[19px] font-bold">{money(p.paid)}</b>
             {n === 0 ? (
-              <span className="inline-flex items-center gap-1 text-[13.5px] font-semibold text-[var(--verd)]">
+              <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--verd)]">
                 <CircleCheck className="size-4" aria-hidden /> All match
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-[13.5px] font-bold text-danger">
+              <span className="inline-flex items-center gap-1 text-[13px] font-bold text-danger">
                 <TriangleAlert className="size-4" aria-hidden /> {n} {n === 1 ? "problem" : "problems"}
               </span>
             )}

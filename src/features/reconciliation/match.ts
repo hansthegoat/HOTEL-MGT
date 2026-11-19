@@ -275,7 +275,7 @@ export function reconcile(input: ReconInputs, now: Date = new Date()): Reconcili
   return { payouts, loose, bankTransfers, problems: [...payouts.flatMap((p) => p.problems), ...loose] };
 }
 
-/** "Paid to your bank on Tue 19 Nov: GH₵ 478.20 — all 12 payments match" */
+/** "Paid to your bank on Tue 19 Nov: GH₵ 478.20, all 12 payments match" */
 export function payoutHeadline(p: PayoutCheck): string {
   const s = p.settlement;
   const status = s.status.toLowerCase();
@@ -294,7 +294,55 @@ export function payoutHeadline(p: PayoutCheck): string {
         : n === 1
           ? "the 1 payment matches"
           : `all ${n} payments match`;
-  return `${lead}: ${money(p.paid)} — ${tail}`;
+  return `${lead}: ${money(p.paid)}, ${tail}`;
+}
+
+export interface PayoutStatus {
+  /** "good": nothing wrong; "bad": something to look at; "none": nothing checked or nothing to check. */
+  tone: "good" | "bad" | "none";
+  /** One plain sentence with a count, for the top of the page (no full stop, it stands alone). */
+  sentence: string;
+  /** What to do next, when there is something to do. */
+  next?: string;
+}
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const itemsIn = (ps: PayoutCheck[]) => ps.reduce((t, p) => t + p.items.length, 0);
+
+/**
+ * The one sentence that leads the payout page, from the match results:
+ * "All 14 payments arrived in your bank", "2 payments have not been paid out yet", "Nothing to check yet".
+ * `synced` is false until Paystack has been read at least once.
+ */
+export function payoutStatus(r: Reconciliation, synced: boolean): PayoutStatus {
+  if (!synced) return { tone: "none", sentence: "Not checked with Paystack yet", next: "Tap Check now to ask Paystack." };
+  const look = "Open the list below and look at each one.";
+  const problems = r.problems.length;
+  if (problems > 0) {
+    const unpaid = r.problems.filter((p) => p.kind === "not_in_payout").length;
+    const other = problems - unpaid;
+    const notPaid = count(unpaid, "payment has not been paid out yet", "payments have not been paid out yet");
+    const wrong = count(other, "thing does not match", "things do not match");
+    return {
+      tone: "bad",
+      sentence: other === 0 ? notPaid : unpaid === 0 ? wrong : `${notPaid}, and ${wrong}`,
+      next: look,
+    };
+  }
+  const status = (p: PayoutCheck) => p.settlement.status.toLowerCase();
+  const failed = r.payouts.filter((p) => status(p) === "failed").length;
+  if (failed > 0) return { tone: "bad", sentence: count(failed, "payout to your bank failed", "payouts to your bank failed"), next: look };
+  const arrived = itemsIn(r.payouts.filter((p) => status(p) === "success"));
+  const onTheWay = itemsIn(r.payouts.filter((p) => status(p) !== "success"));
+  if (arrived + onTheWay === 0) return { tone: "none", sentence: "Nothing to check yet" };
+  if (onTheWay === 0)
+    return { tone: "good", sentence: arrived === 1 ? "The 1 payment arrived in your bank" : `All ${arrived} payments arrived in your bank` };
+  if (arrived === 0)
+    return { tone: "good", sentence: `${count(onTheWay, "payment is", "payments are")} on the way to your bank, and ${onTheWay === 1 ? "it matches" : "all match"}` };
+  return {
+    tone: "good",
+    sentence: `${count(arrived, "payment", "payments")} arrived in your bank and ${count(onTheWay, "is", "are")} on the way, all matching`,
+  };
 }
 
 export const ITEM_WORD: Record<ItemState, string> = {
