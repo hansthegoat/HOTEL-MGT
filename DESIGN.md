@@ -27,6 +27,10 @@ typography:
   page-title:
     fontFamily: "Archivo Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "26px (phone) / 30px"
+  phone-bar-title:
+    fontFamily: "Archivo Variable"
+    fontSize: "17px"
+    fontWeight: 600
     fontWeight: 700
     letterSpacing: "-0.02em"
   section-title:
@@ -76,13 +80,15 @@ The owner chose the familiar hotel-management dashboard (navy sidebar with the l
 
 The staff are often not highly literate and work with a guest waiting. Plain words, one green action per job, icons always with a word, big tap targets (40px minimum, 44–48px for the main actions), and money read back large before it moves. Light theme only.
 
-Maroon appears only in the logo (`src/components/shared/Wordmark.tsx`, `public/favicon.svg`), which is never restyled.
+Maroon appears only in the logo (`src/components/shared/Wordmark.tsx`, `public/favicon.svg`) and the app icon, which are never restyled.
+
+**App icon** (home screen, `public/apple-touch-icon.png`, `icon-192/512.png`, `icon-maskable-512.png`, `favicon-32.png`): a full-bleed maroon square with the cream two-building mark and "MCI", the seal's drawing without its outer circle, about 70% of the canvas (the maskable one smaller, inside the safe circle). Sources in `docs/brand/`. Browser tabs keep the round seal (`favicon.svg`).
 
 ## Colours
 
 All tokens live on `:root` in `src/styles.css`; Tailwind names map to them in `@theme inline`.
 
-- **Shell navy** `#131a2c`: sidebar and phone header (`surface-brand` scope, which swaps text tiers to light-on-dark and the focus ring to gold).
+- **Shell navy** `#131a2c`: sidebar and phone top bar (`surface-brand` scope, which swaps text tiers to light-on-dark and the focus ring to gold).
 - **Ground** `#f4f5f9`, **card** white. Borders `#e5e8ef`, field borders `#d6dbe5`, hover wash `#eef0f5`.
 - **Ink** `#151a2a`, muted `#5a6072`, subtle `#6b7186` (placeholders, 4.9:1).
 - **Go green** `#1d8558` (6.4:1 with white): primary buttons, Ready, Paid, the success check.
@@ -108,10 +114,24 @@ Archivo Variable throughout; `font-display` is the same family used bold for hea
 
 ## Layout
 
-- Sidebar 248px on desktop (1024px and up), a 92px icon-over-word rail on tablets (768–1023px), none on phones (56px navy header plus a bottom tab bar with a More sheet).
+- Sidebar 248px on desktop (1024px and up), a 92px icon-over-word rail on tablets (768–1023px), none on phones (below 768px; see Phone below).
 - Sidebar groups: **Front desk** (Overview, Today, Bookings, Calendar, Guests), **Rooms** (Housekeeping, Maintenance, Rooms), **Money** (Payments, Refunds, Night audit, Reports), **Team** (Staff). Group labels on desktop, hairlines on the rail. Front-line roles with five items or fewer see one plain list.
 - Content max width 1440px, gutters 16 / 24 / 32px. Page header, then panels with 20px gaps.
 - Lists inside panels are divided rows (a hairline between rows), not stacked cards. Room squares inside the Rooms panel are flat (ring only, no shadow) so cards never nest.
+
+## Phone (below 768px)
+
+Apple's iPhone patterns, in the inn's navy and gold. Everything from 768px up is unchanged; phone-only styling uses `max-md:` (or base classes undone at `md:`).
+
+- **Top bar** (`Topbar`): 44px navy bar plus the safe-area inset. The seal (links to Overview) on main screens, Back on deeper pages, search on the right. No title and no name in it: the page shows its own large title once (26px), and the bar's small title (17px semibold) fades in only after that title scrolls under the bar. Who is signed in lives in the Menu sheet.
+- **Tab bar** (`MobileNav`): three tabs plus More, 56px plus the safe area, on a light translucent material (`tab-material`: white 80%, 20px blur; solid white with reduced transparency or no backdrop-filter). The tab for the page you are on is tinted navy (`--accent`), its icon lightly filled and its word semibold; the rest are grey (`--subtle`). No indicator line. Words match the page names. Tabs per role (`mobileTabsFor` in `nav.ts`): owner and manager Overview, Today, Money (Calendar if they cannot see money); finance Overview, Money, Payments; reception Today, Bookings, Calendar; housekeeping and maintenance their own first three. Everything else is under More.
+- **Menu sheet** (More): grabber, "Menu", you (name and roles, opens My account), then inset grouped lists under the sidebar's groups (`NAV_GROUPS`: Front desk, Rooms, Money, Team), 48px rows with icon, word and chevron, hairlines inset past the icon (`inset-rows`). The current page has a quiet grey row and semibold word, no gold box. Sign out at the bottom in its own group.
+- **Groups, not card soup**: a `Panel` on phones puts its title on the grey ground and its content in one flat white group (16px radius, no ring, no shadow). Rows inside are divided, not boxed. Where the content is already coloured or carded (attention rows, room squares, empty states) the group is transparent so cards never nest.
+- **Stat tiles**: `StatCard` is a compact tile, two to a row (13px label, 22px figure, 32px icon chip), flat white on the ground. Today's three counts are one row of three tiles, with a full-width Walk-in under them.
+- **Overview**: no photo and no card; the greeting is the large title and the summary reads in plain words for any count ("No arrivals or departures today").
+- **Calendar**: 96px room column (names wrap to two lines), 52px days (about five in view), scroll sideways for more.
+- **No rooms yet** (`NoRoomsYet`): Calendar, Today's Rooms and Overview's Room status say "Add your rooms to see …" with Add several rooms for people who may add rooms.
+- **Touch**: no tap flash (`-webkit-tap-highlight-color: transparent`), no double-tap wait (`touch-action: manipulation` on links, buttons and labels), and an instant grey on touch-down for rows (`press-row`; fades out 200ms on release). Tab icons dip to .88 on press. A passive `touchstart` listener in `AppShell` makes iOS apply `:active`.
 
 ## Elevation
 
@@ -125,7 +145,7 @@ Edges come from a 1px ring (`ring-1 ring-border`); lift comes from a soft, offse
 - **Menus, Select, Popover**: 12px surface, 40px rows, open from the trigger.
 - **Tabs and segmented controls** (`ui/tabs`, `Segments`): grey track, a white pill that slides under the choice (`useSlidingPill`).
 - **Table** (`ui/table`, `DataTable`): white panel, grey header row in 13px semibold, 14px rows with a hover wash, tabular figures.
-- **StatCard**: label and a tinted icon chip on top, the big number under, an optional coloured note.
+- **StatCard**: label and a tinted icon chip on top, the big number under, an optional coloured note. Phones: compact tile, two per row.
 - **RoomStatusRing**: a donut with even gaps and a word-and-count key.
 - **QuickAction**: white tile, tinted icon chip, label.
 - **EmptyState**: a dashed outline slot, neutral icon chip, plain title and one line; never a card inside a card.
