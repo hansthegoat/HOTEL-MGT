@@ -3,7 +3,6 @@ import { Link } from "@tanstack/react-router";
 import { format, formatDistanceToNow, parseISO } from "date-fns";
 import { ArrowLeft, Ban, CalendarPlus, CircleCheck, Mail, Phone, TriangleAlert, UserX, Pencil, Clock, Undo2 } from "lucide-react";
 import { PageTransition } from "@/components/motion/PageTransition";
-import { TextSwap } from "@/components/motion/TextSwap";
 import { Panel } from "@/components/dashboard/Dashboard";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { Skeleton } from "@/components/shared/Skeleton";
@@ -74,7 +73,7 @@ function Figure({
             big && (tone === "bad" ? "text-[var(--danger)]" : "text-[var(--verd)]"),
           )}
         >
-          <TextSwap>{formatCedis(value)}</TextSwap>
+          {formatCedis(value)}
         </p>
       )}
     </div>

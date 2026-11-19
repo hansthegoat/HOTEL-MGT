@@ -484,8 +484,8 @@ export function TakePaymentDialog({
                 </form>
               </div>
             ) : (
-              <div key="confirm" className="content-reveal min-w-0">
-                {/* The read-back: amount, method, guest and room in one sentence */}
+              <div key="confirm" className="min-w-0">
+                {/* The read-back: amount, method, guest and room in one sentence. No reveal: money never animates. */}
                 <div className="surface-brand mx-6 mt-5 rounded-xl px-5 py-5">
                   <span className="text-[14px] font-semibold text-muted-foreground">{isBank ? "You are recording" : "You are asking for"}</span>
                   <span className="font-display num mt-0.5 block text-[44px] leading-none font-extrabold tracking-[-0.02em]">{formatCedis(amount)}</span>
