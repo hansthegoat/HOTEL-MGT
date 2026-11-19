@@ -236,7 +236,7 @@ function DayCard({
         </p>
       )}
 
-      <p className="mt-2 text-[14.5px] text-muted-foreground">{how}</p>
+      <p className="mt-2 text-[14px] text-muted-foreground">{how}</p>
 
       {!closed && !loading && (
         <div className="mt-6">
@@ -280,7 +280,7 @@ function ExceptionRow({ e }: { e: AuditException }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] font-bold text-[var(--ochre-ink)]">{k.label}</span>
-        <span className="block text-[15.5px] leading-snug font-semibold">{e.message}</span>
+        <span className="block text-[15px] leading-snug font-semibold">{e.message}</span>
       </span>
       <span className="hidden shrink-0 items-center gap-1 text-[14px] font-bold text-muted-foreground sm:flex">
         {e.kind === "no_rate" ? "Set the rate" : "Open"}
@@ -353,15 +353,15 @@ function HistoryRow({ day }: { day: AuditDay }) {
           {closed ? <CheckCircle2 className="size-5" aria-hidden /> : <CalendarX2 className="size-5" aria-hidden />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[15.5px] font-bold">{shortDate(day.businessDate)}</span>
-          <span className="block text-[13.5px] text-muted-foreground">
+          <span className="block text-[15px] font-bold">{shortDate(day.businessDate)}</span>
+          <span className="block text-[14px] text-muted-foreground">
             {closed
               ? `${plural(day.roomsCharged, "room", "rooms")} · ${cedis(day.amountCharged)} · closed ${day.runByScheduler ? "automatically" : day.closedByName ? `by ${day.closedByName}` : ""} at ${clock(day.closedAt)}`
               : "Not run"}
           </span>
         </span>
         {n > 0 && (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#fbf0dc] px-2.5 py-1 text-[12.5px] font-bold text-[var(--ochre-ink)]">
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#fbf0dc] px-2.5 py-1 text-[12px] font-bold text-[var(--ochre-ink)]">
             <TriangleAlert className="size-3.5" aria-hidden /> {plural(n, "thing", "things")}
           </span>
         )}
@@ -408,7 +408,7 @@ function ConfirmDialog({
               : `This posts tonight's room charges for ${plural(guests, "guest", "guests")}. Run it?`}
           </DialogDescription>
         </DialogHeader>
-        <div className="px-6 pt-4 text-[14.5px] text-muted-foreground">
+        <div className="px-6 pt-4 text-[14px] text-muted-foreground">
           <p>Each charge is one night at the room's rate. Once the day is closed it cannot be run again.</p>
           {missing.length > 0 && (
             <p className="mt-3 flex items-start gap-2 rounded-xl bg-[#fbf0dc] px-3.5 py-3 font-semibold text-[var(--ochre-ink)]">

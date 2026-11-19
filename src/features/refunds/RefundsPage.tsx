@@ -118,9 +118,9 @@ export function RefundsView({
                 <b className="num justify-self-end text-[19px] font-bold lg:justify-self-start lg:text-[15px]">{formatCedis(r.amount)}</b>
                 <span className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1 lg:contents">
                   <span className="lg:order-none">
-                    <MethodTag method={r.paymentMethod} className="text-[14.5px] lg:text-[15px]" />
+                    <MethodTag method={r.paymentMethod} className="text-[14px] lg:text-[15px]" />
                   </span>
-                  <span className="truncate text-[14.5px] text-muted-foreground lg:text-[15px] lg:text-foreground">{r.requestedByName}</span>
+                  <span className="truncate text-[14px] text-muted-foreground lg:text-[15px] lg:text-foreground">{r.requestedByName}</span>
                 </span>
                 <span className="col-span-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 lg:col-span-1 lg:justify-end">
                   <span className="lg:hidden">

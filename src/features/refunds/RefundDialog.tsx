@@ -146,7 +146,7 @@ export function RefundDialog({
         </DialogHeader>
 
         <div className="surface-brand mx-6 mt-5 rounded-xl px-5 py-4">
-          <span className="flex items-center gap-1.5 text-[13.5px] font-semibold text-muted-foreground">
+          <span className="flex items-center gap-1.5 text-[14px] font-semibold text-muted-foreground">
             <Undo2 className="size-4 shrink-0" aria-hidden />
             Money going back
           </span>
@@ -255,7 +255,7 @@ export function RefundDialog({
               )}
               {r.status === "completed" && <ReceiptActions refundId={r.id} />}
               {r.status === "sent" && (
-                <p className="flex items-start gap-2 rounded-xl bg-hover px-4 py-3 text-[14.5px] font-semibold">
+                <p className="flex items-start gap-2 rounded-xl bg-hover px-4 py-3 text-[14px] font-semibold">
                   <Wallet className="mt-0.5 size-4.5 shrink-0 text-muted-foreground" aria-hidden />
                   Paystack has it. It shows as Done when Paystack confirms the money went back.
                 </p>

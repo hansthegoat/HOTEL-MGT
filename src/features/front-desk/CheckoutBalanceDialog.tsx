@@ -64,7 +64,7 @@ export function CheckoutBalanceDialog({
         <div className="surface-brand mx-6 mt-5 flex items-center gap-4 rounded-xl px-5 py-4">
           <RoomOpening state="guest" size={52} />
           <div className="min-w-0">
-            <span className="flex items-center gap-1.5 text-[13.5px] font-semibold text-muted-foreground">
+            <span className="flex items-center gap-1.5 text-[14px] font-semibold text-muted-foreground">
               <AlertTriangle className="size-4 shrink-0" aria-hidden />
               Still owed
             </span>
@@ -91,7 +91,7 @@ export function CheckoutBalanceDialog({
             <Button type="button" size="lg" className="w-full" onClick={onTakePayment} disabled={pending}>
               <Banknote aria-hidden /> Take payment now
             </Button>
-            <p className="mt-2 text-center text-[13.5px] text-muted-foreground">Or leave it open and say why:</p>
+            <p className="mt-2 text-center text-[14px] text-muted-foreground">Or leave it open and say why:</p>
           </div>
         )}
 

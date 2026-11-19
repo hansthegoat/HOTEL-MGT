@@ -190,7 +190,7 @@ function VoidExtraDialog({ charge, reservationId, onClose }: { charge: ChargeRow
         </DialogHeader>
         {charge && (
           <div className="rounded-xl bg-[#fbe6e6] px-5 py-4">
-            <span className="block text-[13.5px] font-semibold">Take off the bill</span>
+            <span className="block text-[14px] font-semibold">Take off the bill</span>
             <span className="num block text-[32px] leading-tight font-extrabold">{formatCedis(charge.amount)}</span>
             <span className="block text-[15px] font-semibold">{charge.description}</span>
           </div>
@@ -206,7 +206,7 @@ function VoidExtraDialog({ charge, reservationId, onClose }: { charge: ChargeRow
           onChange={(e) => setReason(e.target.value)}
         />
         {problem && (
-          <p role="alert" className="rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14.5px] font-semibold text-[var(--danger)]">
+          <p role="alert" className="rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14px] font-semibold text-[var(--danger)]">
             {problem}
           </p>
         )}
@@ -235,7 +235,7 @@ export function BillSummary({ charges }: { charges: ChargeRow[] | undefined }) {
   const bill = summariseBill(charges);
   const live = bill.extras.filter((c) => !c.voidedAt);
   return (
-    <dl className="grid grid-cols-[1fr_auto] gap-x-4 rounded-xl bg-hover px-4 py-3 text-[14.5px]">
+    <dl className="grid grid-cols-[1fr_auto] gap-x-4 rounded-xl bg-hover px-4 py-3 text-[14px]">
       <dt className="py-1">Room nights ({bill.rooms.filter((c) => c.amount > 0).length})</dt>
       <dd className="num py-1 text-right font-semibold">{formatCedis(bill.roomTotal)}</dd>
       {live.map((c) => (

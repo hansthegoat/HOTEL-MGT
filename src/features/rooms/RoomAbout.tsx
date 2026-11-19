@@ -15,7 +15,7 @@ export function RoomAbout({ room, canEdit }: { room: Room; canEdit: boolean }) {
   return (
     <Section title="About this room">
       {!room.active && (
-        <p className="mb-4 flex items-start gap-2 rounded-xl bg-hover px-4 py-3 text-[14.5px] font-semibold">
+        <p className="mb-4 flex items-start gap-2 rounded-xl bg-hover px-4 py-3 text-[14px] font-semibold">
           <Archive className="mt-0.5 size-4.5 shrink-0" aria-hidden />
           Not in use{room.retiredReason ? `: ${room.retiredReason}` : ""}. It cannot be booked.
         </p>
@@ -26,7 +26,7 @@ export function RoomAbout({ room, canEdit }: { room: Room; canEdit: boolean }) {
           {room.rate != null && <span className="text-[14px] text-muted-foreground">a night</span>}
         </p>
       )}
-      <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[14.5px]">
+      <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[14px]">
         <span className="flex items-center gap-1.5">
           <Users className="size-4 text-muted-foreground" strokeWidth={1.9} aria-hidden />
           Sleeps {room.capacity}
@@ -45,7 +45,7 @@ export function RoomAbout({ room, canEdit }: { room: Room; canEdit: boolean }) {
       {room.description ? (
         <p className="mt-4 max-w-prose text-[15px] whitespace-pre-line">{room.description}</p>
       ) : (
-        <p className="mt-4 text-[14.5px] text-muted-foreground italic">No description yet.</p>
+        <p className="mt-4 text-[14px] text-muted-foreground italic">No description yet.</p>
       )}
       <AmenityList keys={room.amenities} className="mt-4" />
       {canEdit && (

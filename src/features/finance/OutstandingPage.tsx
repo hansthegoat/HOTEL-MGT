@@ -85,7 +85,7 @@ function OwingItem({ l }: { l: OwingLine }) {
         <p className="num text-[22px] font-bold text-[var(--ochre-ink)]">{formatCedis(l.owed)}</p>
       </div>
       {leftAlready && (
-        <p className={cn("mt-2 text-[14.5px]", l.why ? "text-foreground" : "font-semibold text-danger")}>
+        <p className={cn("mt-2 text-[14px]", l.why ? "text-foreground" : "font-semibold text-danger")}>
           {l.why ? `Reason given at checkout: ${l.why}` : "No reason was recorded at checkout."}
         </p>
       )}

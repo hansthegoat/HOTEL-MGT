@@ -476,7 +476,7 @@ function RulesSection() {
           <li key={r.title} className="flex gap-3 rounded-xl bg-hover px-4 py-3">
             <r.icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" strokeWidth={1.9} aria-hidden />
             <div>
-              <b className="block text-[15.5px]">{r.title}</b>
+              <b className="block text-[15px]">{r.title}</b>
               <span className="block text-[14px] text-muted-foreground">{r.detail}</span>
             </div>
           </li>

@@ -193,8 +193,8 @@ export function PaystackPayment({
             <div className="size-[200px] rounded-xl border border-border bg-hover" aria-hidden />
           )}
         </div>
-        <p className="mt-3 text-center text-[14.5px] text-muted-foreground">The guest scans this with their phone camera, or you send them the link.</p>
-        <p className="num mt-3 truncate rounded-xl bg-hover px-3 py-2.5 text-[13.5px] font-semibold" title={start.link}>{start.link}</p>
+        <p className="mt-3 text-center text-[14px] text-muted-foreground">The guest scans this with their phone camera, or you send them the link.</p>
+        <p className="num mt-3 truncate rounded-xl bg-hover px-3 py-2.5 text-[14px] font-semibold" title={start.link}>{start.link}</p>
         <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
           <CopyButton text={start.link} label="Copy link" done="Link copied" />
           <CopyButton text={message} label="Copy message" done="Message copied" />

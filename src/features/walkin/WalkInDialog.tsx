@@ -321,7 +321,7 @@ export function WalkInDialog({ open, onClose }: { open: boolean; onClose: () => 
                     <NoIdOverride on={noId} onToggle={setNoId} reason={noIdReason} onReason={setNoIdReason} touched={idTouched} />
                   )}
                   {idProblem && (
-                    <p role="alert" className="rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14.5px] font-semibold text-[var(--danger)]">
+                    <p role="alert" className="rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14px] font-semibold text-[var(--danger)]">
                       {idProblem}
                     </p>
                   )}

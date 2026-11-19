@@ -180,7 +180,7 @@ export function AuditView({
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-[16px] leading-snug font-semibold">{describeAudit(r)}</span>
-                        <span className="mt-0.5 block text-[13.5px] text-muted-foreground">
+                        <span className="mt-0.5 block text-[14px] text-muted-foreground">
                           {r.actorName ?? "The system"} ·{" "}
                           <time dateTime={r.at} title={exact(r.at)}>
                             {formatDistanceToNow(new Date(r.at), { addSuffix: true })}
@@ -229,7 +229,7 @@ export function AuditDetail({ row }: { row: AuditRow }) {
         <dl className="grid gap-2.5">
           {changes.map((c) => (
             <div key={c.label} className="rounded-xl p-3.5 ring-1 ring-border">
-              <dt className="text-[13.5px] font-semibold text-muted-foreground">{c.label}</dt>
+              <dt className="text-[14px] font-semibold text-muted-foreground">{c.label}</dt>
               <dd className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px]">
                 {c.before !== null && c.after !== null ? (
                   <>

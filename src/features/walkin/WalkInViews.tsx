@@ -25,8 +25,8 @@ function RoomTile({ unit, onPick }: { unit: WalkInUnit; onPick: (u: WalkInUnit) 
         <RoomOpening state="ready" size={48} />
         <span className="min-w-0">
           <span className="font-display block truncate text-[22px] leading-tight font-bold">{unit.name}</span>
-          <span className="block truncate text-[13.5px] text-muted-foreground">{unit.type || "Room"}</span>
-          {unit.rate != null && <span className="num block text-[13.5px] font-semibold">{formatCedis(unit.rate)} a night</span>}
+          <span className="block truncate text-[14px] text-muted-foreground">{unit.type || "Room"}</span>
+          {unit.rate != null && <span className="num block text-[14px] font-semibold">{formatCedis(unit.rate)} a night</span>}
         </span>
       </button>
     </li>
@@ -52,7 +52,7 @@ export function WalkInRoomStep({
   return (
     <div className="space-y-4 px-6 pb-6">
       {notice && (
-        <p role="alert" className="flex items-start gap-2.5 rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14.5px] font-semibold text-[var(--danger)]">
+        <p role="alert" className="flex items-start gap-2.5 rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14px] font-semibold text-[var(--danger)]">
           <TriangleAlert className="mt-0.5 size-4.5 shrink-0" aria-hidden />
           {notice}
         </p>
@@ -86,7 +86,7 @@ export function WalkInRoomStep({
           )}
           {rooms.soon.length > 0 && (
             <section aria-label="Ready soon">
-              <h3 className="mb-2 text-[13.5px] font-bold text-muted-foreground">Ready soon (not yet)</h3>
+              <h3 className="mb-2 text-[14px] font-bold text-muted-foreground">Ready soon (not yet)</h3>
               <ul className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
                 {rooms.soon.map((u) => (
                   <li key={u.id} className="flex items-center gap-3 rounded-xl bg-hover px-3 py-2.5 text-muted-foreground">
@@ -247,7 +247,7 @@ export function WalkInGuestStep({
           </Button>
           <div className="min-w-0 flex-1 text-center" aria-live="polite">
             <b className="font-display num block text-[32px] leading-none font-extrabold">{nights}</b>
-            <span className="num mt-1 block text-[14.5px] font-semibold text-muted-foreground">
+            <span className="num mt-1 block text-[14px] font-semibold text-muted-foreground">
               <TextSwap>{`Leaves ${leaves}`}</TextSwap>
             </span>
           </div>
@@ -315,7 +315,7 @@ export function WalkInReadBack({
       <div className="surface-brand flex items-center gap-4 rounded-xl px-5 py-4">
         <RoomOpening state="ready" size={52} />
         <div className="min-w-0">
-          <span className="block text-[13.5px] font-semibold text-muted-foreground">Check in now</span>
+          <span className="block text-[14px] font-semibold text-muted-foreground">Check in now</span>
           <span className="font-display block text-[26px] leading-tight font-extrabold tracking-[-0.01em] break-words">
             {guest}, {roomWords(room)}
           </span>
@@ -341,7 +341,7 @@ export function WalkInReadBack({
       </dl>
 
       {problem && (
-        <p role="alert" className="mt-3 rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14.5px] font-semibold text-[var(--danger)]">
+        <p role="alert" className="mt-3 rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14px] font-semibold text-[var(--danger)]">
           {problem}
         </p>
       )}
@@ -409,7 +409,7 @@ export function WalkInDone({
       {due ? (
         <p className="num mt-3 text-[15px] font-bold text-danger">Owes {formatCedis(owed)}</p>
       ) : (
-        <p className="mt-3 text-[14.5px] text-muted-foreground">Room charges are added each night.</p>
+        <p className="mt-3 text-[14px] text-muted-foreground">Room charges are added each night.</p>
       )}
       <div className={cn("mt-5 grid gap-2.5", due ? "grid-cols-2" : "grid-cols-1")}>
         {due && (

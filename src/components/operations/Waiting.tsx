@@ -4,7 +4,7 @@ import { useQueue } from "@/lib/offline/use-queue";
 import { getStaff } from "@/lib/auth";
 import { WAITING_WORDS, mine } from "@/lib/offline/queue-logic";
 
-/** "Waiting for signal — will send by itself": on anything still kept on this phone. */
+/** "Waiting for signal. It will send by itself": on anything still kept on this phone. */
 export function WaitingBadge({ className }: { className?: string }) {
   return (
     <span

@@ -175,7 +175,7 @@ export function StaffMemberPage({ id }: { id: string }) {
             <ul className="content-reveal divide-y divide-border">
               {history.data.map((r) => (
                 <li key={r.id} className="py-2.5">
-                  <span className="block text-[15.5px] font-semibold">{describeAudit(r)}</span>
+                  <span className="block text-[15px] font-semibold">{describeAudit(r)}</span>
                   <span className="num block text-[13px] text-muted-foreground">
                     {r.actorName ?? "The system"} · {exact(r.at)}
                   </span>

@@ -24,7 +24,7 @@ export interface GuestMessage {
   requestedByName: string;
 }
 
-export const NO_EMAIL_LINE = "No email on file — add one to send";
+export const NO_EMAIL_LINE = "No email on file. Add one to send";
 
 export const KIND_WORDS: Record<MailKind, string> = {
   receipt: "Receipt",

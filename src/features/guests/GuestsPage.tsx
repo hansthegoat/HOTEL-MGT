@@ -127,7 +127,7 @@ const STAY_WORD: Record<string, { word: string; tone: string }> = {
 };
 function StayPill({ status }: { status: string }) {
   const s = STAY_WORD[status] ?? { word: status.replace(/_/g, " "), tone: "bg-hover text-muted-foreground" };
-  return <span className={cn("inline-flex rounded-full px-2.5 py-1 text-[12.5px] font-bold whitespace-nowrap", s.tone)}>{s.word}</span>;
+  return <span className={cn("inline-flex rounded-full px-2.5 py-1 text-[12px] font-bold whitespace-nowrap", s.tone)}>{s.word}</span>;
 }
 
 /* ------------------------------------------------------------ guest list */
@@ -455,7 +455,7 @@ export function GuestProfileView({
                         <span className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                           <StayPill status={r.status} />
                           {r.balance > 0 && r.status !== "cancelled" && (
-                            <span className="num text-[13.5px] font-bold text-danger">Owes {cedis(r.balance)}</span>
+                            <span className="num text-[14px] font-bold text-danger">Owes {cedis(r.balance)}</span>
                           )}
                         </span>
                       </Link>
@@ -670,7 +670,7 @@ export function BookingDialogView({
             <div className="surface-brand mx-6 mt-5 flex items-center gap-4 rounded-xl px-5 py-4">
               <RoomOpening state="guest" size={52} />
               <div className="min-w-0">
-                <span className="block text-[13.5px] font-semibold text-muted-foreground">Room</span>
+                <span className="block text-[14px] font-semibold text-muted-foreground">Room</span>
                 <span className="font-display block truncate text-[30px] leading-tight font-extrabold tracking-[-0.02em]">{unit?.name}</span>
               </div>
             </div>
@@ -702,7 +702,7 @@ export function BookingDialogView({
 
 function FieldError({ children }: { children: string }) {
   return (
-    <span role="alert" className="flex items-center gap-1.5 text-[13.5px] font-semibold text-danger">
+    <span role="alert" className="flex items-center gap-1.5 text-[14px] font-semibold text-danger">
       <AlertTriangle className="size-4 shrink-0" aria-hidden /> {children}
     </span>
   );

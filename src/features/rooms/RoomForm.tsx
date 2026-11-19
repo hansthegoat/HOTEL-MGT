@@ -18,7 +18,7 @@ const label = "text-[14px] font-bold";
 
 export function FieldError({ children }: { children: ReactNode }) {
   return (
-    <span role="alert" className="flex items-center gap-1.5 text-[13.5px] font-semibold text-danger">
+    <span role="alert" className="flex items-center gap-1.5 text-[14px] font-semibold text-danger">
       <AlertTriangle className="size-4 shrink-0" aria-hidden /> {children}
     </span>
   );
@@ -108,7 +108,7 @@ export function RoomFormView(p: RoomFormViewProps) {
   return (
     <div ref={formRef} className="grid max-w-3xl gap-5 pb-4">
       {p.serverError && (
-        <p role="alert" className="flex items-start gap-2.5 rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14.5px] font-semibold text-[var(--danger)]">
+        <p role="alert" className="flex items-start gap-2.5 rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14px] font-semibold text-[var(--danger)]">
           <AlertTriangle className="mt-0.5 size-4.5 shrink-0" aria-hidden />
           {p.serverError}
         </p>
@@ -201,7 +201,7 @@ export function RoomFormView(p: RoomFormViewProps) {
             {errors.rate && <FieldError>{errors.rate}</FieldError>}
           </label>
           {p.mode === "edit" && (
-            <p className="text-[13.5px] text-muted-foreground">
+            <p className="text-[14px] text-muted-foreground">
               Changing the rate never changes charges that are already posted. Only nights not yet audited use the new rate.
             </p>
           )}

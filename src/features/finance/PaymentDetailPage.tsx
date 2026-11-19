@@ -314,7 +314,7 @@ export function PaymentDetailView({
 
           {/* The read-back: the amount is the first thing the eye lands on */}
           <div className="surface-brand mx-6 mt-5 rounded-xl px-5 py-4">
-            <span className="flex items-center gap-1.5 text-[13.5px] font-semibold text-muted-foreground">
+            <span className="flex items-center gap-1.5 text-[14px] font-semibold text-muted-foreground">
               <Wallet className="size-4 shrink-0" aria-hidden />
               Money received
             </span>

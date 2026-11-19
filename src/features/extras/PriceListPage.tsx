@@ -154,7 +154,7 @@ function ServiceForm({ current, onClose }: { current: Service | null; onClose: (
                 aria-pressed={category === c.value}
                 onClick={() => setCategory(c.value)}
                 className={cn(
-                  "flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-3 text-left text-[14.5px] font-semibold hover:bg-hover",
+                  "flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-3 text-left text-[14px] font-semibold hover:bg-hover",
                   category === c.value && "border-[var(--verd)] bg-[#e3f4ec] hover:bg-[#e3f4ec]",
                 )}
               >
@@ -176,7 +176,7 @@ function ServiceForm({ current, onClose }: { current: Service | null; onClose: (
           aria-pressed={!active}
           onClick={() => setActive(!active)}
           className={cn(
-            "flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-border px-3 text-left text-[14.5px] font-semibold hover:bg-hover",
+            "flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-border px-3 text-left text-[14px] font-semibold hover:bg-hover",
             !active && "border-danger text-danger",
           )}
         >
@@ -185,7 +185,7 @@ function ServiceForm({ current, onClose }: { current: Service | null; onClose: (
         </button>
       )}
       {problem && (
-        <p role="alert" className="rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14.5px] font-semibold text-[var(--danger)]">
+        <p role="alert" className="rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14px] font-semibold text-[var(--danger)]">
           {problem}
         </p>
       )}

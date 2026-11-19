@@ -9,7 +9,7 @@ import { applyTask, type CleaningTask, type Operations, type TaskStatus } from "
 import type { Step } from "@/features/operations/save-plan";
 
 /** The words on anything still kept on this phone. */
-export const WAITING_WORDS = "Waiting for signal — will send by itself";
+export const WAITING_WORDS = "Waiting for signal. It will send by itself";
 
 export interface QueuedPhoto {
   /** Also the file name: <property>/<issue>/<id>.jpg */

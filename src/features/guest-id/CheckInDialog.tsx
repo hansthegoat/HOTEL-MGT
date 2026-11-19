@@ -140,7 +140,7 @@ export function CheckInDialog({ open, r, onClose }: { open: boolean; r: CheckInT
           <div className="surface-brand flex items-center gap-4 rounded-xl px-5 py-4">
             <RoomOpening state="ready" size={48} />
             <div className="min-w-0">
-              <span className="block text-[13.5px] font-semibold text-muted-foreground">Check in now</span>
+              <span className="block text-[14px] font-semibold text-muted-foreground">Check in now</span>
               <span className="font-display block text-[22px] leading-tight font-extrabold break-words">
                 {r.guest}, {r.unitName}
               </span>
@@ -160,7 +160,7 @@ export function CheckInDialog({ open, r, onClose }: { open: boolean; r: CheckInT
           )}
 
           {problem && (
-            <p role="alert" className="rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14.5px] font-semibold text-[var(--danger)]">
+            <p role="alert" className="rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14px] font-semibold text-[var(--danger)]">
               {problem}
             </p>
           )}

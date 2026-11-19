@@ -237,16 +237,16 @@ export function AddExtraDialog({ open, target, onClose }: { open: boolean; targe
                   }}
                 />
                 {draft.service && (
-                  <p className={cn("num mt-1.5 text-[13.5px]", override ? "font-semibold text-[var(--ochre-ink)]" : "text-muted-foreground")}>
+                  <p className={cn("num mt-1.5 text-[14px]", override ? "font-semibold text-[var(--ochre-ink)]" : "text-muted-foreground")}>
                     List price {formatCedis(draft.service.price)}
-                    {override && " — this is a different price"}
+                    {override && ". This is a different price"}
                   </p>
                 )}
               </div>
 
               {needsReason && (
                 <div className="space-y-2 rounded-xl border border-[var(--ochre-ink)]/40 bg-[#fbf0dc] px-4 py-3">
-                  <p className="flex items-center gap-2 text-[14.5px] font-bold text-[var(--ochre-ink)]">
+                  <p className="flex items-center gap-2 text-[14px] font-bold text-[var(--ochre-ink)]">
                     <ShieldAlert className="size-5" aria-hidden />
                     {afterCheckout
                       ? "Added after check-out: say why"
@@ -254,7 +254,7 @@ export function AddExtraDialog({ open, target, onClose }: { open: boolean; targe
                         ? "Different price: say why"
                         : "Not on the price list: say why"}
                   </p>
-                  <p className="text-[13.5px]">The owner will see this.</p>
+                  <p className="text-[14px]">The owner will see this.</p>
                   <Textarea
                     aria-label="Reason"
                     maxLength={300}
@@ -271,7 +271,7 @@ export function AddExtraDialog({ open, target, onClose }: { open: boolean; targe
               </div>
 
               {touched && problem && (
-                <p role="alert" className="rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14.5px] font-semibold text-[var(--danger)]">
+                <p role="alert" className="rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14px] font-semibold text-[var(--danger)]">
                   {problem}
                 </p>
               )}
@@ -288,19 +288,19 @@ export function AddExtraDialog({ open, target, onClose }: { open: boolean; targe
           ) : (
             <div className="space-y-4">
               <div className="surface-brand rounded-xl px-5 py-4">
-                <span className="block text-[13.5px] font-semibold text-muted-foreground">Add to the bill</span>
+                <span className="block text-[14px] font-semibold text-muted-foreground">Add to the bill</span>
                 <span className="font-display num block text-[36px] leading-tight font-extrabold tracking-[-0.02em]">
                   {formatCedis(draftAmount(draft))}
                 </span>
                 <span className="mt-1 block text-[16px] font-semibold break-words">{readBack(draft, target.room, target.guest)}</span>
               </div>
               {draft.reason.trim() && (
-                <p className="text-[14.5px]">
+                <p className="text-[14px]">
                   <span className="text-muted-foreground">Reason: </span>&ldquo;{draft.reason.trim()}&rdquo;
                 </p>
               )}
               {problem && (
-                <p role="alert" className="rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14.5px] font-semibold text-[var(--danger)]">
+                <p role="alert" className="rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14px] font-semibold text-[var(--danger)]">
                   {problem}
                 </p>
               )}
@@ -350,7 +350,7 @@ function PickStep({
   return (
     <div className="space-y-4">
       {afterCheckout && (
-        <p className="flex items-start gap-2 rounded-xl bg-[#fbf0dc] px-4 py-3 text-[14.5px] font-semibold text-[var(--ochre-ink)]">
+        <p className="flex items-start gap-2 rounded-xl bg-[#fbf0dc] px-4 py-3 text-[14px] font-semibold text-[var(--ochre-ink)]">
           <ShieldAlert className="mt-0.5 size-4.5 shrink-0" aria-hidden />
           The guest has checked out. You will be asked why.
         </p>
@@ -363,7 +363,7 @@ function PickStep({
       {groups.map((g) => {
         return (
           <section key={g.value} aria-label={g.label}>
-            <h3 className="mb-2 flex items-center gap-1.5 text-[13.5px] font-bold text-muted-foreground">
+            <h3 className="mb-2 flex items-center gap-1.5 text-[14px] font-bold text-muted-foreground">
               {g.label}
             </h3>
             <ul className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2">

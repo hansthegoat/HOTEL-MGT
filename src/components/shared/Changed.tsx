@@ -61,7 +61,7 @@ export function useHeldChanges<T>(scope: string, items: T[] | undefined, id: (t:
 export function SeenMark({ onSeen, className }: { onSeen: () => void; className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
-      <span className="rounded-[4px] bg-[var(--ochre)] px-1.5 py-0.5 text-[11.5px] font-bold text-[#3a2400]">Just changed</span>
+      <span className="rounded-[4px] bg-[var(--ochre)] px-1.5 py-0.5 text-[12px] font-bold text-[#3a2400]">Just changed</span>
       <button
         type="button"
         onClick={onSeen}

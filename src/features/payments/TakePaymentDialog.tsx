@@ -271,7 +271,7 @@ export function TakePaymentDialog({
                 The owner needs to finish setting it up. Then the guest gets a MoMo prompt on their phone (or a card payment link) and the bill updates by itself.
               </DialogDescription>
             </DialogHeader>
-            <p className="mt-4 text-[14.5px] font-semibold text-muted-foreground">Nothing was recorded. The bill has not changed.</p>
+            <p className="mt-4 text-[14px] font-semibold text-muted-foreground">Nothing was recorded. The bill has not changed.</p>
             <div className="mt-6 grid grid-cols-[1fr_1.6fr] gap-2.5">
               <Button type="button" size="lg" variant="outline" onClick={() => setStep("amount")}>
                 <ArrowLeft aria-hidden /> Change
@@ -304,7 +304,7 @@ export function TakePaymentDialog({
                   <Wallet className="size-9 shrink-0" strokeWidth={1.7} aria-hidden />
                   <div className="min-w-0">
                     <span className="font-display block truncate text-[22px] leading-tight font-extrabold">{guest}</span>
-                    {room && <span className="block truncate text-[14.5px] font-semibold text-muted-foreground">{room}</span>}
+                    {room && <span className="block truncate text-[14px] font-semibold text-muted-foreground">{room}</span>}
                     <span className="mt-1 block text-[14px] font-semibold text-muted-foreground">Still to pay</span>
                     <span className="font-display num block text-[34px] leading-tight font-extrabold tracking-[-0.02em]">{formatCedis(owed)}</span>
                   </div>
@@ -325,7 +325,7 @@ export function TakePaymentDialog({
                       <MethodTile icon={CreditCard} label="Card" selected={method === "card"} onSelect={() => setMethod("card")} />
                       {bankAllowed && <MethodTile icon={Landmark} label="Bank transfer" selected={isBank} onSelect={() => setMethod("bank")} />}
                     </div>
-                    <p className="mt-2 text-[13.5px] text-muted-foreground">
+                    <p className="mt-2 text-[14px] text-muted-foreground">
                       {isBank ? "For companies. A second person confirms it before the bill goes down." : "A guest with only cash can pay by MoMo."}
                     </p>
                   </div>
@@ -458,7 +458,7 @@ export function TakePaymentDialog({
                               aria-checked={network === n.id}
                               onClick={() => setNetwork(n.id)}
                               className={cn(
-                                "min-h-12 rounded-xl border px-2 text-[14.5px] font-bold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97]",
+                                "min-h-12 rounded-xl border px-2 text-[14px] font-bold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97]",
                                 network === n.id ? "border-[var(--verd)] bg-[#e3f4ec] text-[var(--verd)]" : "border-border bg-card hover:bg-hover",
                               )}
                             >
@@ -507,8 +507,8 @@ export function TakePaymentDialog({
                       </>
                     )}
                   </p>
-                  {isBank && <p className="num mt-2 text-[14.5px] text-muted-foreground">Paid into the bank on {prettyDate(paidOn)}</p>}
-                  <p className="num mt-2 text-[14.5px] text-muted-foreground">
+                  {isBank && <p className="num mt-2 text-[14px] text-muted-foreground">Paid into the bank on {prettyDate(paidOn)}</p>}
+                  <p className="num mt-2 text-[14px] text-muted-foreground">
                     {isBank
                       ? "Waiting for a second person to confirm. The bill does not go down until then."
                       : left <= 0
@@ -519,7 +519,7 @@ export function TakePaymentDialog({
 
                 {problem && (
                   <div className="mx-6 mt-3 grid gap-2.5">
-                    <p role="alert" className="flex items-start gap-2 rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14.5px] font-semibold text-[var(--danger)]">
+                    <p role="alert" className="flex items-start gap-2 rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14px] font-semibold text-[var(--danger)]">
                       <TriangleAlert className="mt-0.5 size-4.5 shrink-0" aria-hidden />
                       {problem}
                     </p>

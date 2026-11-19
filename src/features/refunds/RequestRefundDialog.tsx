@@ -89,7 +89,7 @@ export function RequestRefundDialog({
                   aria-checked={kind === k}
                   onClick={() => setKind(k)}
                   className={cn(
-                    "min-h-12 cursor-pointer rounded-xl border px-3 text-[14.5px] font-bold transition-[background-color,border-color,transform] duration-150 active:scale-[0.97]",
+                    "min-h-12 cursor-pointer rounded-xl border px-3 text-[14px] font-bold transition-[background-color,border-color,transform] duration-150 active:scale-[0.97]",
                     kind === k ? "border-[var(--verd)] bg-[#e3f4ec] text-[var(--verd)]" : "border-border bg-card hover:bg-hover",
                   )}
                 >

@@ -106,7 +106,7 @@ export function KitchenSink() {
                 ].map(([g, r, d, st, tone]) => (
                   <div key={g} className="grid grid-cols-[1.4fr_1fr_0.8fr_112px] items-center gap-3 border-t border-border px-4 py-3 text-[15px]">
                     <b className="font-semibold">{g}</b><span>{r}</span><span className="num">{d}</span>
-                    <span className={cn("justify-self-end rounded-full px-2.5 py-1 text-[12.5px] font-bold", tone === "guest" ? "bg-[#e7ecfc] text-[var(--guest)]" : "bg-[#e3f4ec] text-[var(--verd)]")}>{st === "In" ? "Checked in" : st}</span>
+                    <span className={cn("justify-self-end rounded-full px-2.5 py-1 text-[12px] font-bold", tone === "guest" ? "bg-[#e7ecfc] text-[var(--guest)]" : "bg-[#e3f4ec] text-[var(--verd)]")}>{st === "In" ? "Checked in" : st}</span>
                   </div>
                 ))}
               </div>
@@ -135,7 +135,7 @@ export function KitchenSink() {
               <div className="h-16 border-b border-border" style={{ background: value }} />
               <div className="px-3 py-2.5">
                 <b className="block text-[14px]">{name}</b>
-                <span className="text-[12.5px] text-muted-foreground">{job}</span>
+                <span className="text-[12px] text-muted-foreground">{job}</span>
               </div>
             </div>
           ))}
@@ -152,7 +152,7 @@ export function KitchenSink() {
             <p className="text-[13px] text-muted-foreground">Small text: Room Apt A · 4 nights</p>
           </div>
           <div className="space-y-2 rounded-xl bg-card p-5 ring-1 ring-border">
-            <p className="text-[13.5px] font-semibold text-muted-foreground">Money is always large and even-width</p>
+            <p className="text-[14px] font-semibold text-muted-foreground">Money is always large and even-width</p>
             <p className="font-display num text-[46px] leading-none font-extrabold tracking-[-0.02em]">GH₵ 1,350.00</p>
             <p className="num text-[16px] font-bold text-danger">Owes GH₵ 600</p>
             <p className="num text-[15px]">GH₵ 111.11 · GH₵ 999.99 · GH₵ 450.00</p>
@@ -366,7 +366,7 @@ export function KitchenSink() {
             <div className="surface-brand mx-6 mt-5 flex items-center gap-4 rounded-xl px-5 py-4">
               <RoomOpening state="ready" size={52} />
               <div>
-                <span className="block text-[13.5px] font-semibold text-muted-foreground">Money received</span>
+                <span className="block text-[14px] font-semibold text-muted-foreground">Money received</span>
                 <span className="font-display num text-[44px] leading-tight font-extrabold tracking-[-0.02em]">GH₵ 350.00</span>
               </div>
             </div>

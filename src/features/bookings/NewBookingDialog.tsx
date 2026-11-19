@@ -152,7 +152,7 @@ export function NewBookingDialog({ open, onClose }: { open: boolean; onClose: ()
           </p>
 
           {advance && nights > 0 && (
-            <p className="rounded-xl bg-[#fbf0dc] px-4 py-3 text-[14.5px] font-semibold text-[var(--ochre-ink)]">
+            <p className="rounded-xl bg-[#fbf0dc] px-4 py-3 text-[14px] font-semibold text-[var(--ochre-ink)]">
               {!unitPick
                 ? "This guest arrives after today, so a deposit of the first night is due within 24 hours, or the room is released."
                 : pickedRate && pickedRate > 0
@@ -162,7 +162,7 @@ export function NewBookingDialog({ open, onClose }: { open: boolean; onClose: ()
           )}
 
           {problem && (
-            <p role="alert" className="rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14.5px] font-semibold text-[var(--danger)]">
+            <p role="alert" className="rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14px] font-semibold text-[var(--danger)]">
               {problem}
             </p>
           )}

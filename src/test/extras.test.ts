@@ -82,9 +82,9 @@ describe("summariseBill", () => {
 describe("extra drafts", () => {
   const base = { service: water, name: "", quantity: 2, unitPrice: 10, reason: "" };
   it("reads back the line before it is saved", () => {
-    expect(readBack(base, "201", "Akosua Mensah")).toBe("Add 2 × Bottled water, GH₵ 20, to Room 201 — Akosua Mensah");
+    expect(readBack(base, "201", "Akosua Mensah")).toBe("Add 2 × Bottled water, GH₵ 20, to Room 201, Akosua Mensah");
     expect(readBack({ ...base, service: null, name: "Phone charger", quantity: 1, unitPrice: 50 }, "Room 3", "Kofi")).toBe(
-      "Add 1 × Phone charger, GH₵ 50, to Room 3 — Kofi",
+      "Add 1 × Phone charger, GH₵ 50, to Room 3, Kofi",
     );
   });
   it("needs no reason at the list price", () => {

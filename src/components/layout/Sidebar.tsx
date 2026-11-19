@@ -34,7 +34,7 @@ export function Sidebar({ compact }: { compact: boolean }) {
   const navigate = useNavigate();
   const items = staffNav();
   // The pill goes on the item whose address matches the most of the current page, so /finance/payments
-  // lights up "Payments", not also "Money" (/finance).
+  // lights up "Payments", not also "Money overview" (/finance).
   const bare = (to: string) => to.split("?")[0] ?? to;
   const matches = (to: string) => (bare(to) === "/" ? path === "/" : path === bare(to) || path.startsWith(`${bare(to)}/`));
   const best = items.filter((i) => matches(i.to)).sort((a, b) => bare(b.to).length - bare(a.to).length)[0]?.to;
@@ -56,7 +56,7 @@ export function Sidebar({ compact }: { compact: boolean }) {
         {!compact && (
           <span className="min-w-0 leading-tight">
             <span className="font-display block text-[16px] font-bold text-white">{PROPERTY_NAME}</span>
-            <span className="block text-[12.5px] text-[var(--muted-foreground)]">Staff app</span>
+            <span className="block text-[12px] text-[var(--muted-foreground)]">Staff app</span>
           </span>
         )}
       </Link>
@@ -77,7 +77,7 @@ export function Sidebar({ compact }: { compact: boolean }) {
                         "flex items-center rounded-[10px] transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.97]",
                         compact
                           ? "min-h-[60px] flex-col justify-center gap-1 px-0.5 text-center text-[11px] leading-tight"
-                          : "h-11 gap-3 px-3 text-[14.5px]",
+                          : "h-11 gap-3 px-3 text-[14px]",
                         active
                           ? "bg-[var(--ochre)] font-semibold text-[var(--shell)] shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_1px_2px_rgb(0_0_0/0.25)]"
                           : "text-[var(--muted-foreground)] hover:bg-hover hover:text-white",
@@ -103,7 +103,7 @@ export function Sidebar({ compact }: { compact: boolean }) {
           }}
           className={cn(
             "flex w-full cursor-pointer items-center rounded-[10px] text-[var(--muted-foreground)] transition-[color,background-color,transform] duration-150 ease-out hover:bg-hover hover:text-white active:scale-[0.97]",
-            compact ? "min-h-[56px] flex-col justify-center gap-1 text-[11px]" : "h-11 gap-3 px-3 text-[14.5px]",
+            compact ? "min-h-[56px] flex-col justify-center gap-1 text-[11px]" : "h-11 gap-3 px-3 text-[14px]",
           )}
         >
           <LogOut className="size-5" strokeWidth={1.8} aria-hidden />
@@ -132,7 +132,7 @@ export function PageBar({ onSearch }: { onSearch: () => void }) {
       <button
         type="button"
         onClick={onSearch}
-        className="flex h-11 w-full max-w-[420px] cursor-pointer items-center gap-2.5 rounded-xl bg-card px-3.5 text-[14.5px] text-subtle shadow-xs ring-1 ring-input transition-[box-shadow,color] duration-150 hover:text-muted-foreground hover:ring-foreground/20"
+        className="flex h-11 w-full max-w-[420px] cursor-pointer items-center gap-2.5 rounded-xl bg-card px-3.5 text-[14px] text-subtle shadow-xs ring-1 ring-input transition-[box-shadow,color] duration-150 hover:text-muted-foreground hover:ring-foreground/20"
       >
         <Search className="size-[18px]" strokeWidth={2} aria-hidden />
         <span className="flex-1 truncate text-left">Search guests, bookings, rooms</span>
@@ -146,8 +146,8 @@ export function PageBar({ onSearch }: { onSearch: () => void }) {
       >
         <Avatar name={me.name} className="size-10 border-0 bg-[var(--shell)] text-[13px] text-white" />
         <span className="hidden leading-tight sm:block">
-          <b className="block text-[14.5px] font-semibold">{me.name}</b>
-          <span className="text-[12.5px] text-muted-foreground">{me.roles.join(" · ")}</span>
+          <b className="block text-[14px] font-semibold">{me.name}</b>
+          <span className="text-[12px] text-muted-foreground">{me.roles.join(" · ")}</span>
         </span>
       </Link>
     </div>

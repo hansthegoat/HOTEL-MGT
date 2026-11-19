@@ -6,7 +6,7 @@ import { MailLineView } from "./ReceiptActions";
 
 /**
  * Under a deposit payment link: whether the link also went to the guest by email ("Emailed to a…@gmail.com at 14:32",
- * or "No email on file — add one to send"). Nothing at all for other links, or before guest emails are switched on.
+ * or "No email on file. Add one to send"). Nothing at all for other links, or before guest emails are switched on.
  */
 export function DepositLinkMail({ paymentId }: { paymentId: string }) {
   const [until] = useState(() => Date.now() + 60_000);

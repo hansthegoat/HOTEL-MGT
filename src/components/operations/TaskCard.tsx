@@ -216,7 +216,7 @@ export function TaskCard({
                         notes: [
                           ...task.notes,
                           {
-                            text: "Skipped — manager review requested",
+                            text: "Skipped. Manager review requested",
                             author: task.assignee ?? "Staff",
                             at: new Date().toISOString(),
                           },

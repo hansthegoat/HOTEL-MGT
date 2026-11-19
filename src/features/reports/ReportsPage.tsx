@@ -245,7 +245,7 @@ function Sections({ r, data, period }: { r: Computed; data: ReportData; period: 
             note={occ.available > 0 ? `${occ.occupied} of ${occ.available} room-nights` : "No active rooms"}
           />
         </div>
-        <p className="mt-4 flex items-start gap-2 text-[13.5px] text-muted-foreground">
+        <p className="mt-4 flex items-start gap-2 text-[14px] text-muted-foreground">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
             Occupancy = room-nights with a guest checked in or out ÷ (active rooms × days in the period, up to today).
@@ -288,7 +288,7 @@ function Sections({ r, data, period }: { r: Computed; data: ReportData; period: 
             note={book.avgStay === null ? "No arrivals" : plural(book.arrivedCount, "arrival", "arrivals")}
           />
         </div>
-        <p className="mt-4 flex items-start gap-2 text-[13.5px] text-muted-foreground">
+        <p className="mt-4 flex items-start gap-2 text-[14px] text-muted-foreground">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
             "Same day" means booked on the day of arrival, which is how walk-ins show. Average stay counts guests who

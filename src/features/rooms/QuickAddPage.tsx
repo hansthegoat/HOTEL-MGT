@@ -94,7 +94,7 @@ export function QuickAddView({ existing, saveOne, onSaved, onDirtyChange, initia
   return (
     <div ref={formRef} className="grid max-w-4xl gap-5 pb-4">
       {stopped && (
-        <p role="alert" className="flex items-start gap-2.5 rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14.5px] font-semibold text-[var(--danger)]">
+        <p role="alert" className="flex items-start gap-2.5 rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14px] font-semibold text-[var(--danger)]">
           <AlertTriangle className="mt-0.5 size-4.5 shrink-0" aria-hidden />
           {stopped}
         </p>
@@ -201,7 +201,7 @@ export function QuickAddView({ existing, saveOne, onSaved, onDirtyChange, initia
           <div className="min-w-0" aria-live="polite">
             {typed > 0 ? (
               <>
-                <p className="num text-[14.5px] font-bold">
+                <p className="num text-[14px] font-bold">
                   {doneCount} of {typed} saved
                   {failed > 0 && <span className="font-semibold text-danger"> · {failed} need attention</span>}
                 </p>
@@ -210,7 +210,7 @@ export function QuickAddView({ existing, saveOne, onSaved, onDirtyChange, initia
                 </div>
               </>
             ) : (
-              <p className="text-[14.5px] text-muted-foreground">Fill in at least one room.</p>
+              <p className="text-[14px] text-muted-foreground">Fill in at least one room.</p>
             )}
           </div>
           {allDone ? (

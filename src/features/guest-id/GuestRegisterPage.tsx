@@ -70,7 +70,7 @@ export function GuestRegisterPage() {
         <Button size="lg" variant={full ? "secondary" : "outline"} onClick={() => setFull(!full)}>
           {full ? <EyeOff aria-hidden /> : <Eye aria-hidden />} {full ? "Hide full ID numbers" : "Show full ID numbers"}
         </Button>
-        {full && <p className="basis-full text-[13.5px] text-muted-foreground">Showing full numbers is recorded with your name.</p>}
+        {full && <p className="basis-full text-[14px] text-muted-foreground">Showing full numbers is recorded with your name.</p>}
         {!range.ok && <p className="basis-full text-[14px] font-semibold text-danger">{range.message}</p>}
       </div>
 
@@ -114,13 +114,13 @@ export function GuestRegisterPage() {
                       <Link to="/reservations/$id" params={{ id: r.reservationId }} className="font-bold hover:underline">
                         {r.guestName}
                       </Link>
-                      {r.checkedInBy && <span className="block text-[12.5px] text-muted-foreground">Checked in by {r.checkedInBy}</span>}
+                      {r.checkedInBy && <span className="block text-[12px] text-muted-foreground">Checked in by {r.checkedInBy}</span>}
                     </td>
                     <td className="py-2.5 pr-3">{r.nationality ?? "—"}</td>
                     <td className="num py-2.5 pr-3">
                       {r.idNumber ? (
                         <>
-                          <span className="block text-[12.5px] text-muted-foreground">{idTypeLabel(r.idType)}</span>
+                          <span className="block text-[12px] text-muted-foreground">{idTypeLabel(r.idType)}</span>
                           {r.idNumber}
                         </>
                       ) : (
@@ -139,7 +139,7 @@ export function GuestRegisterPage() {
                     <td className="num py-2.5 pr-3">{day(r.arrival)}</td>
                     <td className="num py-2.5 pr-3">
                       {day(r.departure)}
-                      {r.checkedOut && <span className="block text-[12.5px] text-muted-foreground">left</span>}
+                      {r.checkedOut && <span className="block text-[12px] text-muted-foreground">left</span>}
                     </td>
                   </tr>
                 ))}

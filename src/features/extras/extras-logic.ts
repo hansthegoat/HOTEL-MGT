@@ -110,9 +110,9 @@ export function draftProblem(d: ExtraDraft, afterCheckout = false): string | nul
 
 const roomWords = (room: string) => (/^room\b/i.test(room) ? room : `Room ${room}`);
 
-/** The read-back: "Add 2 × Bottled water, GH₵ 20, to Room 201 — Akosua Mensah" */
+/** The read-back: "Add 2 × Bottled water, GH₵ 20, to Room 201, Akosua Mensah" */
 export function readBack(d: ExtraDraft, room: string, guest: string): string {
-  return `Add ${d.quantity} × ${draftName(d)}, ${formatCedis(draftAmount(d))}, to ${roomWords(room)} — ${guest}`;
+  return `Add ${d.quantity} × ${draftName(d)}, ${formatCedis(draftAmount(d))}, to ${roomWords(room)}, ${guest}`;
 }
 
 /** Status words from getReservations ("Checked In", "Checked Out"). */

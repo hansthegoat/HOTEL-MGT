@@ -56,7 +56,7 @@ export function GuestIdFields({
               aria-pressed={draft.type === t.value}
               onClick={() => set({ type: t.value as IdType })}
               className={cn(
-                "flex min-h-14 cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-left text-[14.5px] font-bold transition-[border-color,background-color,transform] duration-150 ease-out hover:bg-hover active:scale-[0.98]",
+                "flex min-h-14 cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-left text-[14px] font-bold transition-[border-color,background-color,transform] duration-150 ease-out hover:bg-hover active:scale-[0.98]",
                 draft.type === t.value && "border-[var(--verd)] bg-[#e3f4ec] hover:bg-[#e3f4ec]",
               )}
             >
@@ -92,7 +92,7 @@ export function GuestIdFields({
             <BadgeCheck className="size-4" aria-hidden /> {check.value}
           </p>
         ) : (
-          <p id={`${idPrefix}-number-hint`} className="mt-1.5 text-[13.5px] text-muted-foreground">
+          <p id={`${idPrefix}-number-hint`} className="mt-1.5 text-[14px] text-muted-foreground">
             {type.value === "ghana_card" ? "GHA, then 9 digits, then 1 digit. Dashes are added for you." : type.hint}
           </p>
         )}
@@ -232,7 +232,7 @@ export function NoIdOverride({
       <p className="flex items-center gap-2 text-[15px] font-bold text-[var(--ochre-ink)]">
         <ShieldAlert className="size-5" aria-hidden /> Check in without an ID
       </p>
-      <p className="text-[13.5px]">The owner will see this on their list. Say why there is no ID.</p>
+      <p className="text-[14px]">The owner will see this on their list. Say why there is no ID.</p>
       <Textarea
         aria-label="Why is there no ID?"
         maxLength={300}

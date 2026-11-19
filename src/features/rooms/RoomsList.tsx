@@ -56,7 +56,7 @@ export function RoomCard({ room, status, canEdit }: { room: Room; status?: UnitS
             {room.rate != null ? (
               <>
                 <p className="num text-[20px] leading-tight font-bold">{formatCedis(room.rate)}</p>
-                <p className="text-[12.5px] text-muted-foreground">a night</p>
+                <p className="text-[12px] text-muted-foreground">a night</p>
               </>
             ) : (
               <p className="text-[13px] font-semibold text-danger">No rate yet</p>

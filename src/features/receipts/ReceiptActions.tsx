@@ -244,7 +244,7 @@ export function ReceiptActions({
             aria-invalid={Boolean(problem)}
             className="h-12 text-[16px]"
           />
-          <p className="text-[13.5px] text-muted-foreground">This is saved on the guest's details, then the receipt is sent.</p>
+          <p className="text-[14px] text-muted-foreground">This is saved on the guest's details, then the receipt is sent.</p>
           <div className="grid grid-cols-[1fr_1.6fr] gap-2.5">
             <Button type="button" size="lg" variant="outline" disabled={send.isPending} onClick={() => setEditing(false)}>
               Cancel

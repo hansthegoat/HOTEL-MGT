@@ -153,7 +153,7 @@ export function MyTasksPage() {
                   </div>
                   <p
                     className={cn(
-                      "mt-3 flex items-center gap-2 text-[14.5px]",
+                      "mt-3 flex items-center gap-2 text-[14px]",
                       n.tone === "gold"
                         ? "font-semibold text-[var(--ochre-ink)]"
                         : "text-muted-foreground",

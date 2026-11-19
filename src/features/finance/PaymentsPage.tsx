@@ -170,13 +170,13 @@ export function PaymentsListView({
                 <b className="num justify-self-end text-[19px] font-bold lg:order-4 lg:justify-self-start lg:text-[15px]">
                   {formatCedis(p.amount)}
                 </b>
-                <span className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14.5px] text-muted-foreground lg:contents lg:text-[15px] lg:text-foreground">
+                <span className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-muted-foreground lg:contents lg:text-[15px] lg:text-foreground">
                   <span className="lg:order-2 lg:truncate">{p.unitName}</span>
                   <span aria-hidden className="lg:hidden">
                     ·
                   </span>
                   <span className="lg:order-3">
-                    <MethodTag method={p.method} className="text-[14.5px] lg:text-[15px]" />
+                    <MethodTag method={p.method} className="text-[14px] lg:text-[15px]" />
                   </span>
                 </span>
                 <span className="col-span-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 lg:contents">

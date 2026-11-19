@@ -204,7 +204,7 @@ export function BookingsListView({
                   <span className="justify-self-end lg:order-5 lg:justify-self-start">
                     <BookingTag status={r.status} />
                   </span>
-                  <span className="col-span-2 flex flex-wrap gap-x-2 text-[14.5px] text-muted-foreground lg:contents lg:text-[15px] lg:text-foreground">
+                  <span className="col-span-2 flex flex-wrap gap-x-2 text-[14px] text-muted-foreground lg:contents lg:text-[15px] lg:text-foreground">
                     <span className="lg:truncate">{r.unitName}</span>
                     <span aria-hidden className="lg:hidden">
                       ·
@@ -217,7 +217,7 @@ export function BookingsListView({
                     </span>
                     <span className="num lg:text-muted-foreground">{nightsWord(n)}</span>
                   </span>
-                  <span className="col-span-2 flex items-center justify-between text-[14.5px] lg:order-6 lg:col-span-1 lg:justify-end lg:text-right">
+                  <span className="col-span-2 flex items-center justify-between text-[14px] lg:order-6 lg:col-span-1 lg:justify-end lg:text-right">
                     <Balance r={r} />
                     <ChevronRight className="size-5 text-muted-foreground lg:hidden" aria-hidden />
                   </span>

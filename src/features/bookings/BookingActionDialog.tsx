@@ -131,7 +131,7 @@ export function BookingActionDialog({
         </div>
 
         {owed > 0 && (
-          <p className="mx-6 mt-3 flex items-start gap-2 rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14.5px] font-semibold text-[var(--danger)]">
+          <p className="mx-6 mt-3 flex items-start gap-2 rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14px] font-semibold text-[var(--danger)]">
             <TriangleAlert className="mt-0.5 size-4.5 shrink-0" aria-hidden />
             <span>
               <span className="num">{formatCedis(owed)}</span> is still on this bill. Finance will need to look at it.
@@ -140,7 +140,7 @@ export function BookingActionDialog({
         )}
 
         {depositNote && (
-          <p className="mx-6 mt-3 rounded-xl bg-[#fbf0dc] px-4 py-3 text-[14.5px] font-semibold text-[var(--ochre-ink)]">{depositNote}</p>
+          <p className="mx-6 mt-3 rounded-xl bg-[#fbf0dc] px-4 py-3 text-[14px] font-semibold text-[var(--ochre-ink)]">{depositNote}</p>
         )}
 
         <form
@@ -191,7 +191,7 @@ export function BookingActionDialog({
           </div>
 
           {error && (
-            <p role="alert" className="flex items-start gap-2 rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14.5px] font-semibold text-[var(--danger)]">
+            <p role="alert" className="flex items-start gap-2 rounded-xl bg-[#fbe6e6] px-4 py-3 text-[14px] font-semibold text-[var(--danger)]">
               <TriangleAlert className="mt-0.5 size-4.5 shrink-0" aria-hidden />
               {error}
             </p>

@@ -32,13 +32,13 @@ export function AmenityList({ keys, max, className }: { keys: string[]; max?: nu
       {shown.map((k) => {
         const Icon = amenityIcon(k);
         return (
-          <li key={k} className="flex items-center gap-1.5 text-[13.5px] text-muted-foreground">
+          <li key={k} className="flex items-center gap-1.5 text-[14px] text-muted-foreground">
             <Icon className="size-4 shrink-0" strokeWidth={1.9} aria-hidden />
             {amenityLabel(k)}
           </li>
         );
       })}
-      {more > 0 && <li className="text-[13.5px] font-semibold text-muted-foreground">+{more} more</li>}
+      {more > 0 && <li className="text-[14px] font-semibold text-muted-foreground">+{more} more</li>}
     </ul>
   );
 }

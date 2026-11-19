@@ -49,7 +49,7 @@ const pillWord: Record<string, string> = { Confirmed: "Booked" };
 
 function BookingPill({ status }: { status: string }) {
   return (
-    <span className={cn("inline-flex rounded-full px-2.5 py-1 text-[12.5px] font-bold whitespace-nowrap", pill[status] ?? "bg-hover text-muted-foreground")}>
+    <span className={cn("inline-flex rounded-full px-2.5 py-1 text-[12px] font-bold whitespace-nowrap", pill[status] ?? "bg-hover text-muted-foreground")}>
       {pillWord[status] ?? status}
     </span>
   );

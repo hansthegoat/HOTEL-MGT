@@ -67,7 +67,7 @@ function DepositRefund({ reservationId, guest, due, roles }: { reservationId: st
           {live.status === "requested" ? "Waiting for the owner or a manager to approve it." : live.status === "approved" ? "Approved. It will be sent back to the guest." : live.status === "sent" ? "On its way to the guest." : "Given back to the guest."}
         </span>
         {seesList && (
-          <Link to="/finance/refunds" className="ml-auto text-[14.5px] font-semibold text-accent underline-offset-4 hover:underline">
+          <Link to="/finance/refunds" className="ml-auto text-[14px] font-semibold text-accent underline-offset-4 hover:underline">
             Open refunds
           </Link>
         )}
@@ -194,7 +194,7 @@ export function DepositPanel({
         <DepositRefund reservationId={reservationId} guest={guest} due={deposit.due} roles={myRoles()} />
       )}
       {note && (
-        <p role="status" className="mt-3 flex items-start gap-2 rounded-xl bg-hover px-4 py-3 text-[14.5px] font-semibold">
+        <p role="status" className="mt-3 flex items-start gap-2 rounded-xl bg-hover px-4 py-3 text-[14px] font-semibold">
           <Info className="mt-0.5 size-4.5 shrink-0 text-muted-foreground" aria-hidden />
           {note}
         </p>
