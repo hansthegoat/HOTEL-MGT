@@ -172,6 +172,7 @@ export function canVisit(role: Role, path: string) {
   if (role === "Reception")
     return (
       path === "/front-desk" ||
+      path === "/calendar" ||
       path === "/reservations" ||
       path.startsWith("/reservations/") ||
       /^\/finance\/payments\/[^/]+$/.test(path)

@@ -54,6 +54,7 @@ function frontLineNav(role: Role): NavItem[] {
     return [
       { title: "Today", to: "/front-desk", icon: ConciergeBell },
       { title: "Bookings", to: "/reservations", icon: BookOpen },
+      { title: "Calendar", to: "/calendar", icon: CalendarDays },
       { title: "Guests", to: "/guests", icon: Users, built: true },
     ];
   if (role === "Housekeeping")
@@ -73,12 +74,51 @@ function frontLineNav(role: Role): NavItem[] {
 
 export function staffNav(): NavItem[] {
   const { role, roles } = getStaff();
+  return staffNavFor(role, roles);
+}
+
+/** The menu for a given primary role and role list (pure, for tests). */
+export function staffNavFor(role: Role, roles: readonly Role[]): NavItem[] {
   if (role === "Reception" || role === "Housekeeping" || role === "Maintenance") {
     const merged = new Map<string, NavItem>();
     for (const r of roles) for (const item of frontLineNav(r)) merged.set(item.to, item);
     return [...merged.values()];
   }
   return navItems.filter((item) => canVisitAny(roles, item.to));
+}
+
+/** Menu groups, by path, shared by the sidebar and the phone Menu sheet. */
+export const NAV_GROUPS: { label: string; paths: string[] }[] = [
+  { label: "Front desk", paths: ["/", "/front-desk", "/reservations", "/calendar", "/guests", "/guest-register"] },
+  { label: "Rooms", paths: ["/housekeeping", "/maintenance", "/units"] },
+  { label: "Money", paths: ["/finance", "/finance/payments", "/finance/refunds", "/extras", "/night-audit", "/reports"] },
+  { label: "Team", paths: ["/staff", "/settings"] },
+];
+
+/** Splits a menu into the groups above. Front-line staff (five items or fewer) see one plain list. */
+export function groupedNav(items: NavItem[]) {
+  if (items.length <= 5) return [{ label: "", items }];
+  const out = NAV_GROUPS.map((g) => ({ label: g.label, items: items.filter((i) => g.paths.includes(i.to)) }));
+  const rest = items.filter((i) => !NAV_GROUPS.some((g) => g.paths.includes(i.to)));
+  if (rest.length) out.push({ label: "More", items: rest });
+  return out.filter((g) => g.items.length);
+}
+
+const MONEY_TAB: NavItem = { title: "Money", to: "/finance", icon: Landmark };
+const byPath = (to: string) => navItems.find((n) => n.to === to)!;
+
+/**
+ * The phone's bottom tabs (three, then More). Owner and manager: Overview, Today, Money (Calendar
+ * if they cannot see money). Finance: Overview, Money, Payments. Reception: Today, Bookings,
+ * Calendar. Housekeeping and maintenance keep their own first three.
+ */
+export function mobileTabsFor(role: Role, roles: readonly Role[]): NavItem[] {
+  const can = (to: string) => canVisitAny(roles, to);
+  if (role === "Owner" || role === "Manager")
+    return [byPath("/"), byPath("/front-desk"), can("/finance") ? MONEY_TAB : byPath("/calendar")];
+  if (role === "Finance/Admin") return [byPath("/"), MONEY_TAB, byPath("/finance/payments")];
+  if (role === "Reception") return [byPath("/front-desk"), byPath("/reservations"), byPath("/calendar")].filter((t) => can(t.to));
+  return staffNavFor(role, roles).slice(0, 3);
 }
 
 export function titleForPath(path: string) {

@@ -389,9 +389,46 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* ---- Phone chrome (below 768px) ------------------------------------------------------------
+   Apple-style: a light translucent tab bar that content scrolls under, grouped rows with a
+   hairline inset past the icon, and a press highlight that lands the instant a finger touches. */
+@utility tab-material {
+  background-color: rgb(255 255 255 / 0.8);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 -1px 0 rgb(16 24 40 / 0.08);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tab-material { background-color: var(--card); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tab-material { background-color: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* Instant grey on touch-down, a short fade on release (reduced motion: the global rule makes both instant) */
+@utility press-row {
+  transition: background-color 200ms var(--ease-out);
+  &:active { background-color: var(--hover); transition-duration: 0ms; }
+}
+/* Hairlines between grouped rows, starting past the leading icon (iOS inset separators) */
+@utility inset-rows {
+  & > li + li { position: relative; }
+  & > li + li::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: var(--row-inset, 52px);
+    height: 1px;
+    background: var(--border);
+    pointer-events: none;
+  }
+}
+
 @layer base {
   * { border-color: var(--color-border); }
-  html { -webkit-font-smoothing: antialiased; }
+  html { -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+  /* No double-tap-zoom wait: taps fire at once */
+  a, button, [role="button"], summary, label { touch-action: manipulation; }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);

@@ -20,7 +20,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // iOS Safari only applies :active (the instant press highlight) once a touch listener exists
+    const noop = () => {};
+    document.addEventListener("touchstart", noop, { passive: true });
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("touchstart", noop);
+    };
   }, []);
 
   const mobile = bp === "mobile";
@@ -42,7 +48,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           ) : (
             <PageBar onSearch={() => setCmdOpen(true)} />
           )}
-          <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 pb-[calc(56px+env(safe-area-inset-bottom)+24px)] md:px-6 md:py-7 lg:px-8">
+          <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-4 pb-[calc(56px+env(safe-area-inset-bottom)+24px)] md:px-6 md:py-7 lg:px-8">
             {children}
           </main>
         </div>

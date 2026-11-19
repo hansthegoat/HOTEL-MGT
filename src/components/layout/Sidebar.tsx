@@ -4,24 +4,8 @@ import { LogOut, Search } from "lucide-react";
 import { BrandMark } from "@/components/shared/Wordmark";
 import { getStaff, signOut } from "@/lib/auth";
 import { cn, PROPERTY_NAME } from "@/lib/utils";
-import { staffNav, type NavItem } from "./nav";
+import { groupedNav, staffNav } from "./nav";
 import { Avatar } from "./UserMenu";
-
-/** Menu groups, by path. Front-line staff (five items or fewer) see one plain list. */
-const GROUPS: { label: string; paths: string[] }[] = [
-  { label: "Front desk", paths: ["/", "/front-desk", "/reservations", "/calendar", "/guests", "/guest-register"] },
-  { label: "Rooms", paths: ["/housekeeping", "/maintenance", "/units"] },
-  { label: "Money", paths: ["/finance", "/finance/payments", "/finance/refunds", "/extras", "/night-audit", "/reports"] },
-  { label: "Team", paths: ["/staff", "/settings"] },
-];
-
-function grouped(items: NavItem[]) {
-  if (items.length <= 5) return [{ label: "", items }];
-  const out = GROUPS.map((g) => ({ label: g.label, items: items.filter((i) => g.paths.includes(i.to)) }));
-  const rest = items.filter((i) => !GROUPS.some((g) => g.paths.includes(i.to)));
-  if (rest.length) out.push({ label: "More", items: rest });
-  return out.filter((g) => g.items.length);
-}
 
 /**
  * The navy sidebar (owner's reference): logo on top, every menu item visible with its word,
@@ -39,7 +23,7 @@ export function Sidebar({ compact }: { compact: boolean }) {
   const matches = (to: string) => (bare(to) === "/" ? path === "/" : path === bare(to) || path.startsWith(`${bare(to)}/`));
   const best = items.filter((i) => matches(i.to)).sort((a, b) => bare(b.to).length - bare(a.to).length)[0]?.to;
   const isActive = (to: string) => to === best;
-  const groups = grouped(items);
+  const groups = groupedNav(items);
 
   return (
     <aside
