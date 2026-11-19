@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -6,8 +6,9 @@ import { z } from "zod";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { hasRecoverySession, setNewPassword, signOut } from "@/lib/auth";
-import { AuthFrame } from "./AuthFrame";
+import { getTwoStepState, hasRecoverySession, setNewPassword, signOut, verifyTwoStepCode } from "@/lib/auth";
+import { cn } from "@/lib/utils";
+import { AuthFrame, authInputCls } from "./AuthFrame";
 import { PasswordField, PasswordRules } from "./PasswordField";
 import { PASSWORD_MIN, passwordRules } from "./password-rules";
 import { passwordChangeErrorMessage } from "./auth-errors";
@@ -27,11 +28,17 @@ type Values = z.infer<typeof schema>;
 /**
  * Landing page for password-reset and invitation emails. Supabase signs the person in from the
  * link; they choose a password here, then sign in again with it.
+ * People with two-step sign-in (owner, manager, finance) must enter their authenticator code first:
+ * Supabase will not change a password on such an account without it.
  */
 export function SetPasswordPage() {
   const navigate = useNavigate();
   const [linkState, setLinkState] = useState<"checking" | "valid" | "invalid">("checking");
   const [submitting, setSubmitting] = useState(false);
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [checkingCode, setCheckingCode] = useState(false);
   const {
     register,
     handleSubmit,
@@ -43,11 +50,35 @@ export function SetPasswordPage() {
 
   useEffect(() => {
     let cancelled = false;
-    hasRecoverySession().then((ok) => !cancelled && setLinkState(ok ? "valid" : "invalid"));
+    (async () => {
+      const ok = await hasRecoverySession();
+      if (ok) {
+        // An account with an authenticator needs its code before the password can change
+        const state = await getTwoStepState().catch(() => "ok" as const);
+        if (!cancelled) setNeedsCode(state === "verify");
+      }
+      if (!cancelled) setLinkState(ok ? "valid" : "invalid");
+    })();
     return () => {
       cancelled = true;
     };
   }, []);
+
+  const submitCode = async (e: FormEvent) => {
+    e.preventDefault();
+    if (code.length !== 6 || checkingCode) return;
+    setCheckingCode(true);
+    setCodeError(null);
+    try {
+      await verifyTwoStepCode(code);
+      setNeedsCode(false);
+    } catch (err) {
+      setCodeError(err instanceof Error ? err.message : "That code didn't work. Try the newest code.");
+      setCode("");
+    } finally {
+      setCheckingCode(false);
+    }
+  };
 
   const onSubmit = async ({ password }: Values) => {
     setSubmitting(true);
@@ -84,6 +115,42 @@ export function SetPasswordPage() {
         <Button asChild variant="ghost" className="mt-3 w-full">
           <Link to="/login">Back to sign in</Link>
         </Button>
+      </AuthFrame>
+    );
+  }
+
+  if (needsCode) {
+    return (
+      <AuthFrame title="Enter your code" subtitle="Your account has two-step sign-in. Open your authenticator app and type the 6-digit code.">
+        <form onSubmit={submitCode} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="code" className="text-[13px] font-medium">
+              6-digit code
+            </label>
+            <input
+              id="code"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="one-time-code"
+              autoFocus
+              value={code}
+              aria-invalid={!!codeError}
+              onChange={(e) => !checkingCode && setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              className={cn(authInputCls, "num text-center text-[22px] tracking-[0.4em] md:text-[22px]")}
+            />
+            {codeError && (
+              <p role="alert" className="text-[12px] text-danger">
+                {codeError}
+              </p>
+            )}
+          </div>
+          <Button type="submit" size="lg" disabled={code.length !== 6 || checkingCode} className="w-full">
+            {checkingCode ? "Checking…" : "Continue"}
+          </Button>
+          <p className="text-center text-[13px] text-muted-foreground">
+            Lost the phone with your authenticator? Ask the owner to reset your two-step sign-in.
+          </p>
+        </form>
       </AuthFrame>
     );
   }
