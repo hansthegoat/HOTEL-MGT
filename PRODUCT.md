@@ -32,6 +32,10 @@ A system built for a small Ghanaian short-stay inn run by a small team: simple e
 
 - Under 15 rooms and apartments: every unit can be shown at once.
 - Walk-ins and short stays are a core business, not an exception.
+- Booking types to support: overnight guest-room stays at a nightly rate, short guest-room stays at an hourly rate, and conference-room hire at its own hourly rate. A flat day-use package is optional and has no agreed hours or rate.
+- For short stays and conference hire, charge a one-hour minimum and round longer durations up to the next 30-minute block. For example, 45 minutes bills as one hour and 75 minutes bills as 1.5 hours. Future hourly reservations require full payment to hold the slot. Walk-ins pay on arrival.
+- Managers and owners set rates. Reception selects the room and times, sees the total and amount due before confirming, and the booking keeps its quoted rate when prices change. Hourly availability must check for overlapping reservations against the same room, including overnight stays.
+- Guest-room bookings require the guest's full name, phone number, ID type and number, nationality, and home address. Reception verifies the ID at arrival. Conference hire records the organizer's name, phone number and expected headcount, with company optional. Email is optional for both and can be collected when the guest wants a PDF receipt by email.
 - Payments: **cashless**. Mobile money (MTN, Telecel, AirtelTigo) and cards through Paystack (account being set up); a guest who only has cash pays by MoMo. Bank transfer for companies, recorded by Finance against the bank statement and confirmed by a second person. No cash drawer, no cash handling.
 - Currency GHS. Ghana tax setup (VAT and levies) still to be confirmed with the accountant.
 - Night audit closes each business day.
@@ -43,9 +47,15 @@ A system built for a small Ghanaian short-stay inn run by a small team: simple e
 - Built: real sign-in, roles (several per person), two-step sign-in for owner/manager/finance, staff invites and removal, permanent audit log, check-in/checkout and payment confirmation as atomic server functions, checkout with a recorded reason for any balance owed, maintenance issues.
 - Rules enforced on the server, not just hidden in the UI: no deletes, money changes only through server functions, read-back before money moves.
 - English only at launch.
-- Deposits (owner, 2026-11-18): advance bookings pay the first night as a deposit through a Paystack link; the booking is held for 24 hours waiting for it, then released. Walk-ins pay on arrival, no deposit. Cancelled 48 hours or more before arrival: deposit refunded; later, or a no-show: deposit kept. Refunds need a second person's approval.
+- Overnight deposits (owner, 2026-11-18): advance overnight bookings pay the first night as a deposit through a Paystack link; the booking is held for 24 hours waiting for it, then released. Walk-ins pay on arrival, no deposit. Cancelled 48 hours or more before arrival: deposit refunded; later, or a no-show: deposit kept. Refunds need a second person's approval.
 - Night audit runs by itself at 03:00 (database scheduler); a manager can still run it early. After 15 minutes with no activity the screen locks and the person's own 4–6 digit PIN opens it (checked on the server; 5 wrong tries sign them out); the full sign-in (password, plus the phone code for owner/manager/finance) is needed once a day per device: again after 16 hours or after 03:00, whichever comes first (owner, 2026-11-19). A room blocked for repairs goes back on sale only when a manager or owner other than the person who fixed it approves.
 - Undecided: legal business details for invoices (TIN, VAT registration), owner approval limits, channel managers (Booking.com/Airbnb later).
+
+## Staff onboarding and workflow
+
+- On first sign-in, guide each staff member through the tasks and screens they can access. Teach Owner and Manager workflows separately. For staff with several roles, combine the applicable steps and show shared steps once. Staff can skip, resume, or replay the tour from My Account. Use guided examples for payment, refunds, and other actions that would otherwise change live records.
+- Provide an owner-managed Workflow screen for reviewing role defaults and granting or restricting specific capabilities per person. Show the person's effective access, where each permission comes from, and a history of changes. Enforce effective permissions on the server. Preserve the existing independent approvals for money and room reopening.
+- Provide an in-app inbox and opt-in push notifications for every staff role. Route task assignments and personal mentions to the individual. Route unassigned work, new issues, booking events, and exceptions to the relevant team or approval queue. Check effective access before delivery and again when opening the linked record. Show minimal information on the lock screen and keep guest IDs, contact details, and payment details inside the app.
 
 ## Brand Commitments
 
