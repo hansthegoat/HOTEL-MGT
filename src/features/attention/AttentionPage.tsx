@@ -38,6 +38,7 @@ export function AttentionPage({
       error={a.error}
       retry={a.retry}
       skipped={a.skipped}
+      refreshedAt={a.refreshedAt}
       seenIds={seenIds}
       onSeen={markSeen}
       onAllSeen={markAllSeen}
@@ -53,6 +54,7 @@ export function AttentionView({
   error,
   retry,
   skipped,
+  refreshedAt,
   seenIds,
   onSeen,
   onAllSeen,
@@ -64,6 +66,7 @@ export function AttentionView({
   error: boolean;
   retry: () => void;
   skipped: SourceId[];
+  refreshedAt?: number;
   seenIds: string[];
   onSeen: (id: string) => void;
   onAllSeen: (ids: string[]) => void;
@@ -91,10 +94,15 @@ export function AttentionView({
               {title} {newCount > 0 && <CountBadge n={newCount} />}
             </h1>
             <p className="mt-1 text-[16px] text-muted-foreground">{intro}</p>
+            {!!refreshedAt && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                Last checked at <time dateTime={new Date(refreshedAt).toISOString()}>{new Date(refreshedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
+              </p>
+            )}
           </div>
-          {newCount > 1 && (
-            <Button variant="outline" size="lg" onClick={() => onAllSeen(all.map((i) => i.id))}>
-              <Check aria-hidden /> Mark all as seen
+          {shown.filter(isNew).length > 1 && (
+            <Button variant="outline" size="lg" onClick={() => onAllSeen(shown.filter(isNew).map((i) => i.id))}>
+              <Check aria-hidden /> Mark shown items as seen
             </Button>
           )}
         </div>
@@ -120,6 +128,9 @@ export function AttentionView({
             ))}
         </div>
 
+        {skipped.length > 0 && !error && (
+          <ErrorAlert message="Some checks are unavailable. This list may be incomplete." onRetry={retry} />
+        )}
         {error ? (
           <ErrorAlert message="Couldn't load the list." onRetry={retry} />
         ) : loading || !items ? (
@@ -130,7 +141,11 @@ export function AttentionView({
           </div>
         ) : shown.length === 0 ? (
           <div className="rounded-2xl bg-card shadow-sm ring-1 ring-border">
-            <AllClear seen={show === "new" ? all.length - newCount : 0} />
+            {skipped.length > 0 || group !== "all" || show === "seen" ? (
+              <p className="p-5 text-muted-foreground">No items match this view.</p>
+            ) : (
+              <AllClear seen={show === "new" ? all.length - newCount : 0} />
+            )}
           </div>
         ) : (
           <div key={`${show}-${group}`}>

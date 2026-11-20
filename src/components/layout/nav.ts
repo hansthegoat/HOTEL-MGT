@@ -17,6 +17,7 @@ import {
   Settings,
   Coffee,
   ClipboardList,
+  BellRing,
 } from "lucide-react";
 import { getStaff } from "@/lib/auth";
 import { canVisitAny, type Role } from "@/lib/operations";
@@ -31,6 +32,7 @@ export interface NavItem {
 /** In priority order: the top bar shows as many as fit and puts the rest under "More". */
 export const navItems: NavItem[] = [
   { title: "Overview", to: "/", icon: LayoutGrid, built: true },
+  { title: "Needs attention", to: "/attention", icon: BellRing, built: true },
   { title: "Today", to: "/front-desk", icon: ConciergeBell, built: true },
   { title: "Bookings", to: "/reservations", icon: BookOpen },
   { title: "Calendar", to: "/calendar", icon: CalendarDays, built: true },
@@ -89,7 +91,7 @@ export function staffNavFor(role: Role, roles: readonly Role[]): NavItem[] {
 
 /** Menu groups, by path, shared by the sidebar and the phone Menu sheet. */
 export const NAV_GROUPS: { label: string; paths: string[] }[] = [
-  { label: "Front desk", paths: ["/", "/front-desk", "/reservations", "/calendar", "/guests", "/guest-register"] },
+  { label: "Front desk", paths: ["/", "/attention", "/front-desk", "/reservations", "/calendar", "/guests", "/guest-register"] },
   { label: "Rooms", paths: ["/housekeeping", "/maintenance", "/units"] },
   { label: "Money", paths: ["/finance", "/finance/payments", "/finance/refunds", "/extras", "/night-audit", "/reports"] },
   { label: "Team", paths: ["/staff", "/settings"] },

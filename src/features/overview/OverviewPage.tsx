@@ -167,6 +167,7 @@ export function OverviewView({
     <PageTransition>
       <div className="grid gap-5 pb-10">
         <WelcomeBanner name={name} line={line} />
+        <AttentionPanel />
 
         {/* Phones: compact tiles two to a row */}
         <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
@@ -236,8 +237,6 @@ export function OverviewView({
             </div>
           )}
         </div>
-
-        <AttentionPanel />
 
         <div className="grid items-start gap-5 xl:grid-cols-[1.4fr_1fr]">
           <Panel

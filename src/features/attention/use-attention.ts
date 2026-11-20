@@ -23,6 +23,7 @@ export function useAttention() {
     skipped: q.data?.skipped ?? [],
     loading: allowed && q.isPending,
     error: q.isError,
+    refreshedAt: q.dataUpdatedAt,
     retry: () => q.refetch(),
   };
 }

@@ -21,7 +21,7 @@ export function FinanceLayout() {
   return (
     <>
       {tabs.length > 1 && (
-        <nav aria-label="Money" className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1">
+        <nav aria-label="Money" className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           {tabs.map((t) => {
             const on = current?.to === t.to;
             return (
@@ -30,7 +30,7 @@ export function FinanceLayout() {
                 to={t.to}
                 aria-current={on ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-11 shrink-0 items-center rounded-full px-4 text-[15px] font-semibold ring-1 transition-[background-color,transform] duration-150 active:scale-[0.97]",
+                  "inline-flex h-11 items-center justify-center rounded-full px-3 text-[15px] font-semibold ring-1 transition-[background-color,transform] duration-150 active:scale-[0.97]",
                   on ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground ring-border hover:bg-hover",
                 )}
               >

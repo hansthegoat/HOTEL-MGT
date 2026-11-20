@@ -43,6 +43,7 @@ export function AttentionPanelView({
   retry,
   seenIds,
   onSeen,
+  partial = false,
 }: {
   items: AttentionItem[] | undefined;
   loading: boolean;
@@ -50,6 +51,7 @@ export function AttentionPanelView({
   retry: () => void;
   seenIds: string[];
   onSeen: (id: string) => void;
+  partial?: boolean;
 }) {
   const fresh = (items ?? []).filter((i) => !seenIds.includes(i.id));
   const seenCount = (items?.length ?? 0) - fresh.length;
@@ -74,10 +76,11 @@ export function AttentionPanelView({
           <Skeleton className="h-[68px] w-full rounded-xl" />
           <Skeleton className="h-[68px] w-full rounded-xl" />
         </div>
-      ) : fresh.length === 0 ? (
+      ) : fresh.length === 0 && !partial ? (
         <AllClear seen={seenCount} />
       ) : (
         <>
+          {partial && <ErrorAlert message="Some checks are unavailable. This list may be incomplete." onRetry={retry} />}
           <AttentionList items={fresh.slice(0, SHOWN)} seenIds={seenIds} onSeen={onSeen} />
           {fresh.length > SHOWN && (
             <Link to="/attention" className="mt-3 inline-flex h-11 items-center text-[15px] font-semibold text-[var(--guest)] hover:underline">
@@ -95,5 +98,5 @@ export function AttentionPanel() {
   const a = useAttention();
   const { seenIds, markSeen } = useSeenItems(a.userId);
   if (!a.allowed) return null;
-  return <AttentionPanelView items={a.items} loading={a.loading} error={a.error} retry={a.retry} seenIds={seenIds} onSeen={markSeen} />;
+  return <AttentionPanelView items={a.items} loading={a.loading} error={a.error} retry={a.retry} seenIds={seenIds} onSeen={markSeen} partial={a.skipped.length > 0} />;
 }

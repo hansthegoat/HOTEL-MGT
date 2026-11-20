@@ -148,8 +148,8 @@ export function TodayView({
       )}
 
       {/* Lists first in reading order: above the rooms on tablets and phones, a left column from 1280px */}
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[380px_minmax(0,1fr)]">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(280px,1fr)_minmax(0,2fr)] xl:grid-cols-[380px_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)]">
           <GuestList
             title="Arriving"
             label="Arriving today"

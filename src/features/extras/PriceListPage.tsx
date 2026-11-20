@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus, Power } from "lucide-react";
+import { Archive, Pencil, Plus, Power } from "lucide-react";
 import { toast } from "sonner";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -23,7 +23,25 @@ import { EXTRA_CATEGORIES, MAX_PRICE, categoryLabel, type ExtraCategory, type Se
 export function PriceListPage() {
   const q = useQuery({ queryKey: SERVICES_KEY, queryFn: getServices });
   const [editing, setEditing] = useState<Service | "new" | null>(null);
-  const items = q.data ?? [];
+  const [removing, setRemoving] = useState<Service | null>(null);
+  const [showRemoved, setShowRemoved] = useState(false);
+  const online = useOnline();
+  const qc = useQueryClient();
+  const once = useSingleFlight();
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const latest = (await getServices())?.find((item) => item.id === id);
+      if (!latest) throw new Error("This extra could not be found. Refresh the price list and try again.");
+      if (latest.active) await saveService({ ...latest, active: false });
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: SERVICES_KEY });
+      setRemoving(null);
+      toast.success("Removed from sale");
+    },
+  });
+  const allItems = q.data ?? [];
+  const items = allItems.filter((item) => item.active === !showRemoved);
   return (
     <PageTransition>
       <PageHeader
@@ -49,6 +67,13 @@ export function PriceListPage() {
         </p>
       ) : (
         <div className="grid gap-5">
+          {(showRemoved || allItems.some((item) => !item.active)) && (
+            <div>
+              <Button variant="outline" size="lg" onClick={() => setShowRemoved(!showRemoved)}>
+                {showRemoved ? "Back to items on sale" : "View removed items"}
+              </Button>
+            </div>
+          )}
           {EXTRA_CATEGORIES.map((c) => {
             const list = items.filter((s) => s.category === c.value);
             if (!list.length) return null;
@@ -61,12 +86,22 @@ export function PriceListPage() {
                         <span className={cn("block text-[16px] font-bold", !s.active && "text-muted-foreground line-through")}>{s.name}</span>
                         <span className="num block text-[14px] text-muted-foreground">
                           {formatCedis(s.price)}
-                          {!s.active && " · switched off"}
+                          {!s.active && " · removed from sale"}
                         </span>
                       </span>
-                      <Button variant="outline" onClick={() => setEditing(s)}>
-                        <Pencil aria-hidden /> Change
-                      </Button>
+                      <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" onClick={() => setEditing(s)}>
+                          <Pencil aria-hidden /> Change
+                        </Button>
+                        {s.active && (
+                          <Button variant="ghost" className="text-danger" onClick={() => {
+                            remove.reset();
+                            setRemoving(s);
+                          }}>
+                            <Archive aria-hidden /> Remove
+                          </Button>
+                        )}
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -75,12 +110,31 @@ export function PriceListPage() {
           })}
           {!items.length && (
             <p className="rounded-xl bg-card px-5 py-4 text-[15px] ring-1 ring-border">
-              Nothing on the list yet. Add the extras the inn sells, such as bottled water, breakfast or laundry.
+              {showRemoved ? "No removed items." : "No extras on sale. Add the extras the inn sells, such as breakfast or laundry."}
             </p>
           )}
         </div>
       )}
       <ServiceDialog editing={editing} onClose={() => setEditing(null)} />
+      <Dialog open={removing !== null} onOpenChange={(open) => {
+        if (!open && !remove.isPending) setRemoving(null);
+      }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remove {removing?.name} from sale?</DialogTitle>
+            <DialogDescription>Existing guest bills keep this item. You can put it back on sale from Removed items.</DialogDescription>
+          </DialogHeader>
+          {remove.isError && <p role="alert" className="text-danger">{friendlyError(remove.error)}</p>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" size="lg" disabled={remove.isPending} onClick={() => setRemoving(null)}>Cancel</Button>
+            <Button variant="destructive" size="lg" disabled={!online || remove.isPending} onClick={() => {
+              if (removing) once((done) => remove.mutate(removing.id, { onSettled: done }));
+            }}>
+              {!online ? OFFLINE_REASON : remove.isPending ? "Removing…" : "Remove from sale"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </PageTransition>
   );
 }

@@ -33,6 +33,7 @@ export function GuestRegisterPage() {
   const [from, setFrom] = useState(format(startOfMonth(new Date()), "yyyy-MM-dd"));
   const [to, setTo] = useState(today);
   const [full, setFull] = useState(false);
+  const [search, setSearch] = useState("");
   const range = registerRange(from, to);
   const q = useQuery({
     queryKey: ["guest-register", range.ok ? range.from : "", range.ok ? range.to : "", full],
@@ -41,6 +42,10 @@ export function GuestRegisterPage() {
     retry: 0,
   });
   const rows = q.data ?? [];
+  const term = search.trim().toLowerCase();
+  const phoneRows = rows.filter((row) =>
+    [row.guestName, row.unitName, row.phone].some((value) => value?.toLowerCase().includes(term)),
+  );
 
   return (
     <PageTransition>
@@ -93,7 +98,34 @@ export function GuestRegisterPage() {
           {!rows.length ? (
             <p className="py-6 text-[15px] text-muted-foreground">Nobody checked in between these dates.</p>
           ) : (
-            <table className="w-full min-w-[860px] border-collapse text-left text-[14px]">
+            <>
+            <div className="lg:hidden print:hidden">
+              <label htmlFor="register-search" className="mb-1.5 block text-[14px] font-semibold">Find a guest</label>
+              <Input id="register-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name, room or phone" className="mb-3 h-11 text-base" />
+              {phoneRows.length === 0 && <p className="py-4 text-muted-foreground">No guests match your search.</p>}
+              <ul className="divide-y divide-border">
+                {phoneRows.map((row) => (
+                  <li key={row.reservationId} className="py-2">
+                    <details>
+                      <summary className="min-h-11 cursor-pointer break-words py-2">
+                        <span className="font-bold">{row.guestName}</span>
+                        <span className="ml-2 text-muted-foreground">{row.unitName ?? "Room unavailable"}</span>
+                      </summary>
+                      <div className="space-y-1 break-words pb-2 pl-4 text-sm">
+                        <p>Arrival {day(row.arrival)} · Departure {day(row.departure)}{row.checkedOut ? " · Checked out" : ""}</p>
+                        {row.nationality && <p>{row.nationality}</p>}
+                        <p>{row.idNumber ? `${idTypeLabel(row.idType)} · ${row.idNumber}` : `No ID${row.noIdReason ? `: ${row.noIdReason}` : ""}`}</p>
+                        {row.phone && <p>{row.phone}</p>}
+                        {row.address && <p>{row.address}</p>}
+                        {row.checkedInBy && <p>Checked in by {row.checkedInBy}</p>}
+                        <Link to="/reservations/$id" params={{ id: row.reservationId }} className="inline-flex min-h-11 items-center font-semibold text-[var(--guest)]">Open booking</Link>
+                      </div>
+                    </details>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <table className="hidden w-full min-w-[860px] border-collapse text-left text-[14px] lg:table print:table print:min-w-0">
               <thead>
                 <tr className="border-b border-border text-[13px] text-muted-foreground">
                   <th className="py-2 pr-3 font-semibold">#</th>
@@ -145,6 +177,7 @@ export function GuestRegisterPage() {
                 ))}
               </tbody>
             </table>
+            </>
           )}
         </section>
       )}

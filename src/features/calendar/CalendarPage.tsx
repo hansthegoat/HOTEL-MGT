@@ -23,6 +23,7 @@ import { NoRoomsYet } from "@/features/rooms/NoRoomsYet";
 
 const VIEWS = { week: { label: "Week", days: 15, col: 72 }, month: { label: "Month", days: 31, col: 48 } } as const;
 type View = keyof typeof VIEWS;
+type Booking = Awaited<ReturnType<typeof getReservations>>[number];
 /** Phones: a narrow room column and narrower days, so about five days show before you scroll sideways. */
 const PHONE_COL: Record<View, number> = { week: 52, month: 40 };
 const DESK_LABEL_W = 180;
@@ -31,45 +32,85 @@ const ROW_H = 52;
 const SKELETON_BLOCKS: [number, number][][] = [[[0, 3], [4, 5]], [[1, 4], [7, 3]], [[0, 2], [3, 6]], [[2, 5]], [[0, 4], [6, 3]], [[1, 2], [5, 6]], [[0, 10]], [[2, 4], [8, 4]], [[0, 3], [5, 7]], [[0, 8]], [[1, 6], [9, 4]]];
 
 export function CalendarPage() {
-  const { data: unitsData, isLoading: loadingUnits } = useQuery({ queryKey: ["units"], queryFn: getUnits });
+  const { data: unitsData, isLoading: loadingUnits, isError: unitsError, refetch: refetchUnits } = useQuery({ queryKey: ["units"], queryFn: getUnits });
   const { data: qData, isLoading: loadingRes, isError, refetch } = useQuery({ queryKey: ["reservations"], queryFn: getReservations });
   
   const today = startOfDay(new Date());
   const [start, setStart] = useState(today);
   const [view, setView] = useState<View>("week");
-  const [selected, setSelected] = useState<any | null>(null);
+  const [selected, setSelected] = useState<Booking | null>(null);
   const phone = useBreakpoint() === "mobile";
+  const [phoneView, setPhoneView] = useState<"agenda" | "grid">("agenda");
+  const agenda = phone && phoneView === "agenda";
   const LABEL_W = phone ? PHONE_LABEL_W : DESK_LABEL_W;
   const n = VIEWS[view].days;
   const col = phone ? PHONE_COL[view] : VIEWS[view].col;
   const canAddRooms = canVisitAny(getStaff().roles, "/units/quick-add");
   const days = useMemo(() => Array.from({ length: n }, (_, i) => addDays(start, i)), [start, n]);
   const end = days[days.length - 1] ?? start;
-  const step = view === "week" ? 7 : 30;
+  const step = agenda ? 1 : view === "week" ? 7 : 30;
   const gridW = LABEL_W + n * col;
   const todayIdx = differenceInCalendarDays(today, start);
 
   const units = unitsData || [];
+  const agendaDay = format(start, "yyyy-MM-dd");
+  // Cancelled bookings and no-shows are not coming, so the day list leaves them out
+  const live = qData?.filter((r) => r.status !== "Cancelled" && r.status !== "No Show") ?? [];
+  const agendaGroups = [
+    { title: "Arrivals", empty: "No arrivals scheduled.", rows: live.filter((r) => r.checkIn === agendaDay) },
+    { title: "Departures", empty: "No departures scheduled.", rows: live.filter((r) => r.checkOut === agendaDay) },
+    { title: "Staying over", empty: "No guests staying over.", rows: live.filter((r) => r.checkIn < agendaDay && r.checkOut > agendaDay) },
+  ];
 
   return (
     <PageTransition>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 md:mb-8">
         <div>
           <h1 className="font-display text-[26px] leading-tight font-bold tracking-[-0.02em] md:text-[36px] md:tracking-normal">Calendar</h1>
-          <p className="num mt-1 text-[15px] text-muted-foreground md:text-[16px]">{format(start, "d MMM")} – {format(end, "d MMM yyyy")}</p>
+          <p className="num mt-1 text-[15px] text-muted-foreground md:text-[16px]">{agenda ? format(start, "EEEE, d MMM yyyy") : `${format(start, "d MMM")} – ${format(end, "d MMM yyyy")}`}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex">
             <Button variant="outline" size="icon" aria-label="Previous" className="rounded-r-none" onClick={() => setStart((s) => addDays(s, -step))}><ChevronLeft strokeWidth={1.5} /></Button>
             <Button variant="outline" size="icon" aria-label="Next" className="-ml-px rounded-l-none" onClick={() => setStart((s) => addDays(s, step))}><ChevronRight strokeWidth={1.5} /></Button>
           </div>
           <Button variant="outline" onClick={() => setStart(today)}>Today</Button>
-          <Segments values={(Object.keys(VIEWS) as View[]).map((v) => VIEWS[v].label)} value={VIEWS[view].label}
-            onChange={(label) => setView((Object.keys(VIEWS) as View[]).find((v) => VIEWS[v].label === label) ?? view)} />
+          {phone ? (
+            <Segments values={["Agenda", "Week", "Month"]} value={agenda ? "Agenda" : VIEWS[view].label} onChange={(label) => {
+              setPhoneView(label === "Agenda" ? "agenda" : "grid");
+              if (label !== "Agenda") setView(label === "Month" ? "month" : "week");
+            }} />
+          ) : (
+            <Segments values={(Object.keys(VIEWS) as View[]).map((v) => VIEWS[v].label)} value={VIEWS[view].label}
+              onChange={(label) => setView((Object.keys(VIEWS) as View[]).find((v) => VIEWS[v].label === label) ?? view)} />
+          )}
         </div>
       </div>
       {isError && <div className="mb-4"><ErrorAlert message="Calendar could not be loaded." onRetry={() => refetch()} /></div>}
-      {!loadingUnits && unitsData && units.length === 0 ? (
+      {unitsError && <div className="mb-4"><ErrorAlert message="Rooms could not be loaded." onRetry={() => refetchUnits()} /></div>}
+      {agenda ? (
+        loadingRes ? <Skeleton className="h-32 w-full rounded-2xl" /> : qData && (
+          <div className="grid gap-5">
+            {agendaGroups.map(({ title, empty, rows }) => (
+              <section key={title} className="rounded-2xl bg-card px-4 py-3">
+                <h2 className="font-display text-[17px] font-bold">{title}</h2>
+                {rows.length ? (
+                  <ul className="mt-1 divide-y divide-border">
+                    {rows.map((row) => (
+                      <li key={row.id}>
+                        <button type="button" onClick={() => setSelected(row)} className="flex min-h-12 w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-left">
+                          <span className="min-w-0 break-words font-semibold">{row.guest}<span className="block text-sm font-normal text-muted-foreground">{row.unitName}</span></span>
+                          <StatusPill status={row.status} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="mt-1 text-sm text-muted-foreground">{empty}</p>}
+              </section>
+            ))}
+          </div>
+        )
+      ) : !loadingUnits && unitsData && units.length === 0 ? (
         <NoRoomsYet title="Add your rooms to see the calendar" canAdd={canAddRooms} />
       ) : (
       <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm max-md:rounded-2xl max-md:border-0 max-md:shadow-none">
@@ -137,7 +178,7 @@ export function CalendarPage() {
   );
 }
 
-function ReservationSheet({ r, onClose }: { r: any | null; onClose: () => void }) {
+function ReservationSheet({ r, onClose }: { r: Booking | null; onClose: () => void }) {
   const online = useOnline();
   const [checkingIn, setCheckingIn] = useState(false);
 
